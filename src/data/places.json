@@ -1,0 +1,15 @@
+[
+  {
+    "id": "entrada-juan-xxiii",
+    "name": "Entrada principal",
+    "category": "Entrada",
+    "aliases": ["Juan XXIII", "Calle 2 de Mayo", "Dos de Mayo", "puerta principal"],
+    "position": [-79.9066383, -6.706302],
+    "featureId": "osm-node-9427467861",
+    "description": "El acceso está en Juan XXIII, junto al cruce con la calle 2 de Mayo. Los horarios de ingreso no están publicados en esta maqueta.",
+    "source": {
+      "label": "OpenStreetMap · Puerta de 2 de Mayo",
+      "url": "https://www.openstreetmap.org/node/9427467861"
+    }
+  }
+]

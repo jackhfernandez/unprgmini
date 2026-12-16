@@ -1,0 +1,84 @@
+import type { LonLat, Point } from '../domain/campus.ts';
+
+export const origin: LonLat = [-79.90665, -6.70725];
+const metersPerDegree = 111_320;
+const longitudeScale = metersPerDegree * Math.cos(origin[1] * Math.PI / 180);
+const tilt = 0.55;
+export const orientationCount = 8;
+
+export type Camera = { center: Point; zoom: number; turn: number };
+export type Viewport = { width: number; height: number };
+export const homeCamera: Camera = { center: [0, -18], zoom: 1, turn: 0 };
+
+export function toWorld([lon, lat]: LonLat): Point {
+  return [(lon - origin[0]) * longitudeScale, (origin[1] - lat) * metersPerDegree];
+}
+
+export function project([east, south]: Point, turn: number, height = 0): Point {
+  const angle = (turn + 1) * Math.PI / 4;
+  return [
+    east * Math.cos(angle) - south * Math.sin(angle),
+    (east * Math.sin(angle) + south * Math.cos(angle)) * tilt - height,
+  ];
+}
+
+export function unproject([x, y]: Point, turn: number): Point {
+  const angle = (turn + 1) * Math.PI / 4;
+  return [
+    x * Math.cos(angle) + y / tilt * Math.sin(angle),
+    -x * Math.sin(angle) + y / tilt * Math.cos(angle),
+  ];
+}
+
+// En vertical se favorece el acceso y se puede arrastrar para ver los extremos.
+export function baseScale({ width, height }: Viewport): number {
+  return Math.min(width / (width < 620 ? 555 : 875), height / 525);
+}
+
+export function screenPoint(position: Point, camera: Camera, view: Viewport): Point {
+  const scale = baseScale(view) * camera.zoom;
+  const [x, y] = project([position[0] - camera.center[0], position[1] - camera.center[1]], camera.turn);
+  return [view.width / 2 + x * scale, view.height / 2 + y * scale];
+}
+
+export function worldPoint(point: Point, camera: Camera, view: Viewport): Point {
+  const [x, y] = screenPoint(camera.center, camera, view);
+  const scale = baseScale(view) * camera.zoom;
+  const [east, south] = unproject([(point[0] - x) / scale, (point[1] - y) / scale], camera.turn);
+  return [camera.center[0] + east, camera.center[1] + south];
+}
+
+function clampCenter([x, y]: Point): Point {
+  return [Math.max(-490, Math.min(515, x)), Math.max(-330, Math.min(345, y))];
+}
+
+export function panCamera(camera: Camera, [dx, dy]: Point, view: Viewport): Camera {
+  const scale = baseScale(view) * camera.zoom;
+  const [east, south] = unproject([dx / scale, dy / scale], camera.turn);
+  return { ...camera, center: clampCenter([camera.center[0] - east, camera.center[1] - south]) };
+}
+
+export function zoomAt(camera: Camera, factor: number, anchor: Point, view: Viewport): Camera {
+  const zoom = Math.max(0.7, Math.min(5, camera.zoom * factor));
+  const before = worldPoint(anchor, camera, view);
+  const after = worldPoint(anchor, { ...camera, zoom }, view);
+  return {
+    ...camera,
+    zoom,
+    center: clampCenter([camera.center[0] + before[0] - after[0], camera.center[1] + before[1] - after[1]]),
+  };
+}
+
+export function rotateCamera(camera: Camera, steps: number): Camera {
+  return { ...camera, turn: (camera.turn + steps + orientationCount) % orientationCount };
+}
+
+export function pointInRing([x, y]: Point, ring: readonly Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, ay] = ring[i];
+    const [bx, by] = ring[j];
+    if ((ay > y) !== (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay)) inside = !inside;
+  }
+  return inside;
+}

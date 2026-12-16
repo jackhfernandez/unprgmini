@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
+import type { CampusFeature, Place } from '../src/domain/campus.ts';
+import { pointInRing, toWorld } from '../src/map/projection.ts';
+
+const directory: Place[] = JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url), 'utf8'));
+const { features }: { features: CampusFeature[] } = JSON.parse(readFileSync(new URL('../src/data/campus.geojson', import.meta.url), 'utf8'));
+
+test('el directorio contiene referencias consistentes a la geometría', () => {
+  assert.equal(new Set(features.map(({ id }) => id)).size, features.length);
+  assert.equal(new Set(directory.map(({ id }) => id)).size, directory.length);
+  assert.ok(directory.length > 0);
+  const boundary = features.find((feature) => feature.properties.kind === 'campus');
+  if (boundary?.geometry.type !== 'Polygon') assert.fail('Falta el perímetro del campus');
+  const ring = boundary.geometry.coordinates[0];
+  assert.deepEqual(ring[0], ring.at(-1));
+  for (const place of directory) {
+    assert.match(place.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.equal(place.position.length, 2);
+    assert.ok(place.position.every(Number.isFinite), place.id);
+    assert.ok(place.name && place.source.label, place.id);
+    if (!place.featureId) continue;
+    const feature = features.find(({ id }) => id === place.featureId);
+    if (!feature) assert.fail(`No existe ${place.featureId}`);
+    if (feature.geometry.type === 'Point') assert.deepEqual(place.position, feature.geometry.coordinates);
+    if (feature.geometry.type === 'Polygon') {
+      assert.ok(pointInRing(toWorld(place.position), feature.geometry.coordinates[0].map(toWorld)), place.id);
+    }
+  }
+});
+
+test('la búsqueda permite siglas, tildes y términos en distinto orden', () => {
+  assert.equal(searchPlaces(directory, ' XXIII   JUÁN ')[0]?.id, 'entrada-juan-xxiii');
+  assert.equal(searchPlaces(directory, 'mayo dos')[0]?.id, 'entrada-juan-xxiii');
+  assert.equal(searchPlaces(directory, 'aula ficticia').length, 0);
+});
+
+test('el enlace directo preserva la ruta base y otros parámetros', () => {
+  const url = placeUrl('https://example.com/unprgmini/?tema=noche#campus', 'entrada-juan-xxiii');
+  assert.equal(url.pathname, '/unprgmini/');
+  assert.equal(url.searchParams.get('lugar'), 'entrada-juan-xxiii');
+  assert.equal(url.searchParams.get('tema'), 'noche');
+  assert.equal(placeUrl(url.href).href, 'https://example.com/unprgmini/?tema=noche#campus');
+});

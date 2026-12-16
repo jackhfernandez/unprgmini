@@ -1,0 +1,37 @@
+# Contexto del proyecto
+
+## Propósito
+
+UNPRG Mini convierte la Ciudad Universitaria de la Universidad Nacional Pedro Ruiz Gallo, en Lambayeque, en una maqueta navegable. Sirve para explorar y orientarse, especialmente a estudiantes nuevos y visitantes. Es una demo no oficial. Web en español, alojada en GitHub Pages, con entrada directa al mapa y sin backend en esta primera etapa.
+
+**Objetivo de la demo completa:** reproducir de cerca la sensación de Tiny Lima: pixel art isométrico, ocho giros en pasos de 45°, respuesta directa al arrastre y zoom, minimapa, ambiente día/noche y animación discreta. Darle identidad al campus con fachadas y accesos reconocibles. La búsqueda local encuentra edificios o lugares por nombre y sigla y cada ficha tiene enlace directo. La meta es incorporar **8–12 lugares verificados**; la primera entrega empieza por el acceso de Juan XXIII con 2 de Mayo.
+
+El campus completo aparece como silueta. Las zonas sin trabajo de ilustración u observación quedan rayadas y con la leyenda «Por dibujar», inspiradas en cómo el proyecto de referencia incorpora nuevos sectores (como el Chorrillos mencionado en el encargo). Una huella OSM sin identificación puede ser un volumen orientativo en el sector piloto, pero no una ficha confirmada. El progreso visual y el número de lugares identificados son dos cosas distintas.
+
+## Referencias de producto
+
+| Proyecto | Qué aporta |
+| --- | --- |
+| [Tiny Lima](https://www.tinylima.com/) y [cómo se hace](https://www.tinylima.com/about/) | La referencia de mayor peso. Pixel art generado a partir de geometría, ocho orientaciones, fichas, escena a pantalla completa, controles discretos, animación sobre una base precalculada, día/noche y cobertura por etapas. |
+| [PUC-SP: campus de Consolação](https://github.com/PUCTech/3D-puc) · [demo](https://mapa.puctech.com.br/) | Campus isométrico estático, directorio, ficha compartible y distinción explícita entre datos estimados y documentados. |
+| [UIT iMap](https://github.com/UIT-iMap/uit-imap) | Localiza edificios y aulas y usa fotos panorámicas. Para la UNPRG, empezar con fotos propias de entradas y referencias escritas; las panorámicas pueden esperar. |
+| [MIT Facilities](https://web.mit.edu/facilities/maps/maps.html) | Capas de entradas y rampas: referente para accesibilidad cuando podamos inspeccionar el terreno. |
+| [Campus map styles](https://github.com/RalucaNicola/campus-map) | Explora estilos alternativos de un mismo campus; útil para mantener la geometría separada de la forma de presentarla. |
+
+Tiny Lima usa un renderizador en Python y teselas WebP, además de fuentes de datos adicionales para su escala. Para un solo campus usamos Canvas 2D con una base en memoria por vista y animación en otra capa. Se recrea el lenguaje visual con arte propio. Los modos de vuelo, navegación, clima y tráfico externo de Tiny Lima quedan fuera de esta demo.
+
+## Dirección visual
+
+- El mapa es el protagonista, con una marca editorial arriba a la izquierda y búsqueda, día/noche y ayuda arriba a la derecha. Controles de cámara en el borde, minimapa abajo a la derecha y una leyenda de cobertura. La ficha de móvil aparece abajo.
+- Tipografía Tiny5 en la marca y Geist en textos prácticos, ambas con licencia OFL. Paleta de referencia: arena `#E2C79B`, ladrillo `#A95F45`, verde algarrobo `#58724B`, asfalto `#525B60` y sombra `#29394A`. Las variaciones de brillo distinguen techos, fachadas y sombra. El tramado de lo pendiente también se distingue sin depender del color.
+- Desde el primer arranque: arrastre, pellizco y zoom, controles de teclado, enfoque visible y animación apagada por defecto si se solicita movimiento reducido. El catálogo sigue siendo operable en HTML.
+
+## Secuencia acordada
+
+1. **Datos:** perímetro y acceso OSM, revisión de referencias y catálogo inicial; la comunidad identifica los primeros puntos.
+2. **Maqueta:** validar un sector con entradas, fachadas y paleta; extender el dibujo cuando haya datos verificables. Priorizar la lectura a tamaño móvil.
+3. **Visor:** navegación, búsqueda, fichas, capas y modo noche; validar que un estudiante encuentre destinos sin ayuda.
+4. **Publicación:** Actions compila y verifica. GitHub Pages sirve la demo y sus enlaces directos.
+5. **Evolución:** recorridos a pie desde puertas verificadas, accesos sin escalones y un modo «Primer día». Para una fase con backend, conectar una fuente autorizada de aulas, pisos y horarios, y definir si «disponible» significa libre según el horario o un estado actualizado en tiempo real.
+
+El [tablero de tareas](tareas.md) registra lo que se puede continuar sin los planos, lo que depende de material de campo y qué se ha comprobado.

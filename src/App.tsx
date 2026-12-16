@@ -1,0 +1,305 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowUpRight, CircleHelp, Compass, House, Link2, MapPin, Minus, Moon, Plus,
+  RotateCcw, RotateCw, Search, Sun, X,
+} from 'lucide-react';
+import type { ComponentProps } from 'react';
+import { campus, coverage, directory } from './data/campus.ts';
+import { placeUrl, searchPlaces } from './domain/campus.ts';
+import type { Place, Point } from './domain/campus.ts';
+import { MapSurface } from './map/MapSurface.tsx';
+import { MiniMap } from './map/MiniMap.tsx';
+import { homeCamera, panCamera, rotateCamera, toWorld, zoomAt } from './map/projection.ts';
+import type { Viewport } from './map/projection.ts';
+import { createScene } from './map/scene.ts';
+import type { Theme } from './map/scene.ts';
+
+const scene = createScene(campus, coverage);
+const motionPreference = '(prefers-reduced-motion: reduce)';
+
+function placeFromLocation(): Place | undefined {
+  const id = new URLSearchParams(window.location.search).get('lugar');
+  return directory.find((place) => place.id === id);
+}
+
+function IconButton({ label, className = '', type = 'button', ...props }: ComponentProps<'button'> & { label: string }) {
+  return <button {...props} type={type} className={`icon-button ${className}`} title={label} aria-label={label} />;
+}
+
+export function App() {
+  const [selected, setSelected] = useState(placeFromLocation);
+  const [camera, setCamera] = useState(() => {
+    const place = placeFromLocation();
+    return place ? { ...homeCamera, center: toWorld(place.position), zoom: 1.65 } : homeCamera;
+  });
+  const [view, setView] = useState<Viewport>({ width: 0, height: 0 });
+  const [theme, setTheme] = useState<Theme>('day');
+  const [labels, setLabels] = useState(true);
+  const [animation, setAnimation] = useState(() => !matchMedia(motionPreference).matches);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [copyStatus, setCopyStatus] = useState('');
+  const searchToggle = useRef<HTMLButtonElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const detailClose = useRef<HTMLButtonElement>(null);
+  const selectedFrom = useRef<HTMLElement | null>(null);
+  const help = useRef<HTMLDialogElement>(null);
+  const helpToggle = useRef<HTMLButtonElement>(null);
+  const matches = searchPlaces(directory, query);
+
+  function setPlace(place?: Place, from?: HTMLElement) {
+    selectedFrom.current = from ?? selectedFrom.current;
+    setSelected(place);
+    setCopyStatus('');
+    if (place) {
+      setSearchOpen(false);
+      setCamera((current) => ({ ...current, center: toWorld(place.position), zoom: Math.max(current.zoom, 1.65) }));
+    }
+    const url = placeUrl(window.location.href, place?.id);
+    if (url.href !== window.location.href) window.history.pushState(null, '', url);
+  }
+
+  function closeDetail() {
+    setPlace();
+    if (selectedFrom.current?.isConnected) selectedFrom.current.focus();
+    else searchToggle.current?.focus();
+  }
+
+  function closeSearch() {
+    setSearchOpen(false);
+    searchToggle.current?.focus();
+  }
+
+  function changeZoom(factor: number) {
+    if (view.width && view.height) {
+      setCamera((current) => zoomAt(current, factor, [view.width / 2, view.height / 2], view));
+    }
+  }
+
+  function resetView() {
+    if (selected) setPlace();
+    setCamera(homeCamera);
+  }
+
+  function toggleTheme() {
+    setTheme((current) => current === 'day' ? 'night' : 'day');
+  }
+
+  useEffect(() => {
+    if (searchOpen) searchField.current?.focus();
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (selected) detailClose.current?.focus();
+  }, [selected]);
+
+  useEffect(() => {
+    const preference = matchMedia(motionPreference);
+    const update = () => setAnimation(!preference.matches);
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    function restorePlace() {
+      const place = placeFromLocation();
+      setSelected(place);
+      setCopyStatus('');
+      if (place) {
+        setSearchOpen(false);
+        setCamera((current) => ({ ...current, center: toWorld(place.position), zoom: Math.max(current.zoom, 1.65) }));
+      }
+    }
+    window.addEventListener('popstate', restorePlace);
+    return () => window.removeEventListener('popstate', restorePlace);
+  }, []);
+
+  useEffect(() => {
+    const arrows: Record<string, Point> = { ArrowUp: [0, 55], ArrowDown: [0, -55], ArrowLeft: [55, 0], ArrowRight: [-55, 0] };
+    function shortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || help.current?.open) return;
+      if (event.key === 'Escape') {
+        if (searchOpen) closeSearch();
+        else if (selected) closeDetail();
+        return;
+      }
+      if ((event.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
+      const key = event.key.toLowerCase();
+      if (arrows[event.key]) {
+        if (view.width && view.height) setCamera((current) => panCamera(current, arrows[event.key], view));
+      } else {
+        switch (key) {
+          case '/': setSearchOpen(true); break;
+          case 'q': setCamera((current) => rotateCamera(current, -1)); break;
+          case 'e': setCamera((current) => rotateCamera(current, 1)); break;
+          case 'h': case '0': resetView(); break;
+          case '+': case '=': changeZoom(1.23); break;
+          case '-': changeZoom(1 / 1.23); break;
+          case 'n': toggleTheme(); break;
+          case 'l': setLabels((current) => !current); break;
+          case 'a': setAnimation((current) => !current); break;
+          case '?': help.current?.showModal(); break;
+          default: return;
+        }
+      }
+      event.preventDefault();
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  });
+
+  async function copyPlaceLink(place: Place) {
+    try {
+      await navigator.clipboard.writeText(placeUrl(window.location.href, place.id).href);
+      setCopyStatus('Enlace copiado.');
+    } catch {
+      setCopyStatus('Puedes copiar el enlace desde la barra de direcciones.');
+    }
+  }
+
+  return (
+    <main className="viewer" data-theme={theme}>
+      <MapSurface
+        view={view}
+        camera={camera}
+        onCamera={setCamera}
+        onResize={setView}
+        scene={scene}
+        theme={theme}
+        labels={labels}
+        animation={animation}
+        places={directory}
+        selected={selected?.id}
+        onSelect={(place) => setPlace(place, document.activeElement as HTMLElement)}
+      />
+
+      <header className="identity">
+        <p className="identity-location"><span aria-hidden="true" /> Lambayeque, Perú</p>
+        <h1>UNPRG<span> Mini</span></h1>
+        <p className="identity-subtitle">Ciudad Universitaria <span aria-hidden="true">/</span> Muestra 01</p>
+      </header>
+
+      <div className="tools">
+        <button
+          ref={searchToggle}
+          className="tool-button search-toggle"
+          type="button"
+          aria-label="Buscar un lugar"
+          aria-expanded={searchOpen}
+          aria-controls="place-search"
+          onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)}
+        >
+          <Search size={17} aria-hidden="true" /> <span>Buscar</span><kbd>/</kbd>
+        </button>
+        <button className="tool-button theme-toggle" type="button" onClick={toggleTheme} aria-label="Modo nocturno" aria-pressed={theme === 'night'}>
+          {theme === 'day' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+          <span>{theme === 'day' ? 'Día' : 'Noche'}</span>
+        </button>
+        <button className="icon-button" type="button" ref={helpToggle} title="Cómo moverse" aria-label="Cómo moverse" onClick={() => help.current?.showModal()}>
+          <CircleHelp size={18} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div id="place-search" hidden={!searchOpen} className="search-panel panel">
+        {searchOpen && (
+          <>
+            <div className="panel-title">
+              <label htmlFor="place-query">Buscar un lugar</label>
+              <IconButton label="Cerrar búsqueda" onClick={closeSearch}><X size={17} aria-hidden="true" /></IconButton>
+            </div>
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              if (matches.length === 1) setPlace(matches[0], searchToggle.current ?? undefined);
+            }}>
+              <input ref={searchField} id="place-query" type="search" value={query} placeholder="Nombre o sigla" onChange={(event) => setQuery(event.target.value)} />
+            </form>
+            {matches.length ? (
+              <ul className="search-results">
+                {matches.map((place) => (
+                  <li key={place.id}>
+                    <button type="button" onClick={() => setPlace(place, searchToggle.current ?? undefined)}>
+                      <MapPin size={16} aria-hidden="true" /><span>{place.name}</span><ArrowUpRight size={15} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p role="status">No hay resultados. Prueba con «Juan XXIII».</p>}
+            <p className="panel-note">El directorio muestra los lugares verificados de esta muestra.</p>
+          </>
+        )}
+      </div>
+
+      <nav className="map-controls" aria-label="Controles del mapa">
+        <div className="button-stack">
+          <IconButton label="Acercar" onClick={() => changeZoom(1.23)} disabled={camera.zoom >= 5}><Plus size={20} aria-hidden="true" /></IconButton>
+          <IconButton label="Alejar" onClick={() => changeZoom(1 / 1.23)} disabled={camera.zoom <= 0.7}><Minus size={20} aria-hidden="true" /></IconButton>
+        </div>
+        <div className="button-stack">
+          <IconButton label="Girar a la izquierda" onClick={() => setCamera((current) => rotateCamera(current, -1))}><RotateCcw size={16} aria-hidden="true" /></IconButton>
+          <IconButton label="Girar a la derecha" onClick={() => setCamera((current) => rotateCamera(current, 1))}><RotateCw size={16} aria-hidden="true" /></IconButton>
+        </div>
+        <div className="button-stack">
+          <IconButton label="Restablecer orientación" onClick={() => setCamera((current) => ({ ...current, turn: 0 }))}>
+            <Compass size={19} aria-hidden="true" style={{ transform: `rotate(${camera.turn * 45}deg)` }} />
+          </IconButton>
+          <IconButton label="Vista inicial" onClick={resetView}><House size={17} aria-hidden="true" /></IconButton>
+        </div>
+        <output className="angle" aria-label="Ángulo de giro">{camera.turn * 45}°</output>
+      </nav>
+
+      <div className="map-status">
+        <div className="switches" aria-label="Capas del mapa">
+          <button type="button" aria-pressed={labels} onClick={() => setLabels((current) => !current)}>Etiquetas</button>
+          <button type="button" aria-pressed={animation} onClick={() => setAnimation((current) => !current)}>Animación</button>
+        </div>
+        <ul className="legend" aria-label="Cobertura del mapa">
+          <li><i className="legend-drawn" aria-hidden="true" /> Sector piloto</li>
+          <li><i className="legend-pending" aria-hidden="true" /> Por dibujar</li>
+        </ul>
+      </div>
+
+      <MiniMap scene={scene} camera={camera} view={view} focus={(center) => setCamera((current) => ({ ...current, center }))} />
+
+      {selected && (
+        <aside aria-labelledby="place-title" className="place-panel panel">
+          <div className="panel-title">
+            <span className="place-category"><MapPin size={15} aria-hidden="true" /> {selected.category}</span>
+            <button className="icon-button" type="button" ref={detailClose} title="Cerrar ficha" aria-label="Cerrar ficha" onClick={closeDetail}>
+              <X size={17} aria-hidden="true" />
+            </button>
+          </div>
+          <h2 id="place-title">{selected.name}</h2>
+          <p>{selected.description}</p>
+          <div className="place-actions">
+            <button className="tool-button" type="button" onClick={() => void copyPlaceLink(selected)}>
+              <Link2 size={15} aria-hidden="true" /> Copiar enlace
+            </button>
+            {selected.source.url && <a href={selected.source.url} target="_blank" rel="noreferrer">Ver fuente <ArrowUpRight size={14} aria-hidden="true" /></a>}
+          </div>
+          <p className="copy-status" role="status">{copyStatus}</p>
+        </aside>
+      )}
+
+      <footer className="credits">
+        <span>Demo no oficial</span><span aria-hidden="true">·</span>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/jackhfernandez/unprgmini" target="_blank" rel="noreferrer">Proyecto</a>
+      </footer>
+
+      <dialog ref={help} className="help panel" aria-labelledby="help-title" onClose={() => helpToggle.current?.focus()}>
+        <div className="panel-title">
+          <h2 id="help-title">Cómo moverse</h2>
+          <form method="dialog"><IconButton type="submit" label="Cerrar ayuda" autoFocus><X size={17} aria-hidden="true" /></IconButton></form>
+        </div>
+        <dl>
+          <dt>Mover el mapa</dt><dd>Arrastra o usa las flechas.</dd>
+          <dt>Acercar y alejar</dt><dd>Rueda, pellizco o <kbd>+</kbd> <kbd>−</kbd>.</dd>
+          <dt>Girar la vista</dt><dd>Botones de giro o <kbd>Q</kbd> <kbd>E</kbd>.</dd>
+          <dt>Buscar y volver</dt><dd><kbd>/</kbd> para buscar, <kbd>H</kbd> para volver.</dd>
+        </dl>
+        <p>Las zonas rayadas aún no se han dibujado. Los edificios sin ficha son volúmenes orientativos.</p>
+      </dialog>
+    </main>
+  );
+}

@@ -1,0 +1,27 @@
+# UNPRG Mini — instrucciones para agentes
+
+Visor educativo, no oficial, de la Ciudad Universitaria de la Universidad Nacional Pedro Ruiz Gallo en Lambayeque. Empieza por [contexto del proyecto](docs/contexto.md), [arquitectura](docs/arquitectura.md), [fuentes y levantamiento](docs/datos.md) y el [tablero de tareas](docs/tareas.md).
+
+## Decisiones del proyecto
+
+- Demo estática en español: React, TypeScript, Vite y CSS. Canvas 2D para la maqueta isométrica en pixel art; HTML para controles, directorio y fichas. Nada en el visor requiere credenciales ni un servicio de mapas en tiempo real.
+- El mapa abre a pantalla completa. El referente visual es Tiny Lima; usar arte y nombre propios. El acceso de referencia es Juan XXIII con calle 2 de Mayo.
+- `src/data/campus.geojson` contiene geometría OSM importada. `src/data/places.json` contiene el directorio confirmado con IDs estables que se comparten como `?lugar=...`. La cobertura del dibujo está en `src/data/campus.ts`.
+- Distingue geometría abierta, arte aproximado y lugares verificados. Los sectores sin dibujar siguen visibles con trama y los edificios sin identificar no tienen ficha; nunca inventes un nombre, piso, acceso, horario o disponibilidad.
+- Las capturas en `../unprgmini_resources/` son referencias locales. No copies ni calques imágenes o datos de Google Maps para el repositorio o el visor. Añade solo fotos propias o material cuya publicación se haya autorizado; conserva fuente y licencia.
+- GitHub Pages sirve `/unprgmini/`. Mantén los enlaces directos en parámetros de URL y los recursos compatibles con esa ruta base. La API posterior vivirá aparte; primero deberán existir fuentes autorizadas para aulas y horarios.
+
+## Actualización automática de documentación
+
+Tras **cada cambio**, actualiza la documentación relevante **sin esperar a que te lo pidan**, en el mismo commit que el cambio:
+
+1. En `docs/tareas.md`, marca `[x]` solo lo implementado y verificado. Registra pendientes nuevos y cualquier prueba que haya cambiado. Un punto bloqueado por datos reales permanece abierto.
+2. Actualiza `docs/arquitectura.md` si cambian contratos, módulos, datos de entrada o el despliegue. Actualiza `docs/datos.md` si cambian cobertura, fuentes o formato de aportes.
+3. Si cambia una decisión de producto, actualiza `docs/contexto.md` y este archivo. Si cambia la instalación o ejecución, actualiza `README.md`.
+4. Si el comportamiento y la documentación descriptiva siguen correctos, registra la verificación o el avance concreto en `docs/tareas.md`; evita cambios cosméticos solo para tocar archivos.
+
+## Verificación y commits
+
+- Ejecuta `npm run check`, `npm test` y `npm run test:e2e` para cambios en el visor y verifica `npm run build`. Playwright ejecuta la compilación y prueba su versión servida en `/unprgmini/`.
+- Usa Playwright para comprobaciones de navegador; compara móvil y escritorio si modificas la maqueta o la interfaz. Prueba enlaces directos si cambias selección, URL o catálogo.
+- Haz commits cortos, revisables y con títulos concretos después de verificar. Cuando se pida publicar, haz `push` a `main` sin forzar y confirma el estado de GitHub Actions y la URL pública antes de marcar el despliegue como completado.

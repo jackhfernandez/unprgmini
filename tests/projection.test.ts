@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Point } from '../src/domain/campus.ts';
+import { homeCamera, panCamera, project, rotateCamera, screenPoint, unproject, worldPoint, zoomAt } from '../src/map/projection.ts';
+
+const view = { width: 1200, height: 700 };
+
+function assertNear(a: Point, b: Point) {
+  assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-8, `${a} ≠ ${b}`);
+}
+
+test('la proyección se puede invertir en las ocho orientaciones', () => {
+  const position: Point = [33, -114];
+  for (let turn = 0; turn < 8; turn++) {
+    assertNear(unproject(project(position, turn), turn), position);
+    const camera = { ...homeCamera, turn, zoom: 1.7 };
+    assertNear(worldPoint(screenPoint(position, camera, view), camera, view), position);
+  }
+  assert.equal(rotateCamera(homeCamera, -1).turn, 7);
+  assert.equal(rotateCamera({ ...homeCamera, turn: 7 }, 1).turn, 0);
+});
+
+test('el zoom conserva la posición bajo el puntero y limita la escala', () => {
+  const anchor: Point = [648, 354];
+  const camera = zoomAt(homeCamera, 2, anchor, view);
+  assertNear(worldPoint(anchor, camera, view), worldPoint(anchor, homeCamera, view));
+  assert.equal(zoomAt(camera, 10, anchor, view).zoom, 5);
+  assert.equal(zoomAt(camera, 0.01, anchor, view).zoom, 0.7);
+});
+
+test('arrastrar desplaza el mapa en la misma dirección que el puntero', () => {
+  const marker: Point = [20, -28];
+  const [startX, startY] = screenPoint(marker, homeCamera, view);
+  const camera = panCamera(homeCamera, [25, -40], view);
+  assertNear(screenPoint(marker, camera, view), [startX + 25, startY - 40]);
+});

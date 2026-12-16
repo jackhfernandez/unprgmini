@@ -1,0 +1,39 @@
+# Datos del campus y cómo colaborar
+
+## Fuentes y cobertura
+
+| Fuente | Uso |
+| --- | --- |
+| [OpenStreetMap: perímetro UNPRG](https://www.openstreetmap.org/way/1022180911) | Fuente de geometría. La instantánea del 16 de diciembre de 2026 contiene 83 huellas interiores o limítrofes según el filtro del importador; solo se dibujan las huellas completas del sector piloto. Es un inventario de geometría, no un conteo de edificios de la universidad, ni de lugares ya verificados. |
+| [OSM: puerta](https://www.openstreetmap.org/node/9427467861), [Juan XXIII](https://www.openstreetmap.org/way/89025813), [Calle 2 de Mayo](https://www.openstreetmap.org/way/91116267) | La puerta en `-6.706302, -79.9066383` (latitud, longitud) es la entrada de referencia indicada por el responsable del proyecto. La etiqueta `access=private` de OSM no permite inferir horarios ni permisos de ingreso. |
+| [Portal UNPRG](https://www.unprg.edu.pe/) y [contacto oficial](https://www.gob.pe/institucion/unprg/contacto-y-numeros-de-emergencias) | Contrastan la dirección y los nombres oficiales; no asignan por sí solos ubicaciones precisas a las huellas del mapa. |
+| [Google Maps: ficha UNPRG](https://maps.app.goo.gl/TRtgzEVu79FF5a1JA) | El enlace redirige a la ficha de la universidad. Sirve de orientación, separado del proceso de importación y dibujo. |
+| `../unprgmini_resources/mapa_unprg.png` y `../unprgmini_resources/unprg-escalado.jpeg` | Dos capturas locales proporcionadas por el usuario. Ayudan a entender la extensión y qué lugares conviene levantar. Contienen elementos de Google Maps; quedan fuera del repositorio, del build y del trazado de geometrías. La segunda es una imagen procesada y no se usa para validar rótulos. |
+
+`src/data/campus.geojson`, con datos © colaboradores de OpenStreetMap, se distribuye bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Las fotos que se publiquen tendrán crédito y permiso o licencia propios. No copies capturas de mapas ni conviertas sus trazos en datos propios.
+
+La entrada es la primera ficha. Posibles siguientes destinos para confirmar en campo: Plaza del Saber, Comedor Universitario, FICSA, FACHSE, FIME, Museo de Historia Natural y biblioteca. Que un lugar exista o aparezca en una referencia no basta para identificar la entrada o su huella. Los nombres que falten, la validación de fachadas y el resto del dibujo quedan abiertos en [tareas](tareas.md).
+
+## Qué enviar si no hay planos
+
+**Lo más práctico es una nota o un CSV con un punto por lugar y dos fotos propias por edificio.** No hace falta JSON. Para una primera vuelta, basta con el acceso ya ubicado y cuatro lugares más. Envía:
+
+1. **Nombre del cartel y sigla habitual.** Si una facultad usa varios pabellones, identifica cada pabellón por separado.
+2. **Ubicación.** Marca en OpenStreetMap la entrada que usa la gente y comparte el enlace con el pin, o manda las coordenadas del celular tomadas en la puerta. Si sabes cuál es la huella, añade el enlace al objeto de OSM. Si no, indica un cruce o referencia.
+3. **Dos fotos propias:** una de la fachada completa y otra de la entrada con el letrero. Guarda archivos con nombres como `fachada.jpg` y `entrada.jpg` en una carpeta identificable, por ejemplo `../unprgmini_resources/aportes/<lugar>/`. Incluye fecha y permiso de publicación. Evita que se distingan rostros, placas o documentos.
+4. **Opcional:** pisos visibles, color del techo, entrada accesible observada y una indicación corta para llegar. Pon `sin confirmar` cuando no estés seguro. Un video corto sirve si el acceso es confuso o hay dos puertas; acompáñalo de una nota con el minuto donde se ve el acceso.
+
+Para un único lugar, conviene mandar texto; si recorres varios, copia estos encabezados en una hoja o CSV:
+
+```csv
+nombre,sigla,pin_osm_o_coordenadas,referencia,pisos_visibles,foto_fachada,foto_entrada,fecha,publicacion
+```
+
+En un mensaje se pueden escribir coordenadas como `latitud, longitud`. Al incorporarlas al repositorio, el importador y el directorio usan **`[longitud, latitud]`**. El agente convierte la nota o el CSV al formato validado por el código y conserva la procedencia. Un dato pendiente puede anotarse como tarea sin aparecer en el visor.
+
+## Incorporar un lugar confirmado
+
+1. Revisar la fuente y si el pin marca la entrada, la huella o solo la zona. Verificar nombre y ubicación antes de publicar; dejar pisos y altura vacíos si no se conocen.
+2. Añadir la ficha a `src/data/places.json` siguiendo la entrada existente. Si existe una huella OSM confirmada, asociar `featureId` y colocar la posición del pin dentro de ella; registrar aparte la referencia a la entrada en la descripción.
+3. Si la foto tiene permiso, documentar autoría y permiso antes de añadir soporte de fotos al visor. El proyecto todavía no publica imágenes de campo.
+4. Probar búsqueda, carga de la ficha, enlace directo y visibilidad en móvil. Actualizar cobertura y tablero si corresponde; el sector visual puede avanzar por separado.
