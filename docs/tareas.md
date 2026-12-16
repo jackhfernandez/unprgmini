@@ -33,7 +33,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Añadir pruebas de datos, proyección, búsqueda y enlaces; cubrir los flujos de visor con Playwright.
 - [x] Verificar la compilación, seis pruebas unitarias y seis de navegador (incluido arrastre o pellizco), y revisar la vista inicial en escritorio y móvil emulado.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
-- [ ] Confirmar el primer despliegue público de GitHub Pages.
+- [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
 
 ## 5. Evolución
 
