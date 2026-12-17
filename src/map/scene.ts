@@ -451,6 +451,7 @@ function hedgeFootways(areas: readonly Area[], streets: readonly Street[]): Tree
       const [ax, ay] = points[index - 1];
       const [bx, by] = points[index];
       const length = Math.hypot(bx - ax, by - ay);
+      if (!length) continue;
       const [tx, ty] = [(bx - ax) / length, (by - ay) / length];
       for (let along = 1.6; along < length - 1; along += 3.2) {
         for (const side of [-1, 1]) {
@@ -827,25 +828,29 @@ export function renderBase(
         return [x + area.height * 0.55, y + area.height * 0.3];
       }), palette.shadow);
     }
-    // Los arbustos del sendero y el quiosco vecino se intercalan con los edificios por profundidad,
-    // porque quedan a pocos metros de sus fachadas.
+    // Los arbustos de los senderos y el quiosco vecino quedan a pocos metros de las fachadas: cada uno
+    // se pinta después de los edificios que tiene detrás, sin depender del centroide del edificio.
     const kioskPoint = project(toWorld(walkwayKiosk.position), turn);
     const props = [
-      ...projectTrees(scene.walkway, turn).map((tree) => ({ y: tree.y, paint: () => paintTrees(context, [tree], palette) })),
+      ...projectTrees(scene.walkway, turn).map((tree) => ({
+        x: tree.x, y: tree.y, radius: tree.radius, paint: () => paintTrees(context, [tree], palette),
+      })),
       {
-        y: kioskPoint[1],
+        x: kioskPoint[0], y: kioskPoint[1], radius: 2.6 * walkwayKiosk.scale,
         paint: () => drawModel(context, closedKioskModel(theme, palette), {
           x: kioskPoint[0], y: kioskPoint[1], scale: walkwayKiosk.scale, turn, tangent: walkwayKiosk.tangent,
         }, { shadow: palette.shadow }),
       },
-    ].sort((a, b) => a.y - b.y);
+    ];
+    const slots = propSlots(buildings.map(({ ring }) => ring.map((point) => project(point, turn))), props);
+    const ordered = props.map((prop, index) => ({ prop, slot: slots[index] }))
+      .sort((a, b) => a.slot - b.slot || a.prop.y - b.prop.y);
     let next = 0;
-    for (const area of buildings) {
-      const depth = project(center(area.ring), turn)[1];
-      while (next < props.length && props[next].y < depth) props[next++].paint();
+    buildings.forEach((area, index) => {
+      while (next < ordered.length && ordered[next].slot <= index) ordered[next++].prop.paint();
       paintBuilding(context, area, turn, palette, detailed);
-    }
-    while (next < props.length) props[next++].paint();
+    });
+    while (next < ordered.length) ordered[next++].prop.paint();
   }
 
   if (mode !== 'layers') {
@@ -855,6 +860,26 @@ export function renderBase(
     paintLandmarks(context, turn, theme, palette, scene.plaza);
   }
   return { bitmap, left, top, unitsPerPixel: 1 / resolution };
+}
+
+/**
+ * Para cada objeto en el suelo, cuántos edificios (en su orden de pintado) deben pintarse antes que él.
+ * Un edificio va detrás del objeto si su base proyectada corta la vertical del objeto por encima de su
+ * punto de apoyo; se miran el centro y los dos bordes del objeto.
+ */
+export function propSlots(bases: readonly (readonly Point[])[], props: readonly { x: number; y: number; radius: number }[]): number[] {
+  return props.map(({ x, y, radius }) => {
+    let slot = 0;
+    bases.forEach((base, index) => {
+      const behind = [x - radius, x, x + radius].some((column) => base.some(([ax, ay], vertex) => {
+        const [bx, by] = base[(vertex + 1) % base.length];
+        if ((ax > column) === (bx > column)) return false;
+        return ay + (by - ay) * (column - ax) / (bx - ax) < y;
+      }));
+      if (behind) slot = index + 1;
+    });
+    return slot;
+  });
 }
 
 export function animatedPosition(points: readonly Point[] | undefined, time: number, duration: number): Point | null {
