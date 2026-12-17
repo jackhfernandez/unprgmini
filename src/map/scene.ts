@@ -1,13 +1,16 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import { buildingArt, busGate, busStop, entrance, plazaDelSaber } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
-import { pointInRing, project, tilt, toWorld } from './projection.ts';
+import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
 import { sampleRoute } from './sprites.ts';
-import { drawModel, viewDepth } from './models.ts';
+import { drawModel } from './models.ts';
 import type { Block, Decal, Model } from './models.ts';
 
 type Area = { id: string; kind: AreaKind; ring: Point[]; height: number };
-type Street = { id: string; kind: LineKind; points: Point[]; name?: string; highway: string };
+type Street = { id: string; points: Point[] } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
+type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean };
+const plazaPathId = 'osm-way-1209870952';
+const plazaPerimeterId = 'osm-way-369938579';
 const streetLabels: Readonly<Record<string, LonLat>> = {
   'Juan XXIII': [-79.90543, -6.70626],
   '2 de Mayo': [-79.90665, -6.70548],
@@ -28,14 +31,37 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
       });
     }
     if (geometry.type === 'LineString' && 'highway' in properties) {
-      const { kind, name, highway } = properties;
-      streets.push({ id, kind, name, highway, points: geometry.coordinates.map(toWorld) });
+      streets.push({ id, ...properties, points: geometry.coordinates.map(toWorld) });
     }
   }
   const campus = areas.find((area) => area.kind === 'campus');
   if (!campus) throw new Error('Falta el perímetro del campus en los datos.');
+  const coverage = drawnArea.map(toWorld);
+  const plazaPath = streets.find(({ id }) => id === plazaPathId)?.points;
+  const plazaPerimeter = streets.find(({ id }) => id === plazaPerimeterId)?.points;
+  const plaza = plazaPath && plazaPerimeter ? { path: plazaPath, perimeter: plazaPerimeter, center: toWorld(plazaDelSaber) } : undefined;
+  const lineKeys = new Set<string>();
+  const mapStreets = streets.filter(({ id, points, kind }) => {
+    if (plaza && id === plazaPerimeterId) return false;
+    const forward = points.join(';');
+    const backward = points.slice().reverse().join(';');
+    const key = `${kind}:${forward < backward ? forward : backward}`;
+    if (lineKeys.has(key)) return false;
+    lineKeys.add(key);
+    return true;
+  });
+  const trees = plantTrees(areas, streets, coverage, plaza?.perimeter);
+  if (plaza) {
+    const [x, y] = plaza.center;
+    for (const [east, south] of [[-7, 0.4], [7, 0.4], [-5.2, -4.6], [5.2, -4.6], [-1.6, -6.7], [1.8, -6.6]]) {
+      trees.push({ position: [x + east, y + south], radius: 3.2, rise: 10.5, palm: true });
+    }
+    for (const east of [-3.2, 3.2]) {
+      trees.push({ position: [x + east, y - 4.1], radius: 2.1, rise: 1.9, shrub: true });
+    }
+  }
   const labels = Object.entries(streetLabels).map(([name, position]) => ({ name, position: toWorld(position) }));
-  return { campus, areas: areas.filter((area) => area !== campus), streets, coverage: drawnArea.map(toWorld), labels };
+  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -280,61 +306,107 @@ function toLocal(layout: PavilionLayout, [x, y]: Point): Point {
   return [dx * layout.along[0] + dy * layout.along[1], dx * layout.across[0] + dy * layout.across[1]];
 }
 
-function paintStreet(context: CanvasRenderingContext2D, street: Street, turn: number, palette: Palette) {
-  const points = street.points.map((point) => project(point, turn));
+function streetStyle(street: Street) {
   const primary = ['primary', 'secondary', 'trunk', 'tertiary'].includes(street.highway);
   const path = street.kind === 'path';
   const width = path ? 2.5 : primary ? 11 : 5.5;
-  segment(context, points, palette.curb, width + (path ? 0.6 : 2.2));
-  segment(context, points, path ? palette.path : primary ? palette.road : palette.minorRoad, width);
-  if (primary) {
-    context.setLineDash([4, 7]);
-    segment(context, points, palette.stripe, 0.7);
-    context.setLineDash([]);
+  return { primary, path, width, casing: width + (path ? 0.6 : 2.2) };
+}
+
+function paintStreets(context: CanvasRenderingContext2D, streets: readonly Street[], turn: number, palette: Palette) {
+  const lines = streets.map((street) => ({ ...streetStyle(street), points: street.points.map((point) => project(point, turn)) }));
+  for (const path of [false, true]) {
+    const group = lines.filter((line) => line.path === path);
+    for (const { points, casing } of group) segment(context, points, palette.curb, casing);
+    for (const { points, width, primary } of group) {
+      segment(context, points, path ? palette.path : primary ? palette.road : palette.minorRoad, width);
+    }
+    if (!path) {
+      context.setLineDash([4, 7]);
+      for (const { points, primary } of group) if (primary) segment(context, points, palette.stripe, 0.7);
+      context.setLineDash([]);
+    }
   }
 }
 
-function ellipse(context: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string) {
+function ellipse(context: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string, rotation = 0) {
   context.beginPath();
-  context.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  context.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
   context.fillStyle = color;
   context.fill();
 }
 
-function paintGreenery(context: CanvasRenderingContext2D, area: Area, turn: number, palette: Palette) {
-  const xs = area.ring.map(([x]) => x);
-  const ys = area.ring.map(([, y]) => y);
-  const left = Math.min(...xs);
-  const top = Math.min(...ys);
-  const width = Math.max(...xs) - left;
-  const height = Math.max(...ys) - top;
-  const random = seed(area.id);
-  const trees: Point[] = [];
-  const count = Math.min(120, Math.floor(width * height / 155));
-  for (let index = 0; index < count; index++) {
-    const point: Point = [left + random() * width, top + random() * height];
-    if (pointInRing(point, area.ring)) trees.push(project(point, turn));
+function plantTrees(areas: readonly Area[], streets: readonly Street[], coverage: readonly Point[], plaza?: readonly Point[]) {
+  const obstacles = areas.filter(({ kind }) => kind === 'building' || kind === 'court');
+  const ways = streets.map((street) => ({
+    clearance: streetStyle(street).casing / (2 * tilt) + 1,
+    segments: street.points.slice(1).map((point, index) => [street.points[index], point] as const),
+  }));
+  const trees: Tree[] = [];
+  for (const area of areas.filter(({ kind }) => kind === 'green')) {
+    const xs = area.ring.map(([x]) => x);
+    const ys = area.ring.map(([, y]) => y);
+    const left = Math.min(...xs);
+    const top = Math.min(...ys);
+    const width = Math.max(...xs) - left;
+    const height = Math.max(...ys) - top;
+    const random = seed(area.id);
+    const count = Math.min(120, Math.floor(width * height / 155));
+    for (let index = 0; index < count; index++) {
+      const position: Point = [left + random() * width, top + random() * height];
+      const radius = 2.2 + random() * 2.8;
+      if (!pointInRing(position, area.ring) || !pointInRing(position, coverage)) continue;
+      if (plaza && pointInRing(position, plaza)) continue;
+      if (obstacles.some(({ ring }) => pointInRing(position, ring))) continue;
+      const [x, y] = position;
+      if (ways.some(({ clearance, segments }) => segments.some(([a, b]) => {
+        if (x < Math.min(a[0], b[0]) - clearance || x > Math.max(a[0], b[0]) + clearance
+          || y < Math.min(a[1], b[1]) - clearance || y > Math.max(a[1], b[1]) + clearance) return false;
+        const [nearX, nearY] = closestPointOnSegment(position, a, b);
+        return Math.hypot(x - nearX, y - nearY) < clearance;
+      }))) continue;
+      trees.push({ position, radius, rise: 4.5 + radius });
+    }
   }
-  trees.sort((a, b) => a[1] - b[1]);
-  for (const [x, y] of trees) {
-    const radius = 2.2 + random() * 2.8;
-    const rise = 4.5 + radius;
+  return trees;
+}
+
+function treeCanopy(x: number, y: number, tree: Tree, turn: number) {
+  const { radius, rise, palm, position } = tree;
+  if (palm) {
+    return Array.from({ length: 7 }, (_, index) => {
+      const angle = index / 7 * Math.PI * 2 + position[0];
+      const [dx, dy] = project([Math.cos(angle) * radius, Math.sin(angle) * radius], turn, -0.8);
+      return {
+        x: x + dx * 0.5, y: y - rise + dy * 0.5,
+        rx: Math.hypot(dx, dy) * 0.59, ry: 0.38, rotation: Math.atan2(dy, dx),
+      };
+    });
+  }
+  return [
+    { x, y: y - rise, rx: radius, ry: radius * 0.84, rotation: 0 },
+    { x: x - radius * 0.20, y: y - rise - radius * 0.24, rx: radius * 0.72, ry: radius * 0.60, rotation: 0 },
+  ];
+}
+
+export function projectTrees(trees: readonly Tree[], turn: number) {
+  return trees.map((tree) => {
+    const [x, y] = project(tree.position, turn);
+    return { ...tree, x, y, canopy: treeCanopy(x, y, tree, turn) };
+  }).sort((a, b) => a.y - b.y);
+}
+
+function paintTrees(context: CanvasRenderingContext2D, trees: ReturnType<typeof projectTrees>, palette: Palette) {
+  for (const { x, y, radius, rise, palm, shrub, canopy } of trees) {
     ellipse(context, x + 2.4, y + 0.3, radius, radius * 0.45, palette.shadow);
-    context.fillStyle = palette.border;
-    context.fillRect(x - 0.42, y - rise, 0.84, rise);
-    ellipse(context, x, y - rise, radius, radius * 0.84, palette.foliage);
-    ellipse(context, x - radius * 0.20, y - rise - radius * 0.24, radius * 0.72, radius * 0.60, palette.foliageLight);
+    context.fillStyle = palm ? palette.stone : palette.border;
+    if (!shrub) context.fillRect(x - 0.42, y - rise, 0.84, rise);
+    canopy.forEach((leaf, index) => ellipse(context, leaf.x, leaf.y, leaf.rx, leaf.ry,
+      index % 2 ? palette.foliageLight : palette.foliage, leaf.rotation));
   }
 }
 
-// Plaza del Saber: una sola plaza circular en el centro de la rotonda, con césped,
-// anillo pavimentado, el monumento sobre un zócalo claro y palmeras alrededor.
-// El monumento es arte aproximado a partir de fotos; no es una medición.
-function plazaLamp(turn: number, east: number, south: number): Point {
-  const center = toWorld(plazaDelSaber);
-  return project([center[0] + east, center[1] + south], turn, 4);
-}
-
+// Monumento de la Plaza del Saber: arte aproximado a partir de fotos.
 const monumentBronze = '#3f4446';
 
 function monumentModel(palette: Palette): Model {
@@ -368,65 +440,6 @@ function monumentModel(palette: Palette): Model {
       { u: [-1.35, 1.35], v: [-0.38, 0.38], z: [3.35, 3.7], inset: { front: 0.1, back: 0.1 }, layer: 3, color: gold },
     ],
   };
-}
-
-function paintPlazaDelSaber(context: CanvasRenderingContext2D, turn: number, palette: Palette) {
-  const center = toWorld(plazaDelSaber);
-  const point = (east: number, south: number, z = 0): Point => project([center[0] + east, center[1] + south], turn, z);
-  const ring = (radius: number, z = 0) => Array.from({ length: 48 }, (_, index) => {
-    const angle = index / 48 * Math.PI * 2;
-    return point(Math.cos(angle) * radius, Math.sin(angle) * radius, z);
-  });
-  // Anillo pavimentado sobre el sendero de OSM, bordillo y césped.
-  fill(context, ring(10.4), palette.curb);
-  fill(context, ring(10.1), palette.path);
-  fill(context, ring(7.9), palette.curb);
-  fill(context, ring(7.6), palette.green);
-
-  const items: { depth: number; paint: () => void }[] = [];
-  const depthOf = (east: number, south: number) => viewDepth([east, south], turn);
-
-  // Arbustos podados redondos detrás del monumento, como en las fotos.
-  for (const [east, south] of [[-3.2, -4.1], [3.2, -4.1]] as const) {
-    items.push({
-      depth: depthOf(east, south),
-      paint: () => {
-        const [sx, sy] = point(east, south);
-        ellipse(context, sx + 0.6, sy + 0.3, 2.1, 1.1, palette.shadow);
-        const [x, y] = point(east, south, 1.9);
-        ellipse(context, x, y, 2.1, 1.8, palette.foliage);
-        ellipse(context, x - 0.5, y - 0.5, 1.4, 1.1, palette.foliageLight);
-      },
-    });
-  }
-
-  // Palmeras reales de tronco claro: flanquean los extremos del zócalo y cierran el fondo, como en las fotos.
-  const palms: readonly (readonly [number, number])[] = [[-7, 0.4], [7, 0.4], [-5.2, -4.6], [5.2, -4.6], [-1.6, -6.7], [1.8, -6.6]];
-  for (const [index, [east, south]] of palms.entries()) {
-    items.push({
-      depth: depthOf(east, south),
-      paint: () => {
-        const top = point(east, south, 10.5);
-        segment(context, [point(east, south), top], palette.stone, 0.62);
-        segment(context, [point(east, south), point(east, south, 1.2)], palette.plaster, 0.7);
-        for (let frond = 0; frond < 7; frond++) {
-          const turnAngle = frond / 7 * Math.PI * 2 + index;
-          const dx = Math.cos(turnAngle) * 3.2;
-          const dy = Math.sin(turnAngle) * 3.2;
-          segment(context, [top, point(east + dx * 0.55, south + dy * 0.55, 11.3), point(east + dx, south + dy, 9.7)], frond % 2 ? palette.foliage : palette.foliageLight, 0.55);
-        }
-      },
-    });
-  }
-
-  const [mx, my] = point(0, 0);
-  items.push({
-    depth: 0,
-    paint: () => drawModel(context, monumentModel(palette), { x: mx, y: my, scale: 1.3, turn, tangent: [1, 0] }, { shadow: palette.shadow }),
-  });
-
-  items.sort((a, b) => a.depth - b.depth);
-  for (const item of items) item.paint();
 }
 
 // Paradero de los buses universitarios y la carpa azul de su entrada (arte aproximado).
@@ -468,7 +481,7 @@ function paintBusLandmarks(context: CanvasRenderingContext2D, turn: number, pale
   drawModel(context, busGateTentModel(), { x: gx, y: gy, scale: 1.25, turn, tangent: [-0.92, 0.39] }, { shadow: palette.shadow });
 }
 
-function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette) {
+function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette, plaza?: Scene['plaza']) {
   const gate = toWorld(entrance);
   const gatePoint = (east: number, z = 0, south = 0): Point => project([gate[0] + east, gate[1] + south], turn, z);
   const arch = Array.from({ length: 15 }, (_, index) => {
@@ -483,17 +496,24 @@ function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: 
   fill(context, [gatePoint(-2.1, 3), gatePoint(2.1, 3), gatePoint(2.1, 6.5), gatePoint(-2.1, 6.5)], palette.plaster);
   segment(context, [gatePoint(0, 4), gatePoint(0, 5.35)], '#416f91', 0.8);
 
-  paintPlazaDelSaber(context, turn, palette);
   paintBusLandmarks(context, turn, palette);
+  const lamps = [gatePoint(-10, 4), gatePoint(10, 4)];
+  if (plaza) {
+    const [east, south] = plaza.center;
+    lamps.push(project([east + 10.6, south - 0.6], turn, 4), project([east - 10.6, south + 0.6], turn, 4));
+  }
   if (theme === 'night') {
-    for (const lamp of [gatePoint(-10, 4), gatePoint(10, 4), plazaLamp(turn, 10.6, -0.6), plazaLamp(turn, -10.6, 0.6)]) {
+    for (const lamp of lamps) {
       ellipse(context, lamp[0], lamp[1], 3, 2, '#f4c98345');
       ellipse(context, lamp[0], lamp[1], 0.8, 0.6, palette.lamp);
     }
   }
 }
 
-export function renderBase(scene: Scene, turn: number, theme: Theme, density: number, mode: MapMode) {
+export function renderBase(
+  scene: Scene, turn: number, theme: Theme, density: number, mode: MapMode,
+  trees = projectTrees(scene.trees, turn), route?: readonly Point[],
+) {
   const palette = colors[theme];
   const allPoints = scene.campus.ring.map((point) => project(point, turn));
   const xs = allPoints.map(([x]) => x);
@@ -524,7 +544,7 @@ export function renderBase(scene: Scene, turn: number, theme: Theme, density: nu
     }
   } else {
     const contextPalette = { ...palette, road: palette.minorRoad, minorRoad: palette.curb, curb: palette.campus };
-    for (const street of scene.streets.filter(({ kind }) => kind === 'road')) paintStreet(context, street, turn, contextPalette);
+    paintStreets(context, scene.mapStreets.filter(({ kind }) => kind === 'road'), turn, contextPalette);
     // Solo atenúa las calles de contexto en el límite del recorte, antes de dibujar el campus.
     const fade = context.createLinearGradient(0, top, 0, top + height);
     fade.addColorStop(0, 'transparent');
@@ -570,11 +590,30 @@ export function renderBase(scene: Scene, turn: number, theme: Theme, density: nu
       ellipse(context, middle[0], middle[1], 1.1, 0.68, palette.glint);
     }
   }
+  if (scene.plaza) {
+    fill(context, scene.plaza.perimeter.map((point) => project(point, turn)), palette.campus);
+    fill(context, scene.plaza.path.map((point) => project(point, turn)), palette.green);
+  }
   const routePalette = mode === 'layers' ? { ...palette, path: theme === 'night' ? '#9fd5c8' : '#f9f1d5', curb: '#507b75' } : palette;
-  for (const street of scene.streets) paintStreet(context, street, turn, routePalette);
-  if (mode !== 'layers') for (const area of greenery.filter((area) => area.kind === 'green')) paintGreenery(context, area, turn, palette);
+  paintStreets(context, scene.mapStreets, turn, routePalette);
   context.restore();
   context.restore();
+  // El recorrido y los árboles se dibujan antes de las fachadas.
+  if (route && route.length > 1) {
+    const points = route.map((point) => project(point, turn));
+    segment(context, points, theme === 'night' ? '#1d2a32' : '#fff1cb', 3.8);
+    segment(context, points, theme === 'night' ? '#90e3d2' : '#176b61', 2.4);
+  }
+  if (mode !== 'layers') {
+    if (scene.plaza) {
+      const [x, y] = project(scene.plaza.center, turn);
+      paintTrees(context, trees.filter((tree) => tree.y < y), palette);
+      drawModel(context, monumentModel(palette), { x, y, scale: 1.3, turn, tangent: [1, 0] }, { shadow: palette.shadow });
+      paintTrees(context, trees.filter((tree) => tree.y >= y), palette);
+    } else {
+      paintTrees(context, trees, palette);
+    }
+  }
 
   const buildings = scene.areas.filter((area) => area.kind === 'building' && isDrawn(area, scene))
     .sort((a, b) => project(center(a.ring), turn)[1] - project(center(b.ring), turn)[1]);
@@ -594,11 +633,7 @@ export function renderBase(scene: Scene, turn: number, theme: Theme, density: nu
     for (const area of buildings) paintBuilding(context, area, turn, palette, detailed);
   }
 
-  // La avenida y el tramo de 2 de Mayo dan contexto a la entrada sin inventar manzanas.
-  for (const street of scene.streets.filter((street) => street.id === 'osm-way-89025813' || street.id === 'osm-way-91116267' || street.id === 'osm-way-1188723896')) {
-    paintStreet(context, street, turn, palette);
-  }
-  if (mode !== 'layers') paintLandmarks(context, turn, theme, palette);
+  if (mode !== 'layers') paintLandmarks(context, turn, theme, palette, scene.plaza);
   return { bitmap, left, top, unitsPerPixel: 1 / resolution };
 }
 

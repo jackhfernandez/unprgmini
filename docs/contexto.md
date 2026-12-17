@@ -18,7 +18,7 @@ El campus empezó con un sector piloto y el resto rayado con la leyenda «Por di
 | [MIT Facilities](https://web.mit.edu/facilities/maps/maps.html) | Capas de entradas y rampas: referente para accesibilidad cuando podamos inspeccionar el terreno. |
 | [Campus map styles](https://github.com/RalucaNicola/campus-map) | Explora estilos alternativos de un mismo campus; útil para mantener la geometría separada de la forma de presentarla. |
 
-Tiny Lima usa un renderizador en Python y teselas WebP, además de fuentes de datos adicionales para su escala. Para un solo campus usamos Canvas 2D con una base en memoria por vista y animación en otra capa. Se recrea el lenguaje visual con arte propio. Los modos de vuelo, navegación, clima y tráfico externo de Tiny Lima quedan fuera de esta demo.
+Tiny Lima usa un renderizador en Python y teselas WebP, además de fuentes de datos adicionales para su escala. Para un solo campus usamos Canvas 2D con una base en memoria por vista y animación en otra capa. Se recrea el lenguaje visual con arte propio. La ficha puede mostrar un recorrido estático orientativo desde la entrada; la navegación guiada y en tiempo real, los modos de vuelo, el clima y el tráfico externo de Tiny Lima quedan fuera de esta demo.
 
 ## Dirección visual
 

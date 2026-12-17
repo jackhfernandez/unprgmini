@@ -88,3 +88,14 @@ export function pointInRing([x, y]: Point, ring: readonly Point[]): boolean {
   }
   return inside;
 }
+
+export function closestPointOnSegment(point: Point, a: Point, b: Point): Point {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const lengthSquared = dx * dx + dy * dy;
+  if (!lengthSquared) return a;
+  const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / lengthSquared));
+  if (t === 0) return a;
+  if (t === 1) return b;
+  return [a[0] + dx * t, a[1] + dy * t];
+}

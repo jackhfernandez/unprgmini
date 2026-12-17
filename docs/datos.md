@@ -20,6 +20,10 @@ El recorrido de los buses de recojo de estudiantes viene de una indicación loca
 
 El directorio incluye las plazas, el Coliseo al aire libre, las tres losas, Vicerrectorado y los cuatro pabellones en Z. El pin de Pabellón 1 proviene de la hoja; para 2–4 se usa un punto interior de cada huella, en el orden este–oeste documentado y confirmado localmente. El letrero de los vicerrectorados coincide con la huella `1209870942`; Rectorado queda sin pin hasta verificar la huella a espaldas del Vicerrectorado. Arquitectura dispone de fotos y una ficha sin pin: el punto de la hoja queda fuera de las huellas importadas y no se asigna al Pabellón 1.
 
+El [perímetro OSM `369938579`](https://www.openstreetmap.org/way/369938579) de la Plaza del Saber se conserva como superficie y conexión de las vías. Los partidos en las losas son ambientación, sin atribuir deportes oficiales, horarios ni disponibilidad.
+
+El importador guarda `bicycle` cuando OSM identifica una ciclovía o permite expresamente circular en bicicleta, y `oneWayForBicycles` cuando hay sentido restringido. El visor calcula recorridos a pie orientativos sobre vías interiores conectadas. La consulta OSM del 17 de diciembre de 2026 no confirmó una conexión ciclista desde la puerta; tampoco acredita el permiso de ingreso al campus.
+
 Para completar Arquitectura: confirmar el centro del techo o el contorno, guardar la posición en `places.json`, asociar `featureId` si la geometría está validada y añadir su perfil a `landmarks.ts`. Para Rectorado: conservar el ID de la ficha, confirmar contorno y entrada, y añadir el pin cuando se conozca la huella correcta. Los demás pendientes siguen en [tareas](tareas.md).
 
 ## Qué enviar si no hay planos

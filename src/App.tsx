@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpRight, Box, CircleHelp, Compass, House, Layers, Link2, MapPin, Maximize, Minus, Moon, Play, Plus,
+  ArrowUpRight, Bike, Box, CircleHelp, Compass, Footprints, House, Layers, Link2, MapPin, Maximize, Minus, Moon, Play, Plus,
   RotateCcw, RotateCw, Search, Signpost, Sun, X,
 } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { campus, coverage, directory } from './data/campus.ts';
+import { entrance } from './data/landmarks.ts';
 import { placeUrl, searchPlaces } from './domain/campus.ts';
 import type { Place, Point } from './domain/campus.ts';
 import { MapSurface } from './map/MapSurface.tsx';
 import { MiniMap } from './map/MiniMap.tsx';
 import { campusCamera, homeCamera, panCamera, rotateCamera, toWorld, zoomAt } from './map/projection.ts';
 import type { Camera, Viewport } from './map/projection.ts';
+import { campusRoute } from './map/route.ts';
+import type { TravelMode } from './map/route.ts';
 import { createScene } from './map/scene.ts';
 import type { MapMode, Theme } from './map/scene.ts';
 
@@ -41,6 +44,7 @@ export function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
+  const [travelMode, setTravelMode] = useState<TravelMode>();
   const searchToggle = useRef<HTMLButtonElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const detailClose = useRef<HTMLButtonElement>(null);
@@ -48,6 +52,10 @@ export function App() {
   const help = useRef<HTMLDialogElement>(null);
   const helpToggle = useRef<HTMLButtonElement>(null);
   const matches = searchPlaces(directory, query);
+  const destination = selected?.id === 'entrada-juan-xxiii' ? undefined : selected?.position;
+  const route = useMemo(() => destination && travelMode
+    ? campusRoute(scene, toWorld(entrance), toWorld(destination), travelMode)
+    : undefined, [destination, travelMode]);
 
   function setPlace(place?: Place, from?: HTMLElement) {
     selectedFrom.current = from ?? selectedFrom.current;
@@ -171,6 +179,7 @@ export function App() {
         mode={mode}
         labels={labels}
         animation={animation}
+        route={route?.points}
         places={directory}
         selected={selected?.id}
         onSelect={(place) => setPlace(place, document.activeElement as HTMLElement)}
@@ -266,7 +275,7 @@ export function App() {
         {mode === 'layers' && <p className="layer-key"><i /> Caminos resaltados <i /> Edificios con fachadas de referencia</p>}
       </nav>
 
-      <MiniMap scene={scene} camera={camera} view={view} focus={(center) => setCamera((current) => ({ ...current, center }))} />
+      <MiniMap scene={scene} camera={camera} view={view} route={route?.points} focus={(center) => setCamera((current) => ({ ...current, center }))} />
 
       {selected && (
         <aside aria-labelledby="place-title" className="place-panel panel">
@@ -286,6 +295,25 @@ export function App() {
             {selected.source.url && <a href={selected.source.url} target="_blank" rel="noreferrer">Ver referencia <ArrowUpRight size={14} aria-hidden="true" /></a>}
           </div>
           <p className="copy-status" role="status">{copyStatus}</p>
+          {destination && (
+            <section className="place-route" aria-label="Recorrido desde la entrada">
+              <h3>Desde la entrada</h3>
+              <div className="place-actions">
+                <button type="button" className="tool-button" aria-pressed={travelMode === 'walking'} onClick={() => setTravelMode((current) => current === 'walking' ? undefined : 'walking')}>
+                  <Footprints size={15} aria-hidden="true" /> A pie
+                </button>
+                <button type="button" className="tool-button" aria-pressed={travelMode === 'cycling'} onClick={() => setTravelMode((current) => current === 'cycling' ? undefined : 'cycling')}>
+                  <Bike size={15} aria-hidden="true" /> En bicicleta
+                </button>
+              </div>
+              <p className="panel-note" role="status">
+                {route ? `Recorrido orientativo: ${Math.round(route.length)} m hasta el camino más cercano.`
+                  : travelMode === 'cycling' ? 'No hay un recorrido en bicicleta confirmado desde la entrada.'
+                  : travelMode === 'walking' ? 'No hay un recorrido a pie conectado desde la entrada.'
+                  : 'Elige cómo quieres llegar.'}
+              </p>
+            </section>
+          )}
         </aside>
       )}
 

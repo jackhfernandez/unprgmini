@@ -2,6 +2,8 @@
 
 Visor educativo, no oficial, de la Ciudad Universitaria de la Universidad Nacional Pedro Ruiz Gallo en Lambayeque. Empieza por [contexto del proyecto](docs/contexto.md), [arquitectura](docs/arquitectura.md), [fuentes y levantamiento](docs/datos.md) y el [tablero de tareas](docs/tareas.md).
 
+Antes de escribir cualquier línea de código, ejecuta `git fetch origin` e integra los cambios remotos pertinentes en tu rama. Revisa primero el estado de Git y conserva los cambios locales; en un `main` limpio, actualízalo con `git merge --ff-only origin/main`. Si no puedes descargar o integrar el remoto sin afectar trabajo ajeno, resuelve ese bloqueo antes de escribir código.
+
 ## Decisiones del proyecto
 
 - Demo estática en español: React, TypeScript, Vite y CSS. Canvas 2D para la maqueta isométrica en pixel art; HTML para controles, directorio y fichas. Nada en el visor requiere credenciales ni un servicio de mapas en tiempo real.
@@ -11,6 +13,7 @@ Visor educativo, no oficial, de la Ciudad Universitaria de la Universidad Nacion
 - Las capturas en `../unprgmini_resources/` son referencias locales. No copies ni calques imágenes o datos de Google Maps para el repositorio o el visor. Añade solo fotos propias o material cuya publicación se haya autorizado; conserva fuente y licencia.
 - `../fotos_unprg/` contiene el levantamiento propio y la hoja de coordenadas. Mantén el arte inspirado en campo en `src/data/landmarks.ts`, separado del GeoJSON. Si no se ha confirmado la huella de un lugar, permite una ficha sin pin; no le asignes la del vecino.
 - GitHub Pages sirve `/unprgmini/`. Mantén los enlaces directos en parámetros de URL y los recursos compatibles con esa ruta base. La API posterior vivirá aparte; primero deberán existir fuentes autorizadas para aulas y horarios.
+- Los recorridos desde la entrada son orientativos y terminan en el camino conectado más cercano a la ficha. No uses senderos peatonales como rutas ciclistas sin una indicación explícita ni presentes la geometría OSM como permiso de acceso al campus.
 
 ## Actualización automática de documentación
 

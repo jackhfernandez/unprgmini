@@ -292,6 +292,7 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
 .mini-path { stroke: #e4dec9; stroke-width: 2.2; }
 .mini-viewport { fill: #d8f8ef31; stroke: #c2ead8; stroke-width: 8; }
 .mini-center { fill: var(--accent); stroke: var(--paper); stroke-width: 3; }
+.mini-route { fill: none; stroke: #90e3d2; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; vector-effect: non-scaling-stroke; }
 
 .credits {
   position: absolute;
@@ -346,6 +347,8 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
 .place-category { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.73rem; }
 .place-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .place-actions a { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; color: var(--muted); font-size: 0.73rem; font-weight: 600; }
+.place-route { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); }
+.place-route h3 { margin: 0 0 5px; font-size: 0.78rem; }
 .panel .copy-status { margin-bottom: 0; font-size: 0.73rem; }
 .copy-status:empty { display: none; }
 
@@ -371,8 +374,9 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
   .search-panel, .viewer:has(.layer-key) .search-panel { top: calc(var(--edge) + 98px); }
   .map-controls { right: 9px; top: 47%; gap: 5px; }
   .map-controls .icon-button { min-width: 36px; min-height: 38px; }
-  .place-panel { right: var(--edge); width: auto; max-height: calc(100% - 135px); }
+  .place-panel { right: calc(var(--edge) + 44px); width: auto; max-height: calc(100% - 135px); }
   .minimap { bottom: calc(22px + var(--edge)); }
+  .viewer:has(.place-panel) .minimap { top: calc(var(--edge) + 100px); bottom: auto; }
 }
 
 @media (max-width: 510px) {
@@ -385,4 +389,15 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
   .map-controls { grid-template-columns: repeat(3, auto); top: auto; bottom: calc(95px + var(--edge)); transform: none; }
   .angle { display: none; }
   .place-panel { bottom: calc(25px + var(--edge)); max-height: calc(100% - 102px); }
+}
+
+@media (max-width: 760px) and (max-height: 580px) {
+  .viewer:has(.place-panel) .map-controls {
+    top: calc(var(--edge) + 105px);
+    bottom: calc(26px + var(--edge));
+    grid-template-columns: auto;
+    align-content: start;
+    overflow: auto;
+  }
+  .viewer:has(.place-panel) .minimap { display: none; }
 }

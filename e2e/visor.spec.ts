@@ -141,6 +141,26 @@ test('la maqueta gana resolución con el zoom y permite cambiar de capa', async 
   await expect(page.getByRole('button', { name: 'Maqueta' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('elige un recorrido a pie o en bicicleta desde la ficha', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?lugar=plaza-del-saber');
+  const walking = page.getByRole('button', { name: 'A pie', exact: true });
+  const cycling = page.getByRole('button', { name: 'En bicicleta', exact: true });
+  const route = page.locator('.mini-route');
+  await walking.click();
+  await expect(walking).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Recorrido orientativo: \d+ m/)).toBeVisible();
+  await expect(route).toHaveCount(1);
+  const points = await route.getAttribute('points');
+  await page.getByRole('button', { name: 'Acercar' }).click();
+  await page.getByRole('button', { name: 'Girar a la derecha' }).click();
+  await expect(route).toHaveAttribute('points', points!);
+  await cycling.click();
+  await expect(cycling).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/No hay un recorrido en bicicleta confirmado/)).toBeVisible();
+  await expect(route).toHaveCount(0);
+});
+
 test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ page }) => {
   await page.goto('./?lugar=pabellon-4');
   await expect(page.getByRole('heading', { name: 'Pabellón 4' })).toBeVisible();
