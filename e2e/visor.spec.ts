@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test('dibuja el campus, indica cobertura parcial y permite girar y cambiar de tema', async ({ page }) => {
+test('dibuja el campus completo y permite girar y cambiar de tema', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'UNPRG Mini' })).toBeVisible();
-  await expect(page.getByText('Por dibujar', { exact: true })).toBeVisible();
   const canvas = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').first();
   const rendered = () => canvas.evaluate((element: HTMLCanvasElement) => {
     const image = element.getContext('2d')?.getImageData(0, 0, element.width, element.height);
@@ -19,7 +18,7 @@ test('dibuja el campus, indica cobertura parcial y permite girar y cambiar de te
   await page.getByRole('button', { name: 'Modo nocturno' }).click();
   await expect(page.getByRole('button', { name: 'Modo nocturno' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Cómo moverse' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('volúmenes orientativos');
   await page.getByRole('button', { name: 'Cerrar ayuda' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   expect(errors).toEqual([]);

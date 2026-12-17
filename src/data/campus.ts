@@ -9,10 +9,8 @@ export const campus = (JSON.parse(rawGeometry) as {
 
 export const directory = JSON.parse(rawDirectory) as Place[];
 
-// La cobertura es una decisión editorial, no un límite oficial del campus.
-export const coverage: readonly LonLat[] = [
-  [-79.90808, -6.70614],
-  [-79.90435, -6.70616],
-  [-79.90435, -6.70823],
-  [-79.90808, -6.70823],
-];
+const perimeter = campus.find((feature) => feature.properties.kind === 'campus');
+
+// La cobertura es una decisión editorial, no un límite oficial del campus. Hoy se dibuja todo el
+// perímetro OSM; un recorte menor vuelve a mostrar con trama lo que queda fuera.
+export const coverage: readonly LonLat[] = perimeter?.geometry.type === 'Polygon' ? perimeter.geometry.coordinates[0] : [];

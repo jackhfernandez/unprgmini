@@ -1,6 +1,6 @@
 # UNPRG Mini
 
-Maqueta interactiva en pixel art de la Ciudad Universitaria de Lambayeque, inspirada en [Tiny Lima](https://www.tinylima.com/). Demo no oficial de la Universidad Nacional Pedro Ruiz Gallo: explora el sector piloto y ubica la entrada de Juan XXIII con 2 de Mayo. Las zonas rayadas están pendientes de dibujar.
+Maqueta interactiva en pixel art de la Ciudad Universitaria de Lambayeque, inspirada en [Tiny Lima](https://www.tinylima.com/). Demo no oficial de la Universidad Nacional Pedro Ruiz Gallo: explora el campus y ubica la entrada de Juan XXIII con 2 de Mayo. Los edificios sin ficha son volúmenes orientativos tomados de OpenStreetMap.
 
 **Demo:** <https://jackhfernandez.github.io/unprgmini/>
 

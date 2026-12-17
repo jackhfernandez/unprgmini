@@ -4,7 +4,7 @@ import { MapPin } from 'lucide-react';
 import type { Place, Point } from '../domain/campus.ts';
 import { baseScale, panCamera, pointInRing, project, screenPoint, toWorld, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
-import { animatedPosition, renderBase } from './scene.ts';
+import { animatedPosition, isDrawn, renderBase } from './scene.ts';
 import type { Scene, Theme } from './scene.ts';
 
 type Props = {
@@ -165,7 +165,7 @@ export function MapSurface({
       const point = relativePoint(event, event.currentTarget);
       const hit = places.find((place) => {
         const building = scene.areas.find((area) => area.kind === 'building' && area.id === place.featureId);
-        if (!building || !building.ring.every((position) => pointInRing(position, scene.coverage))) return false;
+        if (!building || !isDrawn(building, scene)) return false;
         const roof = building.ring.map((position): Point => {
           const [x, y] = screenPoint(position, camera, view);
           return [x, y - building.height * scale];

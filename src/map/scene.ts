@@ -36,6 +36,11 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
 export type Scene = ReturnType<typeof createScene>;
 export type Theme = 'day' | 'night';
 
+// Un edificio se dibuja si su centro cae en la cobertura: algunas huellas cruzan levemente el cerco OSM.
+export function isDrawn(area: Area, scene: Scene): boolean {
+  return pointInRing(center(area.ring), scene.coverage);
+}
+
 const colors = {
   day: {
     campus: '#c0ae87', sand: '#dfc89e', shade: '#65584b', border: '#7b6954',
@@ -226,7 +231,7 @@ export function renderBase(scene: Scene, turn: number, theme: Theme) {
   context.restore();
   context.restore();
 
-  const buildings = scene.areas.filter((area) => area.kind === 'building' && area.ring.every((point) => pointInRing(point, scene.coverage)))
+  const buildings = scene.areas.filter((area) => area.kind === 'building' && isDrawn(area, scene))
     .sort((a, b) => project(center(a.ring), turn)[1] - project(center(b.ring), turn)[1]);
   for (const area of buildings) {
     fill(context, area.ring.map((point) => {
