@@ -55,7 +55,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Con el pasillo y las escaleras de los pabellones: TypeScript, compilación, ocho pruebas unitarias (incluye el plano de los pabellones en Z) y doce de navegador.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
 - [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
-- [ ] Verificar con un PR de una rama interna que el borrador no se fusione y que, al marcarlo listo, GitHub Actions complete la fusión y la publicación en Pages.
+- [x] Verificar la fusión automática con el [PR #4](https://github.com/jackhfernandez/unprgmini/pull/4): `verify` pasó [en borrador](https://github.com/jackhfernandez/unprgmini/actions/runs/50048863941) sin fusionarlo. Al marcarlo listo, [Actions lo fusionó](https://github.com/jackhfernandez/unprgmini/actions/runs/50049106049) y [publicó en Pages](https://github.com/jackhfernandez/unprgmini/actions/runs/50049299079). Se comprobó el enlace directo de Pabellón 1 en un navegador.
 
 ## 5. Evolución
 
