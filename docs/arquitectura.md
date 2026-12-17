@@ -4,7 +4,7 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| `src/App.tsx` | Estado de selección, cámara y controles; búsqueda, fichas, modalidad de recorrido, ayuda, accesibilidad, selector de tema, URL e historial. |
+| `src/App.tsx` | Estado de selección, cámara y controles; búsqueda, fichas, modalidad de recorrido y exploración libre, ayuda, accesibilidad, selector de tema, URL e historial. |
 | `src/domain/campus.ts` | Tipos de los datos, búsqueda normalizada y enlaces directos. Independiente de Canvas y React. |
 | `src/data/campus.ts` | Carga local de la geometría y el directorio. Define la cobertura editorial del dibujo; hoy es el perímetro OSM completo. |
 | `src/data/campus.geojson` | Instantánea GeoJSON WGS84 (longitud, latitud). No editar a mano; se puede regenerar con `npm run data:osm`. |
@@ -13,7 +13,7 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/map/pavilion.ts` | Plano de un pabellón en Z a partir de su huella: ejes locales, cuello con el pasillo de planta baja y posición de las dos escaleras de ida y vuelta. Sin Canvas, para poder probarlo. |
 | `src/map/projection.ts` | Proyección isométrica e inversa, cámaras, límites de arrastre, zoom bajo el cursor y bandas de densidad del raster. |
 | `src/map/scene.ts` | Prepara la escena y dibuja el mapa contextual, la maqueta en isla y la Radiografía. Unifica el trazado visible de vías para el mapa y el minimapa, excluye las vías y huellas de las ubicaciones de árboles, y prepara sus copas proyectadas y las siluetas de edificios. Aplica perfiles de fachada y dibuja el pasillo y las escaleras de los pabellones en Z. Prevalece la altura OSM si existe. |
-| `src/map/models.ts` | Modelos 3D de bajo polígono: sedán, mototaxi, combi, bus universitario y peatones con ciclo de caminata. Proyecta los bloques con la misma cámara que los edificios, ordena las caras visibles y dibuja los faros nocturnos. |
+| `src/map/models.ts` | Modelos 3D de bajo polígono: sedán, mototaxi, combi, bus universitario, peatones con ciclo de caminata y ciclista de exploración. Proyecta los modelos con la misma cámara que los edificios y dibuja los faros nocturnos. |
 | `src/map/sprites.ts` | Paletas deterministas, elección de variante y muestreo de rutas con desplazamiento de carril. `shuttleDistance` organiza el frenado, la espera y la vuelta del bus universitario. |
 | `src/map/route.ts` | Calcula recorridos desde la puerta sobre tramos OSM conectados, con filtros por modalidad. Termina en el camino conectado más cercano a la ficha; no asume que el pin sea una puerta. |
 | `src/map/sports.ts` | Calcula recorridos de jugadores y pases de pelota en el interior de las tres losas del directorio. |
@@ -37,6 +37,8 @@ El ruleset `Aprobar-merge` protege `main`: exige que el PR esté al día y que p
 Los ocho giros comparten geometría. La base se regenera al cambiar el ángulo, tema, modo, recorrido o banda de densidad (`1.5`, `2.4`, `3.5` píxeles por unidad de proyección, con un máximo de 4,6 millones de píxeles por bitmap). El suelo, las vías y el recorrido se pintan debajo de los edificios. Las orillas de las calles se dibujan antes de sus rellenos para que los cruces no queden cortados por bordes. En la Plaza del Saber un solo anillo peatonal OSM rodea el conjunto del monumento y las palmeras; el perímetro exterior se conserva como suelo de la plaza y como conexión entre vías.
 
 Los vehículos, peatones y jugadores usan la misma proyección y escala de zoom. Se ordenan por el punto de apoyo y se recortan las partes ocultas por los árboles de delante. Los actores detrás de edificios se ocultan por su silueta proyectada. El bus universitario entra por Av. Huamachuco, para junto al almacén deportivo y regresa por la misma entrada; su frecuencia es ambientación. Radiografía y movimiento reducido desactivan la animación por defecto. La selección de una ficha se superpone al mapa.
+
+**Caminar** y **Bicicleta** son controles de exploración libre, independientes de los recorridos orientativos de las fichas. Un toque, clic o flecha con la maqueta enfocada mueve al personaje a un punto exterior del mapa; si se elige una huella, se toma el borde libre más cercano. Con Animación apagada, se actualiza la posición sin transición. Los jugadores de las losas tienen uniformes contrastantes y un tamaño mínimo visible; al pausar el ambiente quedan en una pose fija. Radiografía oculta los jugadores decorativos.
 
 ## Contrato del directorio
 

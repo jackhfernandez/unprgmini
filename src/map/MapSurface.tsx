@@ -1,17 +1,18 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { MapPin } from 'lucide-react';
 import type { Place, Point } from '../domain/campus.ts';
-import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, zoomAt } from './projection.ts';
+import { baseScale, closestPointOnSegment, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, worldPoint, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, projectTrees, renderBase } from './scene.ts';
 import type { MapMode, Scene, Theme } from './scene.ts';
 import { busStop } from '../data/landmarks.ts';
-import { drawBusModel, drawCarModel, drawPersonModel, walkPhase } from './models.ts';
+import { drawBusModel, drawCarModel, drawCyclist, drawPersonModel, walkPhase } from './models.ts';
 import { carPalette, distanceAlong, personPalette, pickCarStyle, sampleRoute, shuttleSample } from './sprites.ts';
 import type { ShuttlePlan } from './sprites.ts';
 import type { CarVariant } from './sprites.ts';
 import { courtBall, courtPlay } from './sports.ts';
+import type { TravelMode } from './route.ts';
 
 type VehicleSpec = {
   id: string;
@@ -57,6 +58,7 @@ type Props = {
   labels: boolean;
   animation: boolean;
   route?: readonly Point[];
+  explorerMode?: TravelMode;
   places: readonly Place[];
   selected?: string;
   onSelect: (place: Place) => void;
@@ -75,12 +77,43 @@ function distance(a: Point, b: Point): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
+type Trip = { from: Point; to: Point; start: number; duration: number };
+
+function tripPosition(trip: Trip, time: number): Point {
+  const fraction = trip.duration ? Math.min(1, Math.max(0, (time - trip.start) / trip.duration)) : 1;
+  return [
+    trip.from[0] + (trip.to[0] - trip.from[0]) * fraction,
+    trip.from[1] + (trip.to[1] - trip.from[1]) * fraction,
+  ];
+}
+
+function groundPosition(point: Point, buildings: readonly (readonly Point[])[]): Point {
+  const footprint = buildings.find((ring) => pointInRing(point, ring));
+  if (!footprint) return point;
+  let best = point;
+  let gap = Infinity;
+  for (const [index, a] of footprint.entries()) {
+    const edge = closestPointOnSegment(point, a, footprint[(index + 1) % footprint.length]);
+    const length = distance(point, edge);
+    if (length >= gap || !length) continue;
+    const candidate: Point = [edge[0] + (edge[0] - point[0]) / length * 2, edge[1] + (edge[1] - point[1]) / length * 2];
+    if (buildings.some((ring) => pointInRing(candidate, ring))) continue;
+    best = candidate;
+    gap = length;
+  }
+  return best;
+}
+
+const exploreKeys: Readonly<Record<string, Point>> = {
+  ArrowUp: [0, -27], ArrowDown: [0, 27], ArrowLeft: [-27, 0], ArrowRight: [27, 0],
+};
+
 function overlaps(a: DOMRect, b: DOMRect): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
 export function MapSurface({
-  camera, onCamera, onResize, view, scene, theme, mode, labels, animation, route, places, selected, onSelect,
+  camera, onCamera, onResize, view, scene, theme, mode, labels, animation, route, explorerMode, places, selected, onSelect,
 }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -88,6 +121,7 @@ export function MapSurface({
   const pointers = useRef(new Map<number, Point>());
   const press = useRef<{ point: Point; moved: boolean } | null>(null);
   const labelLayer = useRef<HTMLDivElement>(null);
+  const [trip, setTrip] = useState<Trip>();
   const scale = baseScale(view) * camera.zoom;
   const [centerX, centerY] = project(camera.center, camera.turn);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -96,6 +130,8 @@ export function MapSurface({
   const base = useMemo(() => renderBase(scene, camera.turn, theme, density, mode, trees, route),
     [scene, camera.turn, theme, density, mode, trees, route]);
   const silhouettes = useMemo(() => buildingSilhouettes(scene, camera.turn), [scene, camera.turn]);
+  const footprints = useMemo(() => scene.areas.filter((area) => area.kind === 'building' && isDrawn(area, scene))
+    .map(({ ring }) => ring), [scene]);
   const trafficActors = useMemo(() => {
     const way = (id: string) => scene.streets.find((street) => street.id === id)?.points;
     const huamachuco = way('osm-way-91235612');
@@ -207,7 +243,7 @@ export function MapSurface({
     const bounds = layer.getBoundingClientRect();
     const pins = [...layer.querySelectorAll<HTMLElement>('.map-pin:not([hidden])')];
     const taken = pins.flatMap((pin) => pin.querySelector('svg')?.getBoundingClientRect() ?? []);
-    const controls = layer.closest('.viewer')?.querySelectorAll('.identity, .tools, .map-modes, .map-controls, .minimap, .place-panel, .search-panel:not([hidden])');
+    const controls = layer.closest('.viewer')?.querySelectorAll('.identity, .tools, .map-modes, .explore-tools, .explore-hint, .map-controls, .minimap, .place-panel, .search-panel:not([hidden])');
     for (const control of controls ?? []) taken.push(control.getBoundingClientRect());
     const ordered = pins.filter((pin) => pin.getAttribute('aria-pressed') === 'true')
       .concat(pins.filter((pin) => pin.getAttribute('aria-pressed') !== 'true'));
@@ -230,8 +266,9 @@ export function MapSurface({
 
   useLayoutEffect(() => {
     const trafficContext = traffic.current?.getContext('2d');
-    if (!animation || !trafficContext || !scale || mode === 'layers') return;
+    if (!trafficContext || !scale) return;
     const context = trafficContext;
+    const ambient = animation && mode !== 'layers';
     let frame = 0;
     let last = -Infinity;
     const margin = Math.max(48, 15 * scale);
@@ -243,10 +280,13 @@ export function MapSurface({
       ...person,
       palette: personPalette(theme, person.id),
     }));
-    const players = games.flatMap(({ id, players }, gameIndex) => players.map((route, index) => ({
-      route, offset: gameIndex * 600 + (index === 0 ? 1800 : 0),
-      palette: personPalette(theme, `${id}-jugador-${index}`),
-    })));
+    const players = games.flatMap(({ id, players }, gameIndex) => players.map((route, index) => {
+      const palette = personPalette(theme, `${id}-jugador-${index}`);
+      const shirt = index === 0 ? '#f4a955' : '#70cfcc';
+      const shirtDark = index === 0 ? '#b85b32' : '#2d7f91';
+      return { route, offset: gameIndex * 600 + (index === 0 ? 1800 : 0), palette: { ...palette, shirt, shirtDark } };
+    }));
+    const explorerPalette = { ...personPalette(theme, 'explorador'), shirt: '#ffcf77', shirtDark: '#a85c2b' };
     const offsetX = view.width / 2 - centerX * scale;
     const offsetY = view.height / 2 - centerY * scale;
     const treeForeground = trees.map((tree) => {
@@ -269,7 +309,7 @@ export function MapSurface({
         context.clip('evenodd');
       }
       for (const tree of treeForeground) {
-        if (tree.y <= y || tree.y - tree.rise - tree.radius > y || Math.abs(x - tree.x) > tree.radius + 8 * scale) continue;
+        if (tree.y <= y || tree.y - tree.rise - tree.radius > y || Math.abs(x - tree.x) > tree.radius + Math.max(12, 8 * scale)) continue;
         if (!tree.shrub) excludeShape(() => context.rect(tree.x - 0.42 * scale, tree.y - tree.rise, 0.84 * scale, tree.rise));
         for (const { x, y, rx, ry, rotation } of tree.canopy) {
           excludeShape(() => {
@@ -285,8 +325,9 @@ export function MapSurface({
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.imageSmoothingEnabled = false;
     function draw(time: number) {
-      frame = requestAnimationFrame(draw);
-      if (time - last < 42) return;
+      const moving = Boolean(explorerMode && trip && animation && time < trip.start + trip.duration);
+      if (ambient || moving) frame = requestAnimationFrame(draw);
+      if ((ambient || moving) && time - last < 42) return;
       last = time;
       context.clearRect(0, 0, view.width, view.height);
 
@@ -297,7 +338,7 @@ export function MapSurface({
         if (isOccludedByBuildings(position, camera.turn, silhouettes)) return;
         queue.push({ y, render: () => behindTrees(context, x, y, () => render(x, y)) });
       }
-      for (const vehicle of preparedVehicles) {
+      for (const vehicle of ambient ? preparedVehicles : []) {
         const sample = sampleRoute(vehicle.route, time + vehicle.offset, vehicle.duration, {
           reverse: vehicle.reverse,
           roundTrip: vehicle.roundTrip,
@@ -309,7 +350,7 @@ export function MapSurface({
           drawCarModel(context, pose, vehicle.variant, vehicle.palette);
         });
       }
-      for (const person of preparedPedestrians) {
+      for (const person of ambient ? preparedPedestrians : []) {
         const sample = sampleRoute(person.route, time + person.offset, person.duration, {
           reverse: person.reverse,
           roundTrip: person.roundTrip,
@@ -321,34 +362,46 @@ export function MapSurface({
           drawPersonModel(context, pose, walkPhase(time + person.offset, person.stepMs), person.palette);
         });
       }
-      const busSample = shuttleSample(trafficActors.bus, time);
+      const busSample = ambient ? shuttleSample(trafficActors.bus, time) : null;
       if (busSample) {
         addActor(busSample.position, (x, y) => {
           const pose = { x, y, scale, turn: camera.turn, tangent: busSample.tangent };
           drawBusModel(context, pose, theme);
         });
       }
-      for (const player of players) {
-        const sample = sampleRoute(player.route, time + player.offset, 3600, { roundTrip: true });
+      const playTime = ambient ? time : 900;
+      for (const player of mode === 'layers' ? [] : players) {
+        const sample = sampleRoute(player.route, playTime + player.offset, 3600, { roundTrip: true });
         if (!sample) continue;
         addActor(sample.position, (x, y) => {
-          const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
-          drawPersonModel(context, pose, walkPhase(time + player.offset, 135), player.palette);
+          const pose = { x, y, scale: Math.max(2.3, scale), turn: camera.turn, tangent: sample.tangent };
+          drawPersonModel(context, pose, ambient ? walkPhase(time + player.offset, 135) : 0, player.palette);
         });
       }
-      games.forEach(({ ball }, index) => {
-        const { position, height } = courtBall(ball, time + index * 600);
+      (mode === 'layers' ? [] : games).forEach(({ ball }, index) => {
+        const { position, height } = courtBall(ball, playTime + index * 600);
         addActor(position, (x, y) => {
           context.beginPath();
           context.ellipse(x, y, 0.38 * scale, 0.20 * scale, 0, 0, Math.PI * 2);
           context.fillStyle = '#2c352b55';
           context.fill();
           context.beginPath();
-          context.arc(x, y - height * scale, 0.34 * scale, 0, Math.PI * 2);
+          context.arc(x, y - height * scale, Math.max(1.25, 0.34 * scale), 0, Math.PI * 2);
           context.fillStyle = theme === 'night' ? '#ffd9a0' : '#fff4d3';
           context.fill();
         });
       });
+      if (explorerMode) {
+        const position = trip ? tripPosition(trip, animation ? time : Infinity) : groundPosition(camera.center, footprints);
+        const length = trip ? distance(trip.from, trip.to) : 0;
+        const tangent: Point = trip && length ? [(trip.to[0] - trip.from[0]) / length, (trip.to[1] - trip.from[1]) / length] : [1, 0];
+        addActor(position, (x, y) => {
+          const pose = { x, y, scale: Math.max(scale, 3.3), turn: camera.turn, tangent };
+          const phase = moving ? walkPhase(time, explorerMode === 'cycling' ? 115 : 160) : 0;
+          if (explorerMode === 'walking') drawPersonModel(context, pose, phase, explorerPalette);
+          else drawCyclist(context, pose, phase, explorerPalette);
+        });
+      }
       queue.sort((a, b) => a.y - b.y);
       for (const item of queue) item.render();
     }
@@ -357,7 +410,21 @@ export function MapSurface({
       cancelAnimationFrame(frame);
       context.clearRect(0, 0, view.width, view.height);
     };
-  }, [animation, camera, centerX, centerY, dpr, games, mode, scale, silhouettes, theme, trafficActors, trees, view]);
+  }, [animation, camera, centerX, centerY, dpr, explorerMode, footprints, games, mode, scale, silhouettes, theme, trafficActors, trees, trip, view]);
+
+  useEffect(() => {
+    if (explorerMode) surface.current?.focus({ preventScroll: true });
+  }, [explorerMode]);
+
+  function exploreTo(target: Point) {
+    if (!explorerMode) return;
+    const start = performance.now();
+    const from = trip ? tripPosition(trip, animation ? start : Infinity) : groundPosition(camera.center, footprints);
+    const to = groundPosition(target, footprints);
+    const speed = explorerMode === 'cycling' ? 87 : 42;
+    const duration = animation ? Math.min(2100, distance(from, to) / speed * 1000) : 0;
+    setTrip({ from, to, start, duration });
+  }
 
   useEffect(() => {
     const element = surface.current;
@@ -406,6 +473,12 @@ export function MapSurface({
     if (!pointers.current.delete(event.pointerId) || pointers.current.size) return;
     if (!canceled && press.current && !press.current.moved) {
       const point = relativePoint(event, event.currentTarget);
+      if (explorerMode) {
+        exploreTo(worldPoint(point, camera, view));
+        event.currentTarget.focus({ preventScroll: true });
+        press.current = null;
+        return;
+      }
       const hit = places.find((place) => {
         const area = scene.areas.find((area) => area.id === place.featureId);
         if (!area || !isDrawn(area, scene)) return false;
@@ -436,6 +509,18 @@ export function MapSurface({
       className="map-surface"
       role="region"
       aria-label="Maqueta interactiva"
+      aria-describedby={explorerMode ? 'explore-hint' : undefined}
+      data-exploring={explorerMode}
+      tabIndex={explorerMode ? 0 : undefined}
+      onKeyDown={(event) => {
+        if (!explorerMode || event.target !== event.currentTarget) return;
+        const delta = exploreKeys[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        const current = trip?.to ?? groundPosition(camera.center, footprints);
+        const [x, y] = screenPoint(current, camera, view);
+        exploreTo(worldPoint([x + delta[0], y + delta[1]], camera, view));
+      }}
       onPointerDown={startPointer}
       onPointerMove={movePointer}
       onPointerUp={finishPointer}
@@ -443,7 +528,7 @@ export function MapSurface({
       onLostPointerCapture={(event) => finishPointer(event, true)}
     >
       <canvas aria-hidden="true" ref={canvas} width={pixelWidth} height={pixelHeight} data-density={base ? (1 / base.unitsPerPixel).toFixed(2) : undefined} />
-      {animation && mode !== 'layers' && <canvas aria-hidden="true" ref={traffic} width={pixelWidth} height={pixelHeight} />}
+      {(mode !== 'layers' || explorerMode) && <canvas aria-hidden="true" ref={traffic} width={pixelWidth} height={pixelHeight} data-ambient={animation && mode !== 'layers' ? 'moving' : 'still'} />}
       {(highlightRing || highlightPoint) && (
         <svg className="map-highlight" aria-hidden="true">
           {highlightRing ? <polygon points={highlightRing} /> : <circle cx={highlightPoint![0]} cy={highlightPoint![1]} r="9" />}
@@ -457,7 +542,8 @@ export function MapSurface({
         {places.map((place) => {
           // Sin etiquetas solo permanece el pin del lugar seleccionado.
           if (!place.position || (!labels && selected !== place.id)) return null;
-          const [left, top] = screenPoint(toWorld(place.position), camera, view);
+          const position = toWorld(place.position);
+          const [left, top] = screenPoint(position, camera, view);
           const visible = left > 18 && left < view.width - 18 && top > 20 && top < view.height - 10;
           return (
             <button
@@ -467,7 +553,7 @@ export function MapSurface({
               key={place.id}
               style={{ left, top }}
               hidden={!visible}
-              onClick={() => onSelect(place)}
+              onClick={() => explorerMode ? exploreTo(position) : onSelect(place)}
             >
               <MapPin size={18} aria-hidden="true" />
               <span>{place.name}</span>

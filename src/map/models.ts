@@ -487,6 +487,49 @@ export function drawPersonModel(context: CanvasRenderingContext2D, pose: Pose, p
   drawModel(context, personModel(palette, phase), pose, { shadow: palette.shadow });
 }
 
+export function drawCyclist(context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette) {
+  const [east, south] = pose.tangent;
+  const point = (along: number, height: number, side = 0) => toScreen([along * east - side * south, along * south + side * east, height], pose);
+  function line(points: Point[], color: string, width: number) {
+    context.beginPath();
+    context.moveTo(...points[0]);
+    for (const position of points.slice(1)) context.lineTo(...position);
+    context.lineWidth = Math.max(1, pose.scale * width);
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.strokeStyle = color;
+    context.stroke();
+  }
+
+  const rear = point(-1.9, 0.84);
+  const front = point(1.9, 0.84);
+  const seat = point(-0.55, 2.35);
+  const pedal = point(0.15, 1.10);
+  const handle = point(1.55, 2.65);
+  for (const axle of [-1.9, 1.9]) {
+    const rim: Point[] = [];
+    for (let segment = 0; segment <= 16; segment++) {
+      const angle = segment / 16 * Math.PI * 2;
+      rim.push(point(axle + Math.cos(angle) * 0.8, 0.84 + Math.sin(angle) * 0.8));
+    }
+    line(rim, palette.shoe, 0.3);
+  }
+  line([rear, seat, pedal, handle, front], palette.shirtDark, 0.27);
+  line([handle, seat, rear, pedal], palette.shirt, 0.24);
+  const shoulder = point(0.30, 3.65);
+  for (const side of [-1, 1]) {
+    const stride = Math.cos(phase) * side;
+    line([seat, point(0.45 + stride * 0.42, 1.95, side * 0.21), point(0.15 - stride * 0.44, 1.10, side * 0.21)], palette.pants, 0.42);
+  }
+  line([seat, shoulder], palette.shirt, 0.75);
+  line([shoulder, handle], palette.shirtDark, 0.34);
+  context.beginPath();
+  context.arc(...point(0.52, 4.18), 0.44 * pose.scale, 0, Math.PI * 2);
+  context.fillStyle = palette.skin;
+  context.fill();
+  line([point(0.14, 4.42), point(0.91, 4.44)], palette.shirtDark, 0.28);
+}
+
 // --- Bus universitario -----------------------------------------------------------
 
 export type BusTheme = 'day' | 'night';

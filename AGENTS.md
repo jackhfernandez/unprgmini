@@ -14,6 +14,7 @@ Antes de escribir cualquier línea de código, ejecuta `git fetch origin` e inte
 - `../fotos_unprg/` contiene el levantamiento propio y la hoja de coordenadas. Mantén el arte inspirado en campo en `src/data/landmarks.ts`, separado del GeoJSON. Si no se ha confirmado la huella de un lugar, permite una ficha sin pin; no le asignes la del vecino.
 - GitHub Pages sirve `/unprgmini/`. Mantén los enlaces directos en parámetros de URL y los recursos compatibles con esa ruta base. La API posterior vivirá aparte; primero deberán existir fuentes autorizadas para aulas y horarios.
 - Los recorridos desde la entrada son orientativos y terminan en el camino conectado más cercano a la ficha. No uses senderos peatonales como rutas ciclistas sin una indicación explícita ni presentes la geometría OSM como permiso de acceso al campus.
+- Los controles Caminar y Bicicleta de la maqueta son exploración libre con un personaje; no representan rutas recomendadas ni restricciones de acceso del campus.
 
 ## Actualización automática de documentación
 

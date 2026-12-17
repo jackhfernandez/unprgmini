@@ -75,8 +75,10 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Mantener los árboles fuera de las vías; ocultar a los actores detrás de árboles y edificios y conservar escala y alineación al acercar o alejar.
 - [x] Animar jugadores y una pelota dentro de cada una de las tres losas del directorio; respetar Animación, Radiografía y movimiento reducido.
 - [x] Añadir «A pie» y «En bicicleta» a las fichas con pin: dibujar el recorrido a pie que esté conectado y avisar cuando no haya conexión ciclista confirmada.
+- [x] Mostrar los iconos de Etiquetas, Caminar y Bicicleta desde la vista inicial. Permitir explorar la maqueta por toque, clic o teclado sin abrir una ficha.
+- [x] Hacer visibles los jugadores y la pelota de las tres losas con uniformes contrastantes, escala mínima al alejar y poses estáticas con el ambiente pausado.
 - [x] Exigir la descarga e integración de cambios remotos antes de escribir código en `AGENTS.md`.
-- [x] Verificar esta fase con TypeScript, compilación, 19 pruebas unitarias y 18 ejecuciones Playwright. Revisar ocho giros, la plaza, el recorrido y los juegos de día y de noche en escritorio y móvil emulado.
+- [x] Verificar esta fase con TypeScript, compilación, 21 pruebas unitarias y 22 ejecuciones Playwright. Revisar ocho giros y comprobar los controles y los jugadores en las tres losas en escritorio y móvil emulado.
 
 ### Próxima fase para agentes
 

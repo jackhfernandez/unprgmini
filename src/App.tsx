@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight, Bike, Box, CircleHelp, Compass, Footprints, House, Layers, Link2, MapPin, Maximize, Minus, Moon, Play, Plus,
-  RotateCcw, RotateCw, Search, Signpost, Sun, X,
+  RotateCcw, RotateCw, Search, Sun, Tag, X,
 } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { campus, coverage, directory } from './data/campus.ts';
@@ -45,6 +45,7 @@ export function App() {
   const [query, setQuery] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
   const [travelMode, setTravelMode] = useState<TravelMode>();
+  const [explorerMode, setExplorerMode] = useState<TravelMode>();
   const searchToggle = useRef<HTMLButtonElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const detailClose = useRef<HTMLButtonElement>(null);
@@ -131,6 +132,7 @@ export function App() {
       if (event.key === 'Escape') {
         if (searchOpen) closeSearch();
         else if (selected) closeDetail();
+        else if (explorerMode) setExplorerMode(undefined);
         return;
       }
       if ((event.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
@@ -180,6 +182,7 @@ export function App() {
         labels={labels}
         animation={animation}
         route={route?.points}
+        explorerMode={explorerMode}
         places={directory}
         selected={selected?.id}
         onSelect={(place) => setPlace(place, document.activeElement as HTMLElement)}
@@ -266,13 +269,23 @@ export function App() {
           <Layers size={15} aria-hidden="true" /> <span>Radiografía</span>
         </button>
         <button className="tool-button" type="button" aria-label="Etiquetas" aria-pressed={labels} onClick={() => setLabels((current) => !current)}>
-          <Signpost size={15} aria-hidden="true" /> <span>Etiquetas</span>
+          <Tag size={16} aria-hidden="true" /> <span>Etiquetas</span>
         </button>
         <button className="tool-button theme-toggle" type="button" onClick={toggleTheme} aria-label="Modo nocturno" aria-pressed={theme === 'night'}>
           {theme === 'day' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           <span>{theme === 'day' ? 'Día' : 'Noche'}</span>
         </button>
         {mode === 'layers' && <p className="layer-key"><i /> Caminos resaltados <i /> Edificios con fachadas de referencia</p>}
+      </nav>
+
+      <nav className="explore-tools" aria-label="Explorar la maqueta">
+        <button className="tool-button" type="button" aria-pressed={explorerMode === 'walking'} onClick={() => setExplorerMode((current) => current === 'walking' ? undefined : 'walking')}>
+          <Footprints size={17} aria-hidden="true" /> Caminar
+        </button>
+        <button className="tool-button" type="button" aria-pressed={explorerMode === 'cycling'} onClick={() => setExplorerMode((current) => current === 'cycling' ? undefined : 'cycling')}>
+          <Bike size={17} aria-hidden="true" /> Bicicleta
+        </button>
+        {explorerMode && <p id="explore-hint" className="explore-hint" role="status">Toca el mapa o usa las flechas para moverte.</p>}
       </nav>
 
       <MiniMap scene={scene} camera={camera} view={view} route={route?.points} focus={(center) => setCamera((current) => ({ ...current, center }))} />
@@ -331,6 +344,7 @@ export function App() {
         </div>
         <dl>
           <dt>Mover el mapa</dt><dd>Arrastra o usa las flechas.</dd>
+          <dt>Explorar la maqueta</dt><dd>Elige Caminar o Bicicleta y toca el mapa. También puedes usar las flechas con la maqueta enfocada.</dd>
           <dt>Acercar y alejar</dt><dd>Rueda, pellizco o <kbd>+</kbd> <kbd>−</kbd>.</dd>
           <dt>Girar la vista</dt><dd>Botones de giro o <kbd>Q</kbd> <kbd>E</kbd>.</dd>
           <dt>Buscar y volver</dt><dd><kbd>/</kbd> para buscar, <kbd>H</kbd> para volver.</dd>
