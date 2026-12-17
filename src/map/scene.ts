@@ -1,5 +1,8 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
-import { buildingArt, busGate, busStop, closedKiosk, coliseumCourtId, entrance, landmarkTrees, plazaDelSaber, volleyballCourtId } from '../data/landmarks.ts';
+import {
+  buildingArt, busGate, busStop, closedKiosk, coliseumCourtId, entrance, landmarkTrees, plazaDelSaber, splitBuildings,
+  volleyballCourtId, walkwayKiosk, walkwayPlants,
+} from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
 import { sampleRoute } from './sprites.ts';
@@ -25,12 +28,10 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     const { geometry, properties, id } = feature;
     if (geometry.type === 'Polygon' && !('highway' in properties) && properties.kind !== 'gate') {
       const { kind, height, levels } = properties;
-      areas.push({
-        id,
-        kind,
-        ring: geometry.coordinates[0].slice(0, -1).map(toWorld),
-        height: height ?? (levels ? levels * 3.6 : buildingArt[id]?.height ?? 6.5 + Number(id.at(-1)) % 3 * 1.5),
-      });
+      const drawnHeight = height ?? (levels ? levels * 3.6 : buildingArt[id]?.height ?? 6.5 + Number(id.at(-1)) % 3 * 1.5);
+      // Una huella OSM que en campo son varios edificios se dibuja por partes con el mismo ID.
+      const parts = splitBuildings[id] ?? [geometry.coordinates[0].slice(0, -1)];
+      for (const part of parts) areas.push({ id, kind, ring: part.map(toWorld), height: drawnHeight });
     }
     if (geometry.type === 'LineString' && 'highway' in properties) {
       streets.push({ id, ...properties, points: geometry.coordinates.map(toWorld) });
@@ -53,6 +54,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     return true;
   });
   const trees = plantTrees(areas, streets, coverage, plaza?.perimeter);
+  const walkway: Tree[] = walkwayPlants.map(({ position, radius, rise }) => ({ position: toWorld(position), radius, rise, shrub: true }));
   if (plaza) {
     const [x, y] = plaza.center;
     for (const [east, south] of [[-7, 0.4], [7, 0.4], [-5.2, -4.6], [5.2, -4.6], [-1.6, -6.7], [1.8, -6.6]]) {
@@ -69,7 +71,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   };
   const coliseum = sportsCourt(coliseumCourtId);
   const volleyball = sportsCourt(volleyballCourtId);
-  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, coliseum, volleyball };
+  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, coliseum, volleyball };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -785,7 +787,25 @@ export function renderBase(
         return [x + area.height * 0.55, y + area.height * 0.3];
       }), palette.shadow);
     }
-    for (const area of buildings) paintBuilding(context, area, turn, palette, detailed);
+    // Los arbustos del sendero y el quiosco vecino se intercalan con los edificios por profundidad,
+    // porque quedan a pocos metros de sus fachadas.
+    const kioskPoint = project(toWorld(walkwayKiosk.position), turn);
+    const props = [
+      ...projectTrees(scene.walkway, turn).map((tree) => ({ y: tree.y, paint: () => paintTrees(context, [tree], palette) })),
+      {
+        y: kioskPoint[1],
+        paint: () => drawModel(context, closedKioskModel(theme, palette), {
+          x: kioskPoint[0], y: kioskPoint[1], scale: walkwayKiosk.scale, turn, tangent: walkwayKiosk.tangent,
+        }, { shadow: palette.shadow }),
+      },
+    ].sort((a, b) => a.y - b.y);
+    let next = 0;
+    for (const area of buildings) {
+      const depth = project(center(area.ring), turn)[1];
+      while (next < props.length && props[next].y < depth) props[next++].paint();
+      paintBuilding(context, area, turn, palette, detailed);
+    }
+    while (next < props.length) props[next++].paint();
   }
 
   if (mode !== 'layers') {

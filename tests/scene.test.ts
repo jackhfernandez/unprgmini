@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
-import { closedKiosk, entrance, landmarkTrees } from '../src/data/landmarks.ts';
+import { closedKiosk, entrance, landmarkTrees, splitBuildings, walkwayKiosk, walkwayPlants } from '../src/data/landmarks.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
 import { campusRoute } from '../src/map/route.ts';
 import { createScene, projectTrees } from '../src/map/scene.ts';
@@ -134,4 +134,53 @@ test('los árboles aproximados y el quiosco cerrado quedan libres de vías, edif
   assert.ok(!obstacles.some(({ ring }) => pointInRing(kiosk, ring)));
   assert.ok(minStreetDistance(kiosk) > 5);
   assert.ok(!places.some(({ id, name }) => /quiosco|kiosco/i.test(`${id} ${name}`)));
+});
+
+test('las huellas que en campo son dos edificios se dibujan por partes separadas', () => {
+  const minDistance = (a: readonly Point[], b: readonly Point[]) => Math.min(...a.flatMap((point) =>
+    b.map((end, index) => {
+      const near = closestPointOnSegment(point, b.at(index - 1) ?? end, end);
+      return Math.hypot(point[0] - near[0], point[1] - near[1]);
+    })));
+  for (const [id, parts] of Object.entries(splitBuildings)) {
+    const drawn = scene.areas.filter((area) => area.id === id);
+    assert.equal(drawn.length, parts?.length);
+    assert.equal(drawn.length, 2);
+    const [west, east] = drawn;
+    assert.equal(west.height, east.height);
+    assert.ok(west.ring.every((point) => !pointInRing(point, east.ring)));
+    assert.ok(east.ring.every((point) => !pointInRing(point, west.ring)));
+    // El paso entre ambos mide unos 2 m.
+    const gap = Math.min(minDistance(west.ring, east.ring), minDistance(east.ring, west.ring));
+    assert.ok(gap > 1.5 && gap < 2.5, `${id}: ${gap}`);
+    const source = features.find((feature) => feature.id === id);
+    assert.ok(source?.geometry.type === 'Polygon');
+    const xs = source.geometry.coordinates[0].map((point) => toWorld(point)[0]);
+    assert.ok(drawn.every(({ ring }) => ring.every(([x]) => x >= Math.min(...xs) - 1e-6 && x <= Math.max(...xs) + 1e-6)));
+  }
+});
+
+test('los arbustos del sendero y el quiosco pequeño no pisan edificios ni el sendero', () => {
+  const buildings = scene.areas.filter(({ kind }) => kind === 'building');
+  const footway = scene.streets.find(({ id }) => id === 'osm-way-1209870876');
+  assert.ok(footway);
+  const pathDistance = ([x, y]: Point) => Math.min(...footway.points.slice(1).map((end, index) => {
+    const near = closestPointOnSegment([x, y], footway.points[index], end);
+    return Math.hypot(x - near[0], y - near[1]);
+  }));
+  assert.equal(scene.walkway.length, walkwayPlants.length);
+  for (const plant of scene.walkway) {
+    assert.ok(plant.shrub);
+    assert.ok(pointInRing(plant.position, scene.coverage));
+    assert.ok(!buildings.some(({ ring }) => pointInRing(plant.position, ring)));
+    assert.ok(pathDistance(plant.position) > 2);
+  }
+  const kiosk = toWorld(walkwayKiosk.position);
+  assert.ok(pointInRing(kiosk, scene.coverage));
+  assert.ok(!buildings.some(({ ring }) => pointInRing(kiosk, ring)));
+  const streetDistance = Math.min(...scene.streets.flatMap((street) => street.points.slice(1).map((end, index) => {
+    const near = closestPointOnSegment(kiosk, street.points[index], end);
+    return Math.hypot(kiosk[0] - near[0], kiosk[1] - near[1]);
+  })));
+  assert.ok(streetDistance > 5);
 });

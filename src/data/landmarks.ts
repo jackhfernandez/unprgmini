@@ -57,3 +57,50 @@ export const closedKiosk: { position: LonLat; tangent: readonly [number, number]
   position: [-79.90504, -6.7078698],
   tangent: [0.334, 0.942],
 };
+
+// Levantamiento propio sobre la maqueta (diciembre de 2026). Arte aproximado, separado de OSM;
+// falta confirmar en campo las medidas.
+
+// Huellas OSM que en campo son dos edificios separados: cada una se corta en su escalón y el
+// borde común se retira 1 m a cada lado. El ancho del paso entre ambos es orientativo.
+export const splitBuildings: Readonly<Record<string, readonly (readonly LonLat[])[] | undefined>> = {
+  'osm-way-708346935': [
+    [[-79.9093202, -6.7074327], [-79.9091459, -6.7074378], [-79.9091467, -6.7075805], [-79.9093657, -6.7075742], [-79.9093637, -6.7075035], [-79.9093222, -6.7075047]],
+    [[-79.9091298, -6.7075081], [-79.9089469, -6.7075134], [-79.9089491, -6.7075936], [-79.9089142, -6.7075945], [-79.9089162, -6.7076654], [-79.9091309, -6.7076592]],
+  ],
+  'osm-way-708346936': [
+    [[-79.909285, -6.7071458], [-79.9091156, -6.7071526], [-79.9091184, -6.7072956], [-79.9093331, -6.7072871], [-79.90933, -6.7072083], [-79.9092875, -6.7072099]],
+    [[-79.9091005, -6.7072288], [-79.9089224, -6.707236], [-79.9089252, -6.7073103], [-79.9088864, -6.7073117], [-79.908889, -6.7073798], [-79.9091033, -6.7073713]],
+  ],
+};
+
+// Arbustos a ambos lados del sendero 1209870876, entre los edificios 708346935 y 708346936,
+// camino a las aulas. Se dibujan aunque queden junto al sendero.
+export const walkwayPlants: readonly LandmarkTree[] = [
+  // Lado norte, al pie de 708346936
+  { position: [-79.9093373, -6.7073021], radius: 1.2, rise: 1.4 },
+  { position: [-79.9093038, -6.7073039], radius: 1.1, rise: 1.3 },
+  { position: [-79.9092586, -6.7073093], radius: 1.2, rise: 1.4 },
+  { position: [-79.9092097, -6.7073407], radius: 1.1, rise: 1.3 },
+  { position: [-79.9091636, -6.7073587], radius: 1.2, rise: 1.4 },
+  { position: [-79.9091211, -6.7073695], radius: 1.1, rise: 1.3 },
+  { position: [-79.9090659, -6.7073821], radius: 1.0, rise: 1.2 },
+  { position: [-79.9089999, -6.7073955], radius: 1.2, rise: 1.4 },
+  { position: [-79.9089574, -6.7074045], radius: 1.1, rise: 1.3 },
+  { position: [-79.908923, -6.7074027], radius: 1.1, rise: 1.3 },
+  { position: [-79.9088226, -6.7074045], radius: 1.2, rise: 1.4 },
+  // Lado sur, frente a 708346935, y la mata más grande junto a su ala este
+  { position: [-79.9091193, -6.707444], radius: 1.0, rise: 1.2 },
+  { position: [-79.9090949, -6.7074467], radius: 1.1, rise: 1.3 },
+  { position: [-79.9090415, -6.707453], radius: 1.1, rise: 1.3 },
+  { position: [-79.9089438, -6.7074773], radius: 1.7, rise: 1.7 },
+  { position: [-79.9089257, -6.7074872], radius: 1.5, rise: 1.6 },
+];
+
+// Quiosco pequeño en el rincón al sur de 708346938, junto al final de la vía de servicio
+// 1209870934. Mismo modelo que el quiosco del almacén, de frente al sur. Sin ficha.
+export const walkwayKiosk: { position: LonLat; tangent: readonly [number, number]; scale: number } = {
+  position: [-79.9085467, -6.7074081],
+  tangent: [0, 1],
+  scale: 0.9,
+};

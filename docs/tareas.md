@@ -93,6 +93,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Añadir la fila determinista del paradero en la vereda (`shuttleQueue`), sincronizada con el bus para subir uno a uno por la puerta delantera derecha y volver a formarse antes de la siguiente vuelta.
 - [x] Dibujar en `landmarks.ts` y `scene.ts` los árboles aproximados del entorno del paradero/almacén y la línea diagonal junto a la vía de servicio este, más el quiosco cerrado con persiana bajada al noreste del almacén (sin ficha; pendiente de confirmación en campo).
 - [x] Verificar con TypeScript, compilación, 24 pruebas unitarias, 22 ejecuciones Playwright y revisión visual de capturas en escritorio y Pixel 7 (día y noche) enfocando el paradero con el bus detenido, las canchas, los árboles y el quiosco.
+- [x] Según una captura anotada (diciembre de 2026): dibujar como dos edificios separados por un paso de unos 2 m las huellas `708346935` y `708346936`, cortadas en su escalón; añadir arbustos a ambos lados del sendero `1209870876` que lleva a las aulas y un quiosco pequeño en el rincón al sur de `708346938`. Arbustos y quiosco se intercalan por profundidad con los edificios. Verificado con TypeScript, compilación, 26 pruebas unitarias (dos nuevas: partes separadas, y arbustos y quiosco libres de huellas y vías) y 22 ejecuciones Playwright; capturas en los ocho giros de día y de noche en escritorio, y en Pixel 7.
+- [ ] Confirmar en campo el ancho del paso entre las dos mitades de `708346935` y `708346936`, la posición del quiosco pequeño y el tipo de vegetación del sendero.
 
 ### Próxima fase para agentes
 
