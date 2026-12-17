@@ -17,7 +17,7 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/map/sprites.ts` | Paletas deterministas, elección de variante y muestreo de rutas con desplazamiento de carril. `shuttleDistance` organiza el frenado, la espera y la vuelta del bus universitario, y `shuttleQueue` sincroniza la fila del paradero y la subida por la puerta delantera derecha. |
 | `src/map/route.ts` | Calcula recorridos desde la puerta sobre tramos OSM conectados, con filtros por modalidad. Termina en el camino conectado más cercano a la ficha; no asume que el pin sea una puerta. |
 | `src/map/sports.ts` | Calcula equipos enfrentados (5 contra 5 en fulbito/básquet y 6 contra 6 en vóley), sus posiciones en cada mitad de cancha y los pases de pelota en las tres losas del directorio. |
-| `src/map/MapSurface.tsx` | Canvas de base y capa de animación con la misma cámara y escala; gestos, oclusión de actores por copas y edificios, etiquetas, pines y selección por huella. Con las etiquetas desactivadas solo se renderiza el pin del lugar seleccionado. |
+| `src/map/MapSurface.tsx` | Canvas de base y capa de animación con la misma cámara y escala; gestos, oclusión de actores por copas y edificios, etiquetas, pines y selección por huella. Las etiquetas empiezan desactivadas (`labels` en `App.tsx`); así solo se renderiza el pin del lugar seleccionado. |
 | `src/map/MiniMap.tsx` | Plano norte arriba en SVG con la red vial compartida, el recorrido actual y el visor de cámara. |
 | `src/styles.css` | Diseño adaptable, paleta, escala visual, tipografía, foco y paneles. |
 | `scripts/import-osm.mjs` | Descarga un recorte pequeño, normaliza vías/huellas y conserva IDs de OSM. No modifica datos en OSM ni el catálogo manual. |

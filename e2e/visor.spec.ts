@@ -47,7 +47,10 @@ test('respeta el movimiento reducido y responde al gesto de escritorio o móvil'
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'Animación' })).toHaveAttribute('aria-pressed', 'false');
+  // Las etiquetas empiezan apagadas; se encienden para usar un pin como referencia del gesto.
+  await page.getByRole('button', { name: 'Etiquetas' }).click();
   const marker = page.getByRole('button', { name: 'Ver entrada principal' });
+  await expect(marker).toBeVisible();
   const before = await marker.boundingBox();
   expect(before).not.toBeNull();
   if (isMobile) {
@@ -81,6 +84,8 @@ test('las etiquetas visibles de lugares cercanos no se superponen', async ({ pag
   await expect(page.getByRole('heading', { name: 'Posgrado' })).toBeVisible();
   await expect(page.getByText(/Foto del letrero y coordenada de campo/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver referencia' })).toHaveAttribute('href', 'https://www.openstreetmap.org/way/708346947');
+  await page.getByRole('button', { name: 'Etiquetas' }).click();
+  await expect.poll(() => page.locator('.map-pin:not([hidden])').count()).toBeGreaterThan(1);
   // Los íconos pueden tocarse al alejar; se comprueba que ninguna etiqueta visible tape otro pin u otra etiqueta.
   const collisions = () => page.locator('.map-pin:not([hidden])').evaluateAll((pins) => {
     const icons = pins.map((pin) => pin.querySelector('svg')!.getBoundingClientRect());
@@ -98,9 +103,14 @@ test('las etiquetas visibles de lugares cercanos no se superponen', async ({ pag
   expect(await collisions()).toBe(0);
 });
 
-test('oculta los pines al desactivar las etiquetas y conserva el seleccionado', async ({ page }) => {
+test('empieza con las etiquetas apagadas, las enciende y conserva el pin seleccionado al apagarlas', async ({ page }) => {
   await page.goto('./');
   const toggle = page.getByRole('button', { name: 'Etiquetas' });
+  // Las etiquetas y los pines empiezan desactivados.
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.map-pin')).toHaveCount(0);
+  await expect(page.locator('.street-label')).toHaveCount(0);
+  await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => page.locator('.map-pin').count()).toBeGreaterThan(1);
   await expect(page.locator('.street-label').first()).toBeVisible();

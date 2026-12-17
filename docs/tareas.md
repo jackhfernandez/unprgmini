@@ -42,6 +42,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Añadir búsqueda local, ficha seleccionable con fuente y enlace compartible.
 - [x] Añadir etiquetas, día/noche y una animación ambiental que respete la preferencia de movimiento.
 - [x] Ocultar los pines de los lugares al desactivar las etiquetas; el lugar seleccionado conserva su pin y su nombre para no perder la referencia de la ficha o del enlace directo.
+- [x] Abrir el visor con Etiquetas desactivado: sin pines ni nombres de calles al cargar; el botón o la tecla <kbd>L</kbd> los muestra. Un enlace directo conserva el pin del lugar seleccionado.
 - [x] Ocultar la etiqueta de un lugar que tape otro pin u otra etiqueta; reaparece al pasar el cursor o enfocar el pin y no bloquea los gestos del mapa.
 - [x] Evitar etiquetas recortadas en los bordes y mostrar en las fichas la procedencia y el estado de verificación en campo.
 - [x] Abrir el mapa entre la entrada y la plaza, agregar vista de campus completo, radiografía, minimapa vial y peatones decorativos.
@@ -65,6 +66,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Con modelos 3D para carros y peatones: TypeScript, compilación, quince pruebas unitarias (incluye caras visibles, equivalencia entre girar la cámara y girar el vehículo, zancada sin apertura lateral y escala) y dieciséis ejecuciones de navegador; revisión visual de cerca de día y de noche en escritorio y móvil emulado.
 - [x] Con la Plaza del Saber unificada: TypeScript, compilación, quince pruebas unitarias y dieciséis ejecuciones de navegador; revisión visual de cerca de día, de noche y girada.
 - [x] Con el bus universitario: TypeScript, compilación, diecisiete pruebas unitarias (incluye la programación del bus y las puertas a la derecha) y dieciséis ejecuciones de navegador. Revisión con reloj simulado de la llegada, la espera y la salida, de día y de noche. Enlace directo del paradero en escritorio y móvil emulado.
+- [x] Con Etiquetas desactivado al inicio: TypeScript, compilación y 24 pruebas unitarias en local. Las pruebas de navegador se ajustaron para encender Etiquetas donde usan pines y para comprobar el estado inicial apagado; se ejecutan en GitHub Actions.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
 - [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
 - [x] Verificar la fusión automática con el [PR #4](https://github.com/jackhfernandez/unprgmini/pull/4): `verify` pasó [en borrador](https://github.com/jackhfernandez/unprgmini/actions/runs/50048863941) sin fusionarlo. Al marcarlo listo, [Actions lo fusionó](https://github.com/jackhfernandez/unprgmini/actions/runs/50049106049) y [publicó en Pages](https://github.com/jackhfernandez/unprgmini/actions/runs/50049299079). Se comprobó el enlace directo de Pabellón 1 en un navegador.
