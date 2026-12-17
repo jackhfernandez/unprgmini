@@ -99,3 +99,51 @@ test('el bus entra, frena hasta el paradero, espera y sale antes de la siguiente
   assert.equal(shuttleDistance(plan, 40000), null);
   assert.equal(shuttleDistance(plan, 60000), 0);
 });
+
+test('la cola del paradero espera en la vereda, sube una a una por la puerta derecha y se vuelve a formar', async () => {
+  const { shuttleQueue, shuttleSample, shuttleTiming } = await import('../src/map/sprites.ts');
+  // Ruta hacia el sur (x = 100); el lado derecho del bus es x < 100 (vereda al oeste).
+  const route: Point[] = [[100, 0], [100, 200]];
+  const plan = { route, stopAt: 100, speed: 10, brake: 20, dwell: 14000, period: 180000, offset: 25000, laneOffset: 1.7 };
+  const stop: Point = [89, 100]; // 11 m al oeste del eje de la pista
+  const timing = shuttleTiming(plan);
+  assert.ok(timing);
+  const arriveClock = timing.arriveMs - (plan.offset ?? 0);
+  const departClock = timing.departMs - (plan.offset ?? 0);
+
+  // Antes de la llegada del bus, la fila completa espera en la vereda mirando hacia la vía (+x).
+  const before = shuttleQueue(plan, stop, arriveClock - 2000, 6);
+  assert.equal(before.length, 6);
+  for (const person of before) {
+    assert.equal(person.state, 'waiting');
+    assert.equal(person.moving, false);
+    // Vereda al oeste de la pista (x < 95, nunca sobre el eje x = 100).
+    assert.ok(person.position[0] < 95, `x=${person.position[0]}`);
+    assert.ok(person.tangent[0] > 0.9, `debe mirar hacia la vía (+x): ${person.tangent}`);
+  }
+
+  // Mientras el bus está detenido, suben uno a uno hacia la puerta delantera derecha y van desapareciendo.
+  const busStopped = shuttleSample(plan, arriveClock + 1000);
+  assert.ok(busStopped);
+  const midBoard = shuttleQueue(plan, stop, arriveClock + 6500, 6);
+  assert.ok(midBoard.length > 0 && midBoard.length < 6, `midBoard.length=${midBoard.length}`);
+  const boarding = midBoard.find((person) => person.state === 'boarding');
+  assert.ok(boarding && boarding.moving);
+  // El que sube camina hacia el lado derecho delantero del bus (x creciente hacia la puerta).
+  assert.ok(boarding.position[0] >= before[0].position[0]);
+  assert.ok(boarding.position[0] <= busStopped.position[0]);
+
+  // Al terminar la espera todos ya subieron y tras salir el bus el paradero queda vacío.
+  assert.equal(shuttleQueue(plan, stop, departClock - 100, 6).length, 0);
+  assert.equal(shuttleQueue(plan, stop, departClock + 1000, 6).length, 0);
+
+  // Luego la fila se vuelve a formar gradualmente antes del siguiente paso del bus.
+  const partial = shuttleQueue(plan, stop, departClock + 35000, 6);
+  assert.ok(partial.length >= 1 && partial.length < 6, `partial.length=${partial.length}`);
+  const reformed = shuttleQueue(plan, stop, departClock + 110000, 6);
+  assert.equal(reformed.length, 6);
+  assert.ok(reformed.every((person) => person.state === 'waiting'));
+
+  // Determinista y periódica con plan.period.
+  assert.deepEqual(shuttleQueue(plan, stop, arriveClock + 4000, 6), shuttleQueue(plan, stop, arriveClock + 4000 + plan.period, 6));
+});
