@@ -2,6 +2,7 @@ name: Verificar y publicar
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -27,6 +28,44 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
+
+  automerge:
+    needs: verify
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    concurrency: automerge-${{ github.event.pull_request.number }}
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Fusionar el PR verificado y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          if ! jq -e --arg head "$HEAD_SHA" --arg repo "$GITHUB_REPOSITORY" '
+            .base.ref == "main" and .head.repo.full_name == $repo and
+            .head.sha == $head and .draft == false
+          ' <<< "$pr" > /dev/null; then
+            echo "El PR ya no coincide con la revisión verificada."
+            exit 0
+          fi
+
+          if jq -e '.state == "open"' <<< "$pr" > /dev/null; then
+            gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$HEAD_SHA"
+          elif ! jq -e '.merged_by.login == "github-actions[bot]"' <<< "$pr" > /dev/null; then
+            exit 0
+          fi
+
+          # GITHUB_TOKEN no dispara el workflow de push tras fusionar.
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
