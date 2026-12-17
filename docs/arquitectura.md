@@ -9,9 +9,10 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/data/campus.ts` | Carga local de la geometría y el directorio. Define la cobertura editorial del dibujo; hoy es el perímetro OSM completo. |
 | `src/data/campus.geojson` | Instantánea GeoJSON WGS84 (longitud, latitud). No editar a mano; se puede regenerar con `npm run data:osm`. |
 | `src/data/places.json` | Directorio editado a mano. Cada ficha muestra su fuente y aclara si la identificación local está pendiente de confirmación en campo. |
-| `src/data/landmarks.ts` | Perfiles de fachada y alturas orientativas para el dibujo, independientes de la instantánea OSM; referencias de la puerta y la Plaza del Saber. |
+| `src/data/landmarks.ts` | Perfiles de fachada y alturas orientativas para el dibujo, independientes de la instantánea OSM; `plan: 'z'` marca los pabellones en Z. Referencias de la puerta y la Plaza del Saber. |
+| `src/map/pavilion.ts` | Plano de un pabellón en Z a partir de su huella: ejes locales, cuello con el pasillo de planta baja y posición de las dos escaleras de ida y vuelta. Sin Canvas, para poder probarlo. |
 | `src/map/projection.ts` | Proyección isométrica e inversa, cámaras, límites de arrastre, zoom bajo el cursor y bandas de densidad del raster. |
-| `src/map/scene.ts` | Dibuja el mapa contextual, la maqueta en isla y la radiografía. Cuando hay evidencia, aplica perfiles de fachada sobre la huella OSM. Prevalece la altura OSM si existe; las alturas para ilustración no se publican como medidas. |
+| `src/map/scene.ts` | Dibuja el mapa contextual, la maqueta en isla y la radiografía. Cuando hay evidencia, aplica perfiles de fachada sobre la huella OSM. En los pabellones en Z abre el pasillo del cuello en planta baja y dibuja las escaleras de los patios como sólidos ordenados por profundidad; cada una va delante o detrás del pabellón según hacia dónde mire su fachada en cada giro. Prevalece la altura OSM si existe; las alturas para ilustración no se publican como medidas. |
 | `src/map/MapSurface.tsx` | Canvas de base y capa de animación, gestos, etiquetas, puntos seleccionables y área de selección por huella si hay ficha vinculada. Cambia de lado las etiquetas que se saldrían por el borde derecho y oculta las que taparían otro pin u otra etiqueta; la seleccionada se evalúa primero. |
 | `src/map/MiniMap.tsx` | Plano norte arriba en SVG con red vial y caminos, visor de cámara y acceso directo por coordenada. |
 | `src/styles.css` | Diseño adaptable, paleta, escala visual, tipografía, foco y paneles. |

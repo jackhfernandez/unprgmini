@@ -1,6 +1,7 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import { buildingArt, entrance, plazaDelSaber } from '../data/landmarks.ts';
-import { pointInRing, project, toWorld } from './projection.ts';
+import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
+import { pointInRing, project, tilt, toWorld } from './projection.ts';
 
 type Area = { id: string; kind: AreaKind; ring: Point[]; height: number };
 type Street = { id: string; kind: LineKind; points: Point[]; name?: string; highway: string };
@@ -52,7 +53,7 @@ const colors = {
     wall: ['#a66a51', '#bf9b75', '#8e9190', '#a96750', '#b9aa89'],
     darkWall: ['#814f3b', '#a28369', '#676f72', '#794737', '#94846d'],
     window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374',
-    ochre: '#b68a50', plaster: '#e2dac9', stone: '#d4c9af', lamp: '#fff2d3',
+    ochre: '#b68a50', plaster: '#e2dac9', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
   },
   night: {
     campus: '#324750', sand: '#5b6055', shade: '#1d2a32', border: '#263941',
@@ -62,7 +63,7 @@ const colors = {
     wall: ['#594d51', '#6a5e57', '#4e616f', '#624c4d', '#716a59'],
     darkWall: ['#494047', '#544e4b', '#3c4c59', '#4a3c46', '#57544f'],
     window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66',
-    ochre: '#8e6948', plaster: '#817c75', stone: '#777268', lamp: '#f4c983',
+    ochre: '#8e6948', plaster: '#817c75', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
   },
 };
 
@@ -102,9 +103,90 @@ function seed(id: string) {
   };
 }
 
+type Solid = { faces: { points: [number, number, number][]; normal: [number, number, number] }[]; rail?: [number, number, number][] };
+
+// Escalera de ida y vuelta: tramo bajo de espaldas al pabellón, descanso a media altura y tramo alto de regreso.
+function paintStair(context: CanvasRenderingContext2D, layout: PavilionLayout, stair: Stair, height: number, turn: number, palette: Palette, detailed: boolean) {
+  const { flight, gap, run, landing } = stairSize;
+  const half = flight + gap / 2;
+  const inner = gap / 2;
+  const floor = height / 2;
+  const mid = floor / 2;
+  const slab = 0.35;
+  const rail = 0.9;
+  const angle = (turn + 1) * Math.PI / 4;
+  const toScreen = ([a, b, z]: [number, number, number]) =>
+    project(toPlan(layout, stair.center + stair.side * a, stair.facade + stair.side * b), turn, z);
+  const facing = ([na, nb, nz]: [number, number, number]) => {
+    const east = stair.side * (na * layout.along[0] + nb * layout.across[0]);
+    const south = stair.side * (na * layout.along[1] + nb * layout.across[1]);
+    return { toward: east * Math.sin(angle) + south * Math.cos(angle) + nz * tilt, right: east * Math.cos(angle) - south * Math.sin(angle) };
+  };
+  const box = (a0: number, a1: number, b0: number, b1: number, z0: number, z1: number, top = true): Solid => ({
+    faces: [
+      ...(top ? [{ points: [[a0, b0, z1], [a1, b0, z1], [a1, b1, z1], [a0, b1, z1]], normal: [0, 0, 1] }] : []),
+      { points: [[a0, b0, z0], [a0, b1, z0], [a0, b1, z1], [a0, b0, z1]], normal: [-1, 0, 0] },
+      { points: [[a1, b0, z0], [a1, b1, z0], [a1, b1, z1], [a1, b0, z1]], normal: [1, 0, 0] },
+      { points: [[a0, b0, z0], [a1, b0, z0], [a1, b0, z1], [a0, b0, z1]], normal: [0, -1, 0] },
+      { points: [[a0, b1, z0], [a1, b1, z0], [a1, b1, z1], [a0, b1, z1]], normal: [0, 1, 0] },
+    ] as Solid['faces'],
+  });
+  const low: Solid = {
+    faces: [
+      { points: [[-half, 0, 0], [-inner, 0, 0], [-inner, run, mid], [-half, run, mid]], normal: [0, -mid, run] },
+      { points: [[-half, 0, 0], [-half, run, 0], [-half, run, mid]], normal: [-1, 0, 0] },
+      { points: [[-inner, 0, 0], [-inner, run, 0], [-inner, run, mid]], normal: [1, 0, 0] },
+      { points: [[-half, run, 0], [-inner, run, 0], [-inner, run, mid], [-half, run, mid]], normal: [0, 1, 0] },
+    ],
+    rail: [[-half, 0, rail], [-half, run, mid + rail]],
+  };
+  const high: Solid = {
+    faces: [
+      { points: [[inner, 0, floor], [half, 0, floor], [half, run, mid], [inner, run, mid]], normal: [0, mid, run] },
+      { points: [[inner, 0, floor - slab], [half, 0, floor - slab], [half, run, mid - slab], [inner, run, mid - slab]], normal: [0, -mid, -run] },
+      { points: [[half, 0, floor - slab], [half, run, mid - slab], [half, run, mid], [half, 0, floor]], normal: [1, 0, 0] },
+      { points: [[inner, 0, floor - slab], [inner, run, mid - slab], [inner, run, mid], [inner, 0, floor]], normal: [-1, 0, 0] },
+    ],
+    rail: [[half, run, mid + rail], [half, 0, floor + rail]],
+  };
+  const rest = { ...box(-half, half, run, run + landing, mid - slab, mid), rail: [[-half, run, mid + rail], [-half, run + landing, mid + rail], [half, run + landing, mid + rail], [half, run, mid + rail]] } as Solid;
+  const post = 0.3;
+  const columns = [-half, half - post].map((a) => box(a, a + post, run + landing - post, run + landing, 0, mid - slab, false));
+  const depth = (solid: Solid) => {
+    const points = solid.faces.flatMap((face) => face.points);
+    return points.reduce((sum, point) => sum + toScreen([point[0], point[1], 0])[1], 0) / points.length;
+  };
+  for (const solid of [low, high, rest, ...columns].sort((a, b) => depth(a) - depth(b))) {
+    for (const face of solid.faces) {
+      const { toward, right } = facing(face.normal);
+      if (toward <= 0) continue;
+      const sloped = face.normal[2] > 0;
+      fill(context, face.points.map(toScreen), sloped ? palette.plaster : right < 0 ? palette.border : palette.shade);
+      if (detailed && sloped && face.points.length === 4 && face !== rest.faces[0]) {
+        const [a, b, c, d] = face.points;
+        for (let step = 1; step < 9; step++) {
+          const t = step / 9;
+          const mix = (p: number[], q: number[]): [number, number, number] => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+          segment(context, [toScreen(mix(a, d)), toScreen(mix(b, c))], palette.stone, 0.14);
+        }
+      }
+    }
+    if (solid.rail) segment(context, solid.rail.map(toScreen), palette.window, detailed ? 0.2 : 0.32);
+  }
+}
+
 function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: number, palette: Palette, detailed: boolean) {
   const style = Number(area.id.at(-1)) % palette.roof.length;
   const facade = buildingArt[area.id]?.facade;
+  const layout = buildingArt[area.id]?.plan === 'z' ? pavilionLayout(area.ring) : undefined;
+  const angle = (turn + 1) * Math.PI / 4;
+  // Una escalera queda delante si la fachada que la recibe mira a la cámara; si no, el pabellón la tapa.
+  const exposed = (stair: Stair) => layout
+    ? stair.side * (layout.across[0] * Math.sin(angle) + layout.across[1] * Math.cos(angle)) > 0
+    : false;
+  for (const stair of layout?.stairs.filter((stair) => !exposed(stair)) ?? []) {
+    if (layout) paintStair(context, layout, stair, area.height, turn, palette, detailed);
+  }
   const base = area.ring.map((point) => project(point, turn));
   const top = area.ring.map((point) => project(point, turn, area.height));
   const signedArea = base.reduce((sum, [x, y], index) => {
@@ -160,6 +242,21 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
         }
       }
     }
+    if (layout) {
+      // El cuello de la Z es un pasillo abierto en planta baja; el segundo piso lo cubre.
+      const [u0, v0] = toLocal(layout, area.ring[index]);
+      const [u1, v1] = toLocal(layout, area.ring[next]);
+      const { start, end, north, south } = layout.neck;
+      const crossing = Math.abs(u1 - u0) < 1.5 && Math.abs(v1 - v0) > 1 && Math.min(u0, u1) > start - 1 && Math.max(u0, u1) < end + 1;
+      const from = Math.max(0, Math.min(1, (north - v0) / (v1 - v0)));
+      const to = Math.max(0, Math.min(1, (south - v0) / (v1 - v0)));
+      if (crossing && Math.abs(to - from) * length > 2) {
+        const lo = Math.min(from, to) + 0.25 / length;
+        const hi = Math.max(from, to) - 0.25 / length;
+        strip(lo, hi, 0, area.height * 0.42, palette.passage);
+        segment(context, [at(lo, area.height * 0.42), at(hi, area.height * 0.42)], palette.plaster, detailed ? 0.3 : 0.5);
+      }
+    }
   }
 
   fill(context, top, facade === 'warehouse' || !facade ? palette.roof[style] : palette.plaster);
@@ -169,6 +266,15 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const rim = top.map(([x, y]): Point => [x * 0.94 + roofX * 0.06, y * 0.94 + roofY * 0.06]);
     segment(context, [...rim, rim[0]], palette.glint, 0.4);
   }
+  for (const stair of layout?.stairs.filter(exposed) ?? []) {
+    if (layout) paintStair(context, layout, stair, area.height, turn, palette, detailed);
+  }
+}
+
+function toLocal(layout: PavilionLayout, [x, y]: Point): Point {
+  const dx = x - layout.origin[0];
+  const dy = y - layout.origin[1];
+  return [dx * layout.along[0] + dy * layout.along[1], dx * layout.across[0] + dy * layout.across[1]];
 }
 
 function paintStreet(context: CanvasRenderingContext2D, street: Street, turn: number, palette: Palette) {

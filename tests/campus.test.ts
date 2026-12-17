@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
 import { buildingArt } from '../src/data/landmarks.ts';
+import { pavilionLayout, stairFootprint } from '../src/map/pavilion.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
 
 const directory: Place[] = JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url), 'utf8'));
@@ -56,6 +57,25 @@ test('los cuatro pabellones en Z tienen huellas distintas y los lugares pendient
     const place = directory.find((item) => item.id === id);
     assert.ok(place, id);
     assert.equal(place.position, undefined, id);
+  }
+});
+
+test('cada pabellón tiene el pasillo en el cuello y dos escaleras simétricas en los patios', () => {
+  for (const id of ['708346927', '708346929', '708346928', '708346932']) {
+    const feature = features.find((item) => item.id === `osm-way-${id}`);
+    if (feature?.geometry.type !== 'Polygon') assert.fail(id);
+    const ring = feature.geometry.coordinates[0].slice(0, -1).map(toWorld);
+    const layout = pavilionLayout(ring);
+    const { start, end, north, south } = layout.neck;
+    assert.ok(end - start > 6 && end - start < 10, `cuello de ${id}`);
+    assert.ok(south - north > 8 && south - north < 12, `patios de ${id}`);
+    const [west, east] = layout.stairs;
+    assert.deepEqual([west.side, east.side], [1, -1]);
+    for (const stair of layout.stairs) {
+      // El descanso queda en el patio: fuera del edificio y sin tocar la barra de enfrente.
+      for (const corner of stairFootprint(layout, stair).slice(2)) assert.ok(!pointInRing(corner, ring), `escalera de ${id}`);
+    }
+    assert.ok(west.center < start && east.center > end, `escaleras a cada lado del cuello en ${id}`);
   }
 });
 
