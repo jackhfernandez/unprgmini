@@ -115,3 +115,33 @@ export const walkwayKiosk: { position: LonLat; tangent: readonly [number, number
   tangent: [0, 1],
   scale: 0.9,
 };
+
+// Parque frente a la Biblioteca (área verde OSM 1582400545), según una captura anotada y la
+// indicación local (diciembre de 2026). Arte aproximado; falta confirmar en campo las medidas.
+
+// Caminos del parque: una cruz centrada en el altar y un tramo por el borde este que lleva al
+// bebedero y enlaza con el sendero 1209870965. Se dibujan como senderos, sin entrar en los recorridos.
+export const parkPaths: readonly (readonly LonLat[])[] = [
+  [[-79.9059716, -6.7072644], [-79.9059924, -6.7075051]],
+  [[-79.9057989, -6.7075033], [-79.9059924, -6.7075051], [-79.9061932, -6.7075033]],
+  [[-79.9057989, -6.7075033], [-79.9057998, -6.7077602]],
+];
+
+// Pequeño altar de la Virgen en el cruce de los caminos: vitrina sobre pedestal (observación
+// plaza-virgencita del levantamiento). El pin de la ficha conserva su coordenada de campo.
+export const virginShrine: { position: LonLat; tangent: readonly [number, number] } = {
+  position: [-79.9059924, -6.7075051],
+  tangent: [0, -1],
+};
+
+// Huellas OSM que ya no corresponden a un edificio y no se dibujan.
+export const removedBuildings: Readonly<Record<string, string | undefined>> = {
+  // Antes tenía un toldo; hoy solo queda un bebedero, más pequeño (ver drinkingFountain).
+  'osm-way-1209870977': 'bebedero sin toldo',
+};
+
+// Bebedero en el extremo oeste de la antigua huella 1209870977, al final del camino del borde este.
+export const drinkingFountain: { position: LonLat; tangent: readonly [number, number] } = {
+  position: [-79.9057654, -6.7077396],
+  tangent: [1, 0],
+};

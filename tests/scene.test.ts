@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
-import { closedKiosk, entrance, landmarkTrees, splitBuildings, walkwayKiosk, walkwayPlants } from '../src/data/landmarks.ts';
+import {
+  buildingPassages, closedKiosk, drinkingFountain, entrance, landmarkTrees, parkPaths, removedBuildings, splitBuildings, virginShrine,
+  walkwayKiosk, walkwayPlants,
+} from '../src/data/landmarks.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
 import { campusRoute } from '../src/map/route.ts';
 import { createScene, isDrawn, projectTrees, propSlots } from '../src/map/scene.ts';
@@ -171,7 +174,7 @@ test('los arbustos del sendero y el quiosco pequeño no pisan edificios ni el se
     return Math.hypot(x - near[0], y - near[1]);
   }));
   // Los pasos se pintan como senderos, pero no entran en las vías, el minimapa ni los recorridos.
-  assert.equal(scene.passages.length, 2);
+  assert.equal(scene.passages.length, buildingPassages.length + parkPaths.length);
   assert.ok(scene.passages.every((passage) => !scene.streets.includes(passage) && !scene.mapStreets.includes(passage)));
   assert.ok(scene.passages.every(({ id }) => !scene.streets.some((street) => street.id === id)));
   const passageDistance = (point: Point) => Math.min(...scene.passages.map(({ points: [a, b] }) => {
@@ -238,4 +241,38 @@ test('los arbustos junto a una fachada se pintan detrás o delante según el lad
     assert.ok(index >= 0);
     assert.equal(slot > index, inFront, `giro ${turn}`);
   }
+});
+
+test('el parque frente a la Biblioteca tiene caminos en cruz, el altar en el cruce y el bebedero sin edificio', () => {
+  const park = scene.areas.find(({ id }) => id === 'osm-way-1582400545');
+  assert.ok(park);
+  const distance = (point: Point, points: readonly Point[]) => Math.min(...points.slice(1).map((end, index) => {
+    const near = closestPointOnSegment(point, points[index], end);
+    return Math.hypot(point[0] - near[0], point[1] - near[1]);
+  }));
+  const paths = scene.passages.slice(buildingPassages.length);
+  assert.equal(paths.length, 3);
+  // Los caminos quedan dentro del parque (hasta 2 m fuera de su borde) y no entran en los recorridos.
+  for (const { points } of paths) {
+    assert.ok(points.every((point) => pointInRing(point, park.ring) || distance(point, [...park.ring, park.ring[0]]) < 2));
+    assert.ok(!scene.streets.some((street) => street.points === points));
+  }
+  const shrine = toWorld(virginShrine.position);
+  assert.ok(pointInRing(shrine, park.ring));
+  assert.ok(paths.filter(({ points }) => distance(shrine, points) < 0.5).length >= 2);
+  assert.equal(scene.patches.length, 1);
+  assert.ok(pointInRing(shrine, scene.patches[0]));
+  // Ningún árbol del parque queda sobre los caminos ni la explanada del altar.
+  for (const tree of scene.trees.filter(({ position }) => pointInRing(position, park.ring))) {
+    assert.ok(Math.hypot(tree.position[0] - shrine[0], tree.position[1] - shrine[1]) > 10);
+    assert.ok(paths.every(({ points }) => distance(tree.position, points) > 3.5));
+  }
+  // La huella con toldo ya no se dibuja; el bebedero queda en su extremo oeste, al final del camino del borde este.
+  for (const id of Object.keys(removedBuildings)) assert.ok(!scene.areas.some((area) => area.id === id));
+  const source = features.find(({ id }) => id === 'osm-way-1209870977');
+  assert.ok(source?.geometry.type === 'Polygon');
+  const fountain = toWorld(drinkingFountain.position);
+  assert.ok(pointInRing(fountain, source.geometry.coordinates[0].map((point) => toWorld(point))));
+  assert.ok(distance(fountain, paths[2].points) < 5);
+  assert.ok(!scene.areas.some(({ kind, ring }) => kind === 'building' && pointInRing(fountain, ring)));
 });

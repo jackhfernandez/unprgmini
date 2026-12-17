@@ -1,7 +1,8 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
-  buildingArt, buildingPassages, busGate, busStop, closedKiosk, coliseumCourtId, entrance, hedgedFootways, landmarkTrees,
-  plazaDelSaber, splitBuildings, volleyballCourtId, walkwayKiosk, walkwayPlants,
+  buildingArt, buildingPassages, busGate, busStop, closedKiosk, coliseumCourtId, drinkingFountain, entrance, hedgedFootways,
+  landmarkTrees, parkPaths, plazaDelSaber, removedBuildings, splitBuildings, virginShrine, volleyballCourtId, walkwayKiosk,
+  walkwayPlants,
 } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
@@ -26,7 +27,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   const streets: Street[] = [];
   for (const feature of features) {
     const { geometry, properties, id } = feature;
-    if (geometry.type === 'Polygon' && !('highway' in properties) && properties.kind !== 'gate') {
+    if (geometry.type === 'Polygon' && !('highway' in properties) && properties.kind !== 'gate' && !removedBuildings[id]) {
       const { kind, height, levels } = properties;
       const drawnHeight = height ?? (levels ? levels * 3.6 : buildingArt[id]?.height ?? 6.5 + Number(id.at(-1)) % 3 * 1.5);
       // Una huella OSM que en campo son varios edificios se dibuja por partes con el mismo ID.
@@ -53,10 +54,17 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     lineKeys.add(key);
     return true;
   });
-  const trees = plantTrees(areas, streets, coverage, plaza?.perimeter);
-  const passages: Street[] = buildingPassages.map((line, index) => ({
+  // Pasos y caminos dibujados que no están en OSM: se pintan como senderos, pero no entran en `streets`.
+  const passages: Street[] = [...buildingPassages, ...parkPaths].map((line, index) => ({
     id: `paso-${index + 1}`, kind: 'path', highway: 'footway', points: line.map(toWorld),
   }));
+  // Explanada redonda alrededor del altar, en el cruce de los caminos del parque.
+  const shrine = toWorld(virginShrine.position);
+  const patches: Point[][] = [Array.from({ length: 20 }, (_, index): Point => {
+    const angle = index / 20 * Math.PI * 2;
+    return [shrine[0] + Math.cos(angle) * 5.5, shrine[1] + Math.sin(angle) * 5.5];
+  })];
+  const trees = plantTrees(areas, [...streets, ...passages], coverage, plaza?.perimeter, patches);
   const walkway: Tree[] = [
     ...walkwayPlants.map(({ position, radius, rise }) => ({ position: toWorld(position), radius, rise, shrub: true })),
     ...hedgeFootways(areas, [...streets, ...passages]),
@@ -77,7 +85,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   };
   const coliseum = sportsCourt(coliseumCourtId);
   const volleyball = sportsCourt(volleyballCourtId);
-  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, coliseum, volleyball };
+  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -367,14 +375,20 @@ function streetStyle(street: Street) {
   return { primary, path, width, casing: width + (path ? 0.6 : 2.2) };
 }
 
-function paintStreets(context: CanvasRenderingContext2D, streets: readonly Street[], turn: number, palette: Palette) {
+// `patches` son explanadas peatonales: se pintan con el bordillo y el piso de los senderos.
+function paintStreets(
+  context: CanvasRenderingContext2D, streets: readonly Street[], turn: number, palette: Palette, patches: readonly (readonly Point[])[] = [],
+) {
   const lines = streets.map((street) => ({ ...streetStyle(street), points: street.points.map((point) => project(point, turn)) }));
+  const areas = patches.map((patch) => patch.map((point) => project(point, turn)));
   for (const path of [false, true]) {
     const group = lines.filter((line) => line.path === path);
     for (const { points, casing } of group) segment(context, points, palette.curb, casing);
+    if (path) for (const area of areas) segment(context, [...area, area[0]], palette.curb, 0.6);
     for (const { points, width, primary } of group) {
       segment(context, points, path ? palette.path : primary ? palette.road : palette.minorRoad, width);
     }
+    if (path) for (const area of areas) fill(context, area, palette.path);
     if (!path) {
       context.setLineDash([4, 7]);
       for (const { points, primary } of group) if (primary) segment(context, points, palette.stripe, 0.7);
@@ -390,7 +404,9 @@ function ellipse(context: CanvasRenderingContext2D, x: number, y: number, rx: nu
   context.fill();
 }
 
-function plantTrees(areas: readonly Area[], streets: readonly Street[], coverage: readonly Point[], plaza?: readonly Point[]) {
+function plantTrees(
+  areas: readonly Area[], streets: readonly Street[], coverage: readonly Point[], plaza?: readonly Point[], patches: readonly (readonly Point[])[] = [],
+) {
   const obstacles = areas.filter(({ kind }) => kind === 'building' || kind === 'court');
   const ways = streets.map((street) => ({
     clearance: streetStyle(street).casing / (2 * tilt) + 1,
@@ -399,6 +415,12 @@ function plantTrees(areas: readonly Area[], streets: readonly Street[], coverage
   const isClear = (position: Point) => {
     if (!pointInRing(position, coverage)) return false;
     if (plaza && pointInRing(position, plaza)) return false;
+    if (patches.some((patch) => {
+      const [cx, cy] = center(patch);
+      // Claro amplio: las copas altas taparían el altar desde casi todos los giros.
+      const reach = Math.max(...patch.map(([px, py]) => Math.hypot(px - cx, py - cy))) + 5;
+      return Math.hypot(position[0] - cx, position[1] - cy) < reach;
+    })) return false;
     if (obstacles.some(({ ring }) => pointInRing(position, ring))) return false;
     const [x, y] = position;
     return !ways.some(({ clearance, segments }) => segments.some(([a, b]) => {
@@ -563,6 +585,42 @@ function busGateTentModel(): Model {
       post(-1.5, -1.5), post(1.5, -1.5), post(-1.5, 1.5), post(1.5, 1.5),
       { u: [-1.75, 1.75], v: [-1.75, 1.75], z: [2.0, 2.35], layer: 2, color: '#2f6db5' },
       { u: [-1.75, 1.75], v: [-1.75, 1.75], z: [2.35, 3.3], inset: { front: 1.6, back: 1.6, left: 1.6, right: 1.6 }, layer: 3, color: '#3a7cc4' },
+    ],
+  };
+}
+
+// Altar de la Virgen: pedestal claro con una vitrina y la imagen dentro (arte aproximado).
+function shrineModel(palette: Palette): Model {
+  const glass = '#a9c6cf';
+  return {
+    footprint: { u: [-0.8, 0.8], v: [-0.8, 0.8] },
+    blocks: [
+      { u: [-0.85, 0.85], v: [-0.85, 0.85], z: [0, 0.2], layer: 0, color: palette.stone },
+      { u: [-0.55, 0.55], v: [-0.55, 0.55], z: [0.2, 1.1], inset: { front: 0.05, back: 0.05, left: 0.05, right: 0.05 }, layer: 1, color: palette.plaster },
+      {
+        u: [-0.45, 0.45], v: [-0.45, 0.45], z: [1.1, 2.05], layer: 2, color: glass,
+        decals: [
+          { face: 'front', span: [-0.16, 0.16], z: [1.18, 1.9], color: '#3f6fb3' },
+          { face: 'front', span: [-0.08, 0.08], z: [1.62, 1.84], color: '#f3eee2' },
+          { face: 'left', span: [-0.12, 0.12], z: [1.18, 1.9], color: '#3f6fb3' },
+          { face: 'right', span: [-0.12, 0.12], z: [1.18, 1.9], color: '#3f6fb3' },
+        ],
+      },
+      { u: [-0.55, 0.55], v: [-0.55, 0.55], z: [2.05, 2.4], inset: { front: 0.45, back: 0.45, left: 0.45, right: 0.45 }, layer: 3, color: palette.plaster },
+    ],
+  };
+}
+
+// Bebedero sin toldo: pedestal de concreto con poza metálica y dos caños (arte aproximado).
+function fountainModel(palette: Palette): Model {
+  const steel = '#9aa5aa';
+  const tap = (u: number): Block => ({ u: [u - 0.06, u + 0.06], v: [-0.06, 0.06], z: [0.9, 1.08], layer: 2, color: '#59666c' });
+  return {
+    footprint: { u: [-0.8, 0.8], v: [-0.4, 0.4] },
+    blocks: [
+      { u: [-0.8, 0.8], v: [-0.4, 0.4], z: [0, 0.82], layer: 0, color: palette.stone },
+      { u: [-0.75, 0.75], v: [-0.36, 0.36], z: [0.82, 0.92], layer: 1, color: steel },
+      tap(-0.4), tap(0.4),
     ],
   };
 }
@@ -793,7 +851,7 @@ export function renderBase(
     fill(context, scene.plaza.path.map((point) => project(point, turn)), palette.green);
   }
   const routePalette = mode === 'layers' ? { ...palette, path: theme === 'night' ? '#9fd5c8' : '#f9f1d5', curb: '#507b75' } : palette;
-  paintStreets(context, [...scene.mapStreets, ...scene.passages], turn, routePalette);
+  paintStreets(context, [...scene.mapStreets, ...scene.passages], turn, routePalette, scene.patches);
   context.restore();
   context.restore();
   // El recorrido y los árboles se dibujan antes de las fachadas.
@@ -803,14 +861,18 @@ export function renderBase(
     segment(context, points, theme === 'night' ? '#90e3d2' : '#176b61', 2.4);
   }
   if (mode !== 'layers') {
-    if (scene.plaza) {
-      const [x, y] = project(scene.plaza.center, turn);
-      paintTrees(context, trees.filter((tree) => tree.y < y), palette);
-      drawModel(context, monumentModel(palette), { x, y, scale: 1.3, turn, tangent: [1, 0] }, { shadow: palette.shadow });
-      paintTrees(context, trees.filter((tree) => tree.y >= y), palette);
-    } else {
-      paintTrees(context, trees, palette);
-    }
+    // Monumentos pequeños entre los árboles, ordenados por profundidad con ellos.
+    const ground = (position: Point, model: Model, scale: number, tangent: Point) => {
+      const [x, y] = project(position, turn);
+      return { y, paint: () => drawModel(context, model, { x, y, scale, turn, tangent }, { shadow: palette.shadow }) };
+    };
+    const items = [
+      ...trees.map((tree) => ({ y: tree.y, paint: () => paintTrees(context, [tree], palette) })),
+      ...(scene.plaza ? [ground(scene.plaza.center, monumentModel(palette), 1.3, [1, 0])] : []),
+      ground(toWorld(virginShrine.position), shrineModel(palette), 1.7, virginShrine.tangent),
+      ground(toWorld(drinkingFountain.position), fountainModel(palette), 1.4, drinkingFountain.tangent),
+    ].sort((a, b) => a.y - b.y);
+    for (const item of items) item.paint();
   }
 
   const buildings = scene.areas.filter((area) => area.kind === 'building' && isDrawn(area, scene))
