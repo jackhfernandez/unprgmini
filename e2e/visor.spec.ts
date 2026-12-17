@@ -98,6 +98,32 @@ test('las etiquetas visibles de lugares cercanos no se superponen', async ({ pag
   expect(await collisions()).toBe(0);
 });
 
+test('oculta los pines al desactivar las etiquetas y conserva el seleccionado', async ({ page }) => {
+  await page.goto('./');
+  const toggle = page.getByRole('button', { name: 'Etiquetas' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.locator('.map-pin').count()).toBeGreaterThan(1);
+  await expect(page.locator('.street-label').first()).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.map-pin')).toHaveCount(0);
+  await expect(page.locator('.street-label')).toHaveCount(0);
+  // La selección desde el buscador mantiene visible el pin elegido aunque las etiquetas estén ocultas.
+  await page.getByRole('button', { name: 'Buscar un lugar' }).click();
+  await page.getByRole('searchbox', { name: 'Buscar un lugar' }).fill('posgrado');
+  await page.getByRole('button', { name: 'Posgrado', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Posgrado' })).toBeVisible();
+  const selected = page.getByRole('button', { name: 'Ver posgrado' });
+  await expect(selected).toBeVisible();
+  await expect(selected.locator('span')).toHaveText('Posgrado');
+  await expect(selected.locator('span')).toBeVisible();
+  await expect(page.locator('.map-pin')).toHaveCount(1);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.locator('.map-pin:not([hidden])').count()).toBeGreaterThan(1);
+  await expect(page.locator('.street-label').first()).toBeVisible();
+});
+
 test('la maqueta gana resolución con el zoom y permite cambiar de capa', async ({ page }) => {
   await page.goto('./');
   const canvas = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').first();

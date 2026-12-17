@@ -37,6 +37,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Añadir arrastre, rueda, pellizco, giro, restablecimiento, minimapa y ayuda de teclado.
 - [x] Añadir búsqueda local, ficha seleccionable con fuente y enlace compartible.
 - [x] Añadir etiquetas, día/noche y una animación ambiental que respete la preferencia de movimiento.
+- [x] Ocultar los pines de los lugares al desactivar las etiquetas; el lugar seleccionado conserva su pin y su nombre para no perder la referencia de la ficha o del enlace directo.
 - [x] Ocultar la etiqueta de un lugar que tape otro pin u otra etiqueta; reaparece al pasar el cursor o enfocar el pin y no bloquea los gestos del mapa.
 - [x] Evitar etiquetas recortadas en los bordes y mostrar en las fichas la procedencia y el estado de verificación en campo.
 - [x] Abrir el mapa entre la entrada y la plaza, agregar vista de campus completo, radiografía, minimapa vial y peatones decorativos.
@@ -53,6 +54,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Tras el ajuste de encuadre, etiquetas y procedencia: compilación, seis pruebas unitarias y ocho de navegador; capturas en escritorio y móvil emulado.
 - [x] Fase de detalle: TypeScript, compilación, siete pruebas unitarias y doce de navegador, incluyendo densidad de zoom, modos, pabellones y fichas sin pin. Revisión visual en escritorio y móvil emulado.
 - [x] Con el pasillo y las escaleras de los pabellones: TypeScript, compilación, ocho pruebas unitarias (incluye el plano de los pabellones en Z) y doce de navegador.
+- [x] Al ocultar las etiquetas: TypeScript, compilación, ocho pruebas unitarias y catorce ejecuciones de navegador (siete pruebas en escritorio y móvil emulado), incluida la desaparición de los pines no seleccionados y la permanencia del seleccionado; revisión visual en escritorio y móvil.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
 - [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
 

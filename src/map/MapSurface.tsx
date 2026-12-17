@@ -239,7 +239,8 @@ export function MapSurface({
           return <span key={name} className="street-label" style={{ left, top }}>{name}</span>;
         })}
         {places.map((place) => {
-          if (!place.position) return null;
+          // Sin etiquetas solo permanece el pin del lugar seleccionado.
+          if (!place.position || (!labels && selected !== place.id)) return null;
           const [left, top] = screenPoint(toWorld(place.position), camera, view);
           const visible = left > 18 && left < view.width - 18 && top > 20 && top < view.height - 10;
           return (
@@ -253,7 +254,7 @@ export function MapSurface({
               onClick={() => onSelect(place)}
             >
               <MapPin size={18} aria-hidden="true" />
-              {(labels || selected === place.id) && <span>{place.name}</span>}
+              <span>{place.name}</span>
             </button>
           );
         })}
