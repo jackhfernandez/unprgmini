@@ -28,7 +28,7 @@ export type Place = {
   name: string;
   category: 'Entrada' | 'Facultad' | 'Académico' | 'Administración' | 'Servicio' | 'Espacio común';
   aliases: string[];
-  position: LonLat;
+  position?: LonLat;
   featureId?: string;
   description: string;
   source: { label: string; url?: string };

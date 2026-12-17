@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { Point } from '../domain/campus.ts';
 import { worldPoint } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
@@ -14,6 +15,9 @@ export function MiniMap({ scene, camera, view, focus }: {
 }) {
   const viewport = ([[0, 0], [view.width, 0], [view.width, view.height], [0, view.height]] as Point[])
     .map((point) => view.width && view.height ? worldPoint(point, camera, view) : camera.center);
+  const paths = useMemo(() => scene.streets.map(({ id, kind, points }) => (
+    <polyline key={id} className={kind === 'road' ? 'mini-road' : 'mini-path'} points={pointList(points)} />
+  )), [scene.streets]);
 
   return (
     <section className="minimap" aria-label="Minimapa">
@@ -38,6 +42,7 @@ export function MiniMap({ scene, camera, view, focus }: {
             <clipPath id="mini-campus"><polygon points={pointList(scene.campus.ring)} /></clipPath>
           </defs>
           <polygon className="mini-coverage" clipPath="url(#mini-campus)" points={pointList(scene.coverage)} />
+          {paths}
           <polygon className="mini-viewport" points={pointList(viewport)} />
           <circle className="mini-center" cx={camera.center[0]} cy={camera.center[1]} r="9" />
         </svg>

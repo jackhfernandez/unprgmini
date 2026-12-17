@@ -9,10 +9,11 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/data/campus.ts` | Carga local de la geometría y el directorio. Define la cobertura editorial del dibujo; hoy es el perímetro OSM completo. |
 | `src/data/campus.geojson` | Instantánea GeoJSON WGS84 (longitud, latitud). No editar a mano; se puede regenerar con `npm run data:osm`. |
 | `src/data/places.json` | Directorio editado a mano. Cada ficha muestra su fuente y aclara si la identificación local está pendiente de confirmación en campo. |
-| `src/map/projection.ts` | Proyección isométrica e inversa, cámara, conversiones, límites de arrastre y zoom bajo el cursor. |
-| `src/map/scene.ts` | Convierte GeoJSON a metros locales; compone suelo, fachadas, caminos, volúmenes y vegetación estilizada. Las alturas ausentes se representan con volúmenes de muestra. Un edificio se dibuja si su centro cae en la cobertura, porque algunas huellas cruzan levemente el cerco OSM. |
+| `src/data/landmarks.ts` | Perfiles de fachada y alturas orientativas para el dibujo, independientes de la instantánea OSM; referencias de la puerta y la Plaza del Saber. |
+| `src/map/projection.ts` | Proyección isométrica e inversa, cámaras, límites de arrastre, zoom bajo el cursor y bandas de densidad del raster. |
+| `src/map/scene.ts` | Dibuja el mapa contextual, la maqueta en isla y la radiografía. Cuando hay evidencia, aplica perfiles de fachada sobre la huella OSM. Prevalece la altura OSM si existe; las alturas para ilustración no se publican como medidas. |
 | `src/map/MapSurface.tsx` | Canvas de base y capa de animación, gestos, etiquetas, puntos seleccionables y área de selección por huella si hay ficha vinculada. Cambia de lado las etiquetas que se saldrían por el borde derecho y oculta las que taparían otro pin u otra etiqueta; la seleccionada se evalúa primero. |
-| `src/map/MiniMap.tsx` | Plano norte arriba en SVG, recorte de cobertura, visor de cámara y acceso directo por coordenada. |
+| `src/map/MiniMap.tsx` | Plano norte arriba en SVG con red vial y caminos, visor de cámara y acceso directo por coordenada. |
 | `src/styles.css` | Diseño adaptable, paleta, escala visual, tipografía, foco y paneles. |
 | `scripts/import-osm.mjs` | Descarga un recorte pequeño, normaliza vías/huellas y conserva IDs de OSM. No modifica datos en OSM ni el catálogo manual. |
 | `tests/`, `e2e/` | Node Test Runner para datos, búsqueda, URL y proyección. Playwright verifica el build y los gestos en Chromium de escritorio y móvil emulado. |
@@ -24,13 +25,13 @@ El repositorio remoto usa objetos Git SHA-256 (IDs de 64 caracteres). Para otro 
 
 `OSM → campus.geojson → proyección a metros locales → base en Canvas → paneles HTML`
 
-`Ficha confirmada → places.json → buscador / pin → cámara y URL (?lugar=<id>)`
+`Ficha → places.json → buscador y URL (?lugar=<id>) → pin y cámara si existe una posición comprobada`
 
-Los ocho giros comparten la misma geometría. La base del ángulo y tema actuales se regenera cuando cambian esas dos opciones, no para cada gesto. El movimiento y zoom reutilizan ese bitmap, con interpolación de píxeles desactivada. La capa de animación tiene su propio Canvas y se puede apagar. El minimapa lleva el estado inverso de la proyección al plano norte arriba. Atribución y enlaces de fuentes son texto HTML.
+Los ocho giros comparten geometría. La base se regenera cuando cambia el ángulo, tema, modo o banda de densidad (`1.5`, `2.4`, `3.5` píxeles por unidad de proyección antes del límite, con un máximo de 4,6 millones de píxeles por bitmap). Mientras no se cruce una banda, el gesto reutiliza el bitmap sin suavizado. Las bandas cercanas agregan trazos de fachada que no aparecen en las lejanas. Los vehículos y peatones decorativos se dibujan en otro Canvas sobre vías OSM y se detienen en Radiografía. La selección se superpone al mapa sin volver a dibujar la base.
 
 ## Contrato del directorio
 
-Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category` (`Entrada`, `Facultad`, `Académico`, `Administración`, `Servicio` o `Espacio común`), `aliases`, `position: [longitud, latitud]`, `description`, `source` y `featureId` opcional. Un `featureId` enlaza una geometría OSM, no el nombre público del lugar. Para un punto, se usa la coordenada del nodo. Para una ficha asociada a la huella de un edificio, `position` va dentro de la huella; la próxima extensión podrá separar el punto de etiqueta de la ubicación de sus entradas. Un lugar puede tener pin antes de tener modelo confirmado. No se publican fichas de edificios sin identificar.
+Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category`, `aliases`, `description` y `source`. `position: [longitud, latitud]` y `featureId` se pueden omitir: una ficha ya identificada, como Arquitectura, puede existir sin pin ni huella adjudicada. Si hay `featureId`, su posición debe corresponder a ese punto o caer dentro del polígono; no representa necesariamente una puerta.
 
 ## Próximas extensiones
 

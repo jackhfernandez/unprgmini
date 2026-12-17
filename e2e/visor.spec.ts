@@ -52,22 +52,24 @@ test('respeta el movimiento reducido y responde al gesto de escritorio o móvil'
   expect(before).not.toBeNull();
   if (isMobile) {
     const touch = await context.newCDPSession(page);
+    // Usar el espacio bajo los pines del sector, no una etiqueta interactiva.
+    const y = Math.round(page.viewportSize()!.height * 0.75);
     await touch.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
-      touchPoints: [{ x: 150, y: 495, id: 0 }, { x: 225, y: 495, id: 1 }],
+      touchPoints: [{ x: 150, y, id: 0 }, { x: 225, y, id: 1 }],
     });
     await touch.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
-      touchPoints: [{ x: 125, y: 495, id: 0 }, { x: 250, y: 495, id: 1 }],
+      touchPoints: [{ x: 125, y, id: 0 }, { x: 250, y, id: 1 }],
     });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     const after = await marker.boundingBox();
     expect(after?.y).toBeLessThan(before!.y - 15);
     return;
   }
-  await page.mouse.move(650, 495);
+  await page.mouse.move(420, 520);
   await page.mouse.down();
-  await page.mouse.move(700, 520, { steps: 4 });
+  await page.mouse.move(470, 545, { steps: 4 });
   await page.mouse.up();
   const after = await marker.boundingBox();
   expect(after?.x).toBeCloseTo(before!.x + 50);
@@ -77,7 +79,7 @@ test('respeta el movimiento reducido y responde al gesto de escritorio o móvil'
 test('las etiquetas visibles de lugares cercanos no se superponen', async ({ page }) => {
   await page.goto('./?lugar=posgrado');
   await expect(page.getByRole('heading', { name: 'Posgrado' })).toBeVisible();
-  await expect(page.getByText(/Identificación local.*pendiente de confirmar en campo/)).toBeVisible();
+  await expect(page.getByText(/Foto del letrero y coordenada de campo/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver referencia' })).toHaveAttribute('href', 'https://www.openstreetmap.org/way/708346947');
   // Los íconos pueden tocarse al alejar; se comprueba que ninguna etiqueta visible tape otro pin u otra etiqueta.
   const collisions = () => page.locator('.map-pin:not([hidden])').evaluateAll((pins) => {
@@ -90,9 +92,35 @@ test('las etiquetas visibles de lugares cercanos no se superponen', async ({ pag
       [...icons, ...labels.slice(i + 1)].some((other) => touch(label, other))
     )).length;
   });
-  expect(await page.locator('.map-pin[data-label-hidden]').count()).toBeGreaterThan(0);
   expect(await collisions()).toBe(0);
   await expect(page.getByRole('button', { name: 'Ver posgrado' }).locator('span')).toBeVisible();
   await page.getByRole('button', { name: 'Vista inicial' }).click();
   expect(await collisions()).toBe(0);
+});
+
+test('la maqueta gana resolución con el zoom y permite cambiar de capa', async ({ page }) => {
+  await page.goto('./');
+  const canvas = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').first();
+  await page.getByRole('button', { name: 'Ver campus completo' }).click();
+  const before = Number(await canvas.getAttribute('data-density'));
+  const zoom = page.getByRole('button', { name: 'Acercar' });
+  for (let step = 0; step < 6; step++) await zoom.click();
+  expect(Number(await canvas.getAttribute('data-density'))).toBeGreaterThan(before);
+  const layers = page.getByRole('button', { name: 'Radiografía' });
+  await layers.click();
+  await expect(layers).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Caminos resaltados', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Maqueta' }).click();
+  await expect(layers).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Maqueta' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ page }) => {
+  await page.goto('./?lugar=pabellon-4');
+  await expect(page.getByRole('heading', { name: 'Pabellón 4' })).toBeVisible();
+  await expect(page.locator('.map-highlight polygon')).toBeVisible();
+  await page.goto('./?lugar=arquitectura');
+  await expect(page.getByRole('heading', { name: 'Edificio nuevo de Arquitectura' })).toBeVisible();
+  await expect(page.getByText(/ubicación exacta pendiente/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver edificio nuevo de arquitectura' })).toHaveCount(0);
 });

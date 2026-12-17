@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight, CircleHelp, Compass, House, Link2, MapPin, Minus, Moon, Plus,
-  RotateCcw, RotateCw, Search, Sun, X,
+  ArrowUpRight, Box, CircleHelp, Compass, House, Layers, Link2, MapPin, Maximize, Minus, Moon, Play, Plus,
+  RotateCcw, RotateCw, Search, Signpost, Sun, X,
 } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { campus, coverage, directory } from './data/campus.ts';
@@ -9,10 +9,10 @@ import { placeUrl, searchPlaces } from './domain/campus.ts';
 import type { Place, Point } from './domain/campus.ts';
 import { MapSurface } from './map/MapSurface.tsx';
 import { MiniMap } from './map/MiniMap.tsx';
-import { homeCamera, panCamera, rotateCamera, toWorld, zoomAt } from './map/projection.ts';
-import type { Viewport } from './map/projection.ts';
+import { campusCamera, homeCamera, panCamera, rotateCamera, toWorld, zoomAt } from './map/projection.ts';
+import type { Camera, Viewport } from './map/projection.ts';
 import { createScene } from './map/scene.ts';
-import type { Theme } from './map/scene.ts';
+import type { MapMode, Theme } from './map/scene.ts';
 
 const scene = createScene(campus, coverage);
 const motionPreference = '(prefers-reduced-motion: reduce)';
@@ -22,18 +22,20 @@ function placeFromLocation(): Place | undefined {
   return directory.find((place) => place.id === id);
 }
 
+function focusPlace(camera: Camera, place?: Place): Camera {
+  return place?.position ? { ...camera, center: toWorld(place.position), zoom: Math.max(camera.zoom, 1.65) } : camera;
+}
+
 function IconButton({ label, className = '', type = 'button', ...props }: ComponentProps<'button'> & { label: string }) {
   return <button {...props} type={type} className={`icon-button ${className}`} title={label} aria-label={label} />;
 }
 
 export function App() {
   const [selected, setSelected] = useState(placeFromLocation);
-  const [camera, setCamera] = useState(() => {
-    const place = placeFromLocation();
-    return place ? { ...homeCamera, center: toWorld(place.position), zoom: 1.65 } : homeCamera;
-  });
+  const [camera, setCamera] = useState(() => focusPlace(homeCamera, placeFromLocation()));
   const [view, setView] = useState<Viewport>({ width: 0, height: 0 });
   const [theme, setTheme] = useState<Theme>('day');
+  const [mode, setMode] = useState<MapMode>('map');
   const [labels, setLabels] = useState(true);
   const [animation, setAnimation] = useState(() => !matchMedia(motionPreference).matches);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -53,7 +55,7 @@ export function App() {
     setCopyStatus('');
     if (place) {
       setSearchOpen(false);
-      setCamera((current) => ({ ...current, center: toWorld(place.position), zoom: Math.max(current.zoom, 1.65) }));
+      setCamera((current) => focusPlace(current, place));
     }
     const url = placeUrl(window.location.href, place?.id);
     if (url.href !== window.location.href) window.history.pushState(null, '', url);
@@ -76,9 +78,9 @@ export function App() {
     }
   }
 
-  function resetView() {
+  function resetView(target = homeCamera) {
     if (selected) setPlace();
-    setCamera(homeCamera);
+    setCamera(target);
   }
 
   function toggleTheme() {
@@ -107,7 +109,7 @@ export function App() {
       setCopyStatus('');
       if (place) {
         setSearchOpen(false);
-        setCamera((current) => ({ ...current, center: toWorld(place.position), zoom: Math.max(current.zoom, 1.65) }));
+        setCamera((current) => focusPlace(current, place));
       }
     }
     window.addEventListener('popstate', restorePlace);
@@ -158,7 +160,7 @@ export function App() {
   }
 
   return (
-    <main className="viewer" data-theme={theme}>
+    <main className="viewer" data-theme={theme} data-mode={mode}>
       <MapSurface
         view={view}
         camera={camera}
@@ -166,6 +168,7 @@ export function App() {
         onResize={setView}
         scene={scene}
         theme={theme}
+        mode={mode}
         labels={labels}
         animation={animation}
         places={directory}
@@ -174,9 +177,8 @@ export function App() {
       />
 
       <header className="identity">
-        <p className="identity-location"><span aria-hidden="true" /> Lambayeque, Perú</p>
         <h1>UNPRG<span> Mini</span></h1>
-        <p className="identity-subtitle">Ciudad Universitaria <span aria-hidden="true">/</span> Muestra 01</p>
+        <p className="identity-location"><span aria-hidden="true" /> Ciudad Universitaria · Lambayeque</p>
       </header>
 
       <div className="tools">
@@ -190,10 +192,6 @@ export function App() {
           onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)}
         >
           <Search size={17} aria-hidden="true" /> <span>Buscar</span><kbd>/</kbd>
-        </button>
-        <button className="tool-button theme-toggle" type="button" onClick={toggleTheme} aria-label="Modo nocturno" aria-pressed={theme === 'night'}>
-          {theme === 'day' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
-          <span>{theme === 'day' ? 'Día' : 'Noche'}</span>
         </button>
         <button className="icon-button" type="button" ref={helpToggle} title="Cómo moverse" aria-label="Cómo moverse" onClick={() => help.current?.showModal()}>
           <CircleHelp size={18} aria-hidden="true" />
@@ -223,8 +221,8 @@ export function App() {
                   </li>
                 ))}
               </ul>
-            ) : <p role="status">No hay resultados. Prueba con «Juan XXIII».</p>}
-            <p className="panel-note">El directorio muestra los lugares verificados de esta muestra.</p>
+            ) : <p role="status">No hay resultados. Prueba con «Pabellón 1».</p>}
+            <p className="panel-note">Las fichas indican si su ubicación está confirmada o pendiente.</p>
           </>
         )}
       </div>
@@ -242,17 +240,31 @@ export function App() {
           <IconButton label="Restablecer orientación" onClick={() => setCamera((current) => ({ ...current, turn: 0 }))}>
             <Compass size={19} aria-hidden="true" style={{ transform: `rotate(${camera.turn * 45}deg)` }} />
           </IconButton>
-          <IconButton label="Vista inicial" onClick={resetView}><House size={17} aria-hidden="true" /></IconButton>
+          <IconButton label="Vista inicial" onClick={() => resetView()}><House size={17} aria-hidden="true" /></IconButton>
+          <IconButton label="Ver campus completo" onClick={() => resetView(campusCamera)}><Maximize size={17} aria-hidden="true" /></IconButton>
         </div>
         <output className="angle" aria-label="Ángulo de giro">{camera.turn * 45}°</output>
       </nav>
 
-      <div className="map-status">
-        <div className="switches" aria-label="Capas del mapa">
-          <button type="button" aria-pressed={labels} onClick={() => setLabels((current) => !current)}>Etiquetas</button>
-          <button type="button" aria-pressed={animation} onClick={() => setAnimation((current) => !current)}>Animación</button>
-        </div>
-      </div>
+      <nav className="map-modes" aria-label="Capas del mapa">
+        <button className="tool-button" type="button" aria-label="Animación" aria-pressed={animation} disabled={mode === 'layers'} onClick={() => setAnimation((current) => !current)}>
+          <Play size={15} aria-hidden="true" /> <span>Animación</span>
+        </button>
+        <button className="tool-button" type="button" aria-label="Maqueta" aria-pressed={mode === 'model'} onClick={() => setMode((current) => current === 'model' ? 'map' : 'model')}>
+          <Box size={15} aria-hidden="true" /> <span>Maqueta</span>
+        </button>
+        <button className="tool-button" type="button" aria-label="Radiografía" aria-pressed={mode === 'layers'} onClick={() => setMode((current) => current === 'layers' ? 'map' : 'layers')}>
+          <Layers size={15} aria-hidden="true" /> <span>Radiografía</span>
+        </button>
+        <button className="tool-button" type="button" aria-label="Etiquetas" aria-pressed={labels} onClick={() => setLabels((current) => !current)}>
+          <Signpost size={15} aria-hidden="true" /> <span>Etiquetas</span>
+        </button>
+        <button className="tool-button theme-toggle" type="button" onClick={toggleTheme} aria-label="Modo nocturno" aria-pressed={theme === 'night'}>
+          {theme === 'day' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+          <span>{theme === 'day' ? 'Día' : 'Noche'}</span>
+        </button>
+        {mode === 'layers' && <p className="layer-key"><i /> Caminos resaltados <i /> Edificios con fachadas de referencia</p>}
+      </nav>
 
       <MiniMap scene={scene} camera={camera} view={view} focus={(center) => setCamera((current) => ({ ...current, center }))} />
 

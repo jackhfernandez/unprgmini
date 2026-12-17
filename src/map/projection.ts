@@ -8,7 +8,13 @@ export const orientationCount = 8;
 
 export type Camera = { center: Point; zoom: number; turn: number };
 export type Viewport = { width: number; height: number };
-export const homeCamera: Camera = { center: [0, -18], zoom: 0.86, turn: 0 };
+export const homeCamera: Camera = { center: toWorld([-79.90656, -6.70683]), zoom: 1.48, turn: 0 };
+export const campusCamera: Camera = { center: [0, -18], zoom: 0.86, turn: 0 };
+
+export function rasterDensity(screenScale: number, deviceScale: number): number {
+  const density = screenScale * deviceScale;
+  return density <= 1.5 ? 1.5 : density <= 2.4 ? 2.4 : 3.5;
+}
 
 export function toWorld([lon, lat]: LonLat): Point {
   return [(lon - origin[0]) * longitudeScale, (origin[1] - lat) * metersPerDegree];

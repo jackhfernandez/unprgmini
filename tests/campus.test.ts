@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
+import { buildingArt } from '../src/data/landmarks.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
 
 const directory: Place[] = JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url), 'utf8'));
@@ -18,9 +19,13 @@ test('el directorio contiene referencias consistentes a la geometría', () => {
   assert.deepEqual(ring[0], ring.at(-1));
   for (const place of directory) {
     assert.match(place.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.ok(place.name && place.source.label, place.id);
+    if (!place.position) {
+      assert.equal(place.featureId, undefined, place.id);
+      continue;
+    }
     assert.equal(place.position.length, 2);
     assert.ok(place.position.every(Number.isFinite), place.id);
-    assert.ok(place.name && place.source.label, place.id);
     if (!place.featureId) continue;
     const feature = features.find(({ id }) => id === place.featureId);
     if (!feature) assert.fail(`No existe ${place.featureId}`);
@@ -38,6 +43,20 @@ test('la búsqueda permite siglas, tildes y términos en distinto orden', () => 
   assert.equal(searchPlaces(directory, 'idiomas')[0]?.id, 'centro-de-idiomas');
   assert.equal(searchPlaces(directory, 'material deportivo')[0]?.id, 'almacen-deportivo');
   assert.equal(searchPlaces(directory, 'bienestar')[0]?.id, 'bienestar-universitario');
+});
+
+test('los cuatro pabellones en Z tienen huellas distintas y los lugares pendientes no tienen pin', () => {
+  const pabellones = ['708346927', '708346929', '708346928', '708346932'];
+  pabellones.forEach((id, index) => {
+    const place = searchPlaces(directory, `pabellon ${index + 1}`)[0];
+    assert.equal(place?.featureId, `osm-way-${id}`);
+    assert.equal(buildingArt[place.featureId]?.facade, 'gallery');
+  });
+  for (const id of ['arquitectura', 'rectorado']) {
+    const place = directory.find((item) => item.id === id);
+    assert.ok(place, id);
+    assert.equal(place.position, undefined, id);
+  }
 });
 
 test('el enlace directo preserva la ruta base y otros parámetros', () => {

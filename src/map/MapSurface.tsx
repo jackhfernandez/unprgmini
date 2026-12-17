@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { MapPin } from 'lucide-react';
 import type { Place, Point } from '../domain/campus.ts';
-import { baseScale, panCamera, pointInRing, project, screenPoint, toWorld, zoomAt } from './projection.ts';
+import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
 import { animatedPosition, isDrawn, renderBase } from './scene.ts';
-import type { Scene, Theme } from './scene.ts';
+import type { MapMode, Scene, Theme } from './scene.ts';
 
 type Props = {
   camera: Camera;
@@ -14,6 +14,7 @@ type Props = {
   view: Viewport;
   scene: Scene;
   theme: Theme;
+  mode: MapMode;
   labels: boolean;
   animation: boolean;
   places: readonly Place[];
@@ -39,7 +40,7 @@ function overlaps(a: DOMRect, b: DOMRect): boolean {
 }
 
 export function MapSurface({
-  camera, onCamera, onResize, view, scene, theme, labels, animation, places, selected, onSelect,
+  camera, onCamera, onResize, view, scene, theme, mode, labels, animation, places, selected, onSelect,
 }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -47,10 +48,13 @@ export function MapSurface({
   const pointers = useRef(new Map<number, Point>());
   const press = useRef<{ point: Point; moved: boolean } | null>(null);
   const labelLayer = useRef<HTMLDivElement>(null);
-  const base = useMemo(() => renderBase(scene, camera.turn, theme), [scene, camera.turn, theme]);
   const scale = baseScale(view) * camera.zoom;
   const [centerX, centerY] = project(camera.center, camera.turn);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const density = rasterDensity(scale, dpr);
+  const base = useMemo(() => renderBase(scene, camera.turn, theme, density, mode), [scene, camera.turn, theme, density, mode]);
+  const road = scene.streets.find(({ id }) => id === 'osm-way-89025813')?.points;
+  const walk = scene.streets.find(({ id }) => id === 'osm-way-1209870952')?.points;
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
   const pixelHeight = Math.max(1, Math.round(view.height * dpr));
 
@@ -83,6 +87,8 @@ export function MapSurface({
     const bounds = layer.getBoundingClientRect();
     const pins = [...layer.querySelectorAll<HTMLElement>('.map-pin:not([hidden])')];
     const taken = pins.flatMap((pin) => pin.querySelector('svg')?.getBoundingClientRect() ?? []);
+    const controls = layer.closest('.viewer')?.querySelectorAll('.identity, .tools, .map-modes, .map-controls, .minimap, .place-panel, .search-panel:not([hidden])');
+    for (const control of controls ?? []) taken.push(control.getBoundingClientRect());
     const ordered = pins.filter((pin) => pin.getAttribute('aria-pressed') === 'true')
       .concat(pins.filter((pin) => pin.getAttribute('aria-pressed') !== 'true'));
     for (const pin of ordered) {
@@ -90,9 +96,11 @@ export function MapSurface({
       if (!label) continue;
       pin.removeAttribute('data-label-left');
       let box = label.getBoundingClientRect();
-      if (box.right > bounds.right) {
+      if (box.right > bounds.right || taken.some((other) => overlaps(box, other))) {
         pin.setAttribute('data-label-left', '');
-        box = label.getBoundingClientRect();
+        const alternate = label.getBoundingClientRect();
+        if (alternate.left >= bounds.left && !taken.some((other) => overlaps(alternate, other))) box = alternate;
+        else pin.removeAttribute('data-label-left');
       }
       const blocked = box.left < bounds.left || box.right > bounds.right || taken.some((other) => overlaps(box, other));
       pin.toggleAttribute('data-label-hidden', blocked);
@@ -102,7 +110,7 @@ export function MapSurface({
 
   useEffect(() => {
     const context = traffic.current?.getContext('2d');
-    if (!animation || !context || !scale) return;
+    if (!animation || !context || !scale || mode === 'layers') return;
     let frame = 0;
     let last = -Infinity;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -111,18 +119,29 @@ export function MapSurface({
       if (!context || time - last < 42) return;
       last = time;
       context.clearRect(0, 0, view.width, view.height);
-      const point = animatedPosition(scene, time);
-      if (!point) return;
-      const [x, y] = screenPoint(point, camera, view).map(Math.round);
-      context.fillStyle = theme === 'night' ? '#ffe6aa' : '#b84d38';
-      context.fillRect(x - 2 * scale, y - 1.5 * scale, 5 * scale, 3 * scale);
+      const vehicle = animatedPosition(road, time, 18000);
+      if (vehicle) {
+        const [x, y] = screenPoint(vehicle, camera, view);
+        context.fillStyle = theme === 'night' ? '#ffe6aa' : '#a75b45';
+        context.fillRect(x - 2 * scale, y - 1.4 * scale, 4.5 * scale, 2.8 * scale);
+      }
+      for (let index = 0; index < 3; index++) {
+        const timeOffset = time + 8300 * index;
+        const person = animatedPosition(walk, timeOffset, 49000);
+        if (!person) continue;
+        const [x, y] = screenPoint(person, camera, view);
+        context.fillStyle = ['#436570', '#ad6652', '#84764a'][index];
+        context.fillRect(x - 0.34 * scale, y - 1.45 * scale, 0.68 * scale, 1.16 * scale);
+        context.fillStyle = '#d4a88c';
+        context.fillRect(x - 0.22 * scale, y - 1.80 * scale, 0.44 * scale, 0.44 * scale);
+      }
     }
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
       context.clearRect(0, 0, view.width, view.height);
     };
-  }, [animation, camera, dpr, scale, scene, theme, view]);
+  }, [animation, camera, dpr, mode, road, scale, theme, view, walk]);
 
   useEffect(() => {
     const element = surface.current;
@@ -172,13 +191,14 @@ export function MapSurface({
     if (!canceled && press.current && !press.current.moved) {
       const point = relativePoint(event, event.currentTarget);
       const hit = places.find((place) => {
-        const building = scene.areas.find((area) => area.kind === 'building' && area.id === place.featureId);
-        if (!building || !isDrawn(building, scene)) return false;
-        const roof = building.ring.map((position): Point => {
+        const area = scene.areas.find((area) => area.id === place.featureId);
+        if (!area || !isDrawn(area, scene)) return false;
+        const height = area.kind === 'building' && mode !== 'layers' ? area.height : 0;
+        const shape = area.ring.map((position): Point => {
           const [x, y] = screenPoint(position, camera, view);
-          return [x, y - building.height * scale];
+          return [x, y - height * scale];
         });
-        return pointInRing(point, roof);
+        return pointInRing(point, shape);
       });
       if (hit) onSelect(hit);
     }
@@ -186,6 +206,14 @@ export function MapSurface({
   }
 
   const streetLabels = labels ? scene.labels : [];
+  const active = places.find(({ id }) => id === selected);
+  const highlighted = scene.areas.find(({ id }) => id === active?.featureId);
+  const highlightHeight = highlighted?.kind === 'building' && mode !== 'layers' ? highlighted.height * scale : 0;
+  const highlightRing = highlighted?.ring.map((point) => {
+    const [x, y] = screenPoint(point, camera, view);
+    return `${x},${y - highlightHeight}`;
+  }).join(' ');
+  const highlightPoint = active?.position ? screenPoint(toWorld(active.position), camera, view) : undefined;
   return (
     <div
       ref={surface}
@@ -198,14 +226,20 @@ export function MapSurface({
       onPointerCancel={(event) => finishPointer(event, true)}
       onLostPointerCapture={(event) => finishPointer(event, true)}
     >
-      <canvas aria-hidden="true" ref={canvas} width={pixelWidth} height={pixelHeight} />
-      {animation && <canvas aria-hidden="true" ref={traffic} width={pixelWidth} height={pixelHeight} />}
+      <canvas aria-hidden="true" ref={canvas} width={pixelWidth} height={pixelHeight} data-density={base ? (1 / base.unitsPerPixel).toFixed(2) : undefined} />
+      {animation && mode !== 'layers' && <canvas aria-hidden="true" ref={traffic} width={pixelWidth} height={pixelHeight} />}
+      {(highlightRing || highlightPoint) && (
+        <svg className="map-highlight" aria-hidden="true">
+          {highlightRing ? <polygon points={highlightRing} /> : <circle cx={highlightPoint![0]} cy={highlightPoint![1]} r="9" />}
+        </svg>
+      )}
       <div className="map-labels" ref={labelLayer}>
         {streetLabels.map(({ name, position }) => {
           const [left, top] = screenPoint(position, camera, view);
           return <span key={name} className="street-label" style={{ left, top }}>{name}</span>;
         })}
         {places.map((place) => {
+          if (!place.position) return null;
           const [left, top] = screenPoint(toWorld(place.position), camera, view);
           const visible = left > 18 && left < view.width - 18 && top > 20 && top < view.height - 10;
           return (
