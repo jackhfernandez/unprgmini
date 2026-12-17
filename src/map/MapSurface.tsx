@@ -34,6 +34,10 @@ function distance(a: Point, b: Point): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
+function overlaps(a: DOMRect, b: DOMRect): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
 export function MapSurface({
   camera, onCamera, onResize, view, scene, theme, labels, animation, places, selected, onSelect,
 }: Props) {
@@ -42,6 +46,7 @@ export function MapSurface({
   const traffic = useRef<HTMLCanvasElement>(null);
   const pointers = useRef(new Map<number, Point>());
   const press = useRef<{ point: Point; moved: boolean } | null>(null);
+  const labelLayer = useRef<HTMLDivElement>(null);
   const base = useMemo(() => renderBase(scene, camera.turn, theme), [scene, camera.turn, theme]);
   const scale = baseScale(view) * camera.zoom;
   const [centerX, centerY] = project(camera.center, camera.turn);
@@ -69,6 +74,23 @@ export function MapSurface({
     const top = view.height / 2 + (base.top - centerY) * scale;
     context.drawImage(base.bitmap, left, top, base.bitmap.width * base.unitsPerPixel * scale, base.bitmap.height * base.unitsPerPixel * scale);
   }, [base, centerX, centerY, dpr, scale, view]);
+
+  // Con lugares cercanos, una etiqueta que choca con un pin o con otra etiqueta de mayor prioridad
+  // (la seleccionada y luego el orden del directorio) se oculta; vuelve al pasar el cursor o enfocar.
+  useLayoutEffect(() => {
+    const pins = [...labelLayer.current?.querySelectorAll<HTMLElement>('.map-pin:not([hidden])') ?? []];
+    const taken = pins.flatMap((pin) => pin.querySelector('svg')?.getBoundingClientRect() ?? []);
+    const ordered = pins.filter((pin) => pin.getAttribute('aria-pressed') === 'true')
+      .concat(pins.filter((pin) => pin.getAttribute('aria-pressed') !== 'true'));
+    for (const pin of ordered) {
+      const label = pin.querySelector('span');
+      if (!label) continue;
+      const box = label.getBoundingClientRect();
+      const blocked = taken.some((other) => overlaps(box, other));
+      pin.toggleAttribute('data-label-hidden', blocked);
+      if (!blocked) taken.push(box);
+    }
+  });
 
   useEffect(() => {
     const context = traffic.current?.getContext('2d');
@@ -170,7 +192,7 @@ export function MapSurface({
     >
       <canvas aria-hidden="true" ref={canvas} width={pixelWidth} height={pixelHeight} />
       {animation && <canvas aria-hidden="true" ref={traffic} width={pixelWidth} height={pixelHeight} />}
-      <div className="map-labels">
+      <div className="map-labels" ref={labelLayer}>
         {streetLabels.map(({ name, position }) => {
           const [left, top] = screenPoint(position, camera, view);
           return <span key={name} className="street-label" style={{ left, top }}>{name}</span>;

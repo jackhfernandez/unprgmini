@@ -11,7 +11,7 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/data/places.json` | Lugares con identidad y ubicación verificadas; se edita y revisa a mano. |
 | `src/map/projection.ts` | Proyección isométrica e inversa, cámara, conversiones, límites de arrastre y zoom bajo el cursor. |
 | `src/map/scene.ts` | Convierte GeoJSON a metros locales; compone suelo, fachadas, caminos, volúmenes y vegetación estilizada. Las alturas ausentes se representan con volúmenes de muestra. |
-| `src/map/MapSurface.tsx` | Canvas de base y capa de animación, gestos, etiquetas, puntos seleccionables y área de selección por huella si hay ficha vinculada. |
+| `src/map/MapSurface.tsx` | Canvas de base y capa de animación, gestos, etiquetas, puntos seleccionables y área de selección por huella si hay ficha vinculada. Oculta la etiqueta de un lugar que tape otro pin u otra etiqueta: primero se muestra la del lugar seleccionado y luego se sigue el orden del directorio. |
 | `src/map/MiniMap.tsx` | Plano norte arriba en SVG, recorte de cobertura, visor de cámara y acceso directo por coordenada. |
 | `src/styles.css` | Diseño adaptable, paleta, escala visual, tipografía, foco y paneles. |
 | `scripts/import-osm.mjs` | Descarga un recorte pequeño, normaliza vías/huellas y conserva IDs de OSM. No modifica datos en OSM ni el catálogo manual. |
@@ -30,7 +30,7 @@ Los ocho giros comparten la misma geometría. La base del ángulo y tema actuale
 
 ## Contrato del directorio
 
-Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category`, `aliases`, `position: [longitud, latitud]`, `description`, `source` y `featureId` opcional. Un `featureId` enlaza una geometría OSM, no el nombre público del lugar. Para un punto, se usa la coordenada del nodo. Para una ficha asociada a la huella de un edificio, `position` va dentro de la huella; la próxima extensión podrá separar el punto de etiqueta de la ubicación de sus entradas. Un lugar puede tener pin antes de tener modelo confirmado. No se publican fichas de edificios sin identificar.
+Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category` (`Entrada`, `Facultad`, `Académico`, `Administración`, `Servicio` o `Espacio común`), `aliases`, `position: [longitud, latitud]`, `description`, `source` y `featureId` opcional. Un `featureId` enlaza una geometría OSM, no el nombre público del lugar. Para un punto, se usa la coordenada del nodo. Para una ficha asociada a la huella de un edificio, `position` va dentro de la huella; la próxima extensión podrá separar el punto de etiqueta de la ubicación de sus entradas. Un lugar puede tener pin antes de tener modelo confirmado. No se publican fichas de edificios sin identificar.
 
 ## Próximas extensiones
 

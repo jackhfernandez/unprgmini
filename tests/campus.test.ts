@@ -35,6 +35,9 @@ test('la búsqueda permite siglas, tildes y términos en distinto orden', () => 
   assert.equal(searchPlaces(directory, ' XXIII   JUÁN ')[0]?.id, 'entrada-juan-xxiii');
   assert.equal(searchPlaces(directory, 'mayo dos')[0]?.id, 'entrada-juan-xxiii');
   assert.equal(searchPlaces(directory, 'aula ficticia').length, 0);
+  assert.equal(searchPlaces(directory, 'idiomas')[0]?.id, 'centro-de-idiomas');
+  assert.equal(searchPlaces(directory, 'material deportivo')[0]?.id, 'almacen-deportivo');
+  assert.equal(searchPlaces(directory, 'bienestar')[0]?.id, 'bienestar-universitario');
 });
 
 test('el enlace directo preserva la ruta base y otros parámetros', () => {

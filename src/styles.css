@@ -199,6 +199,12 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
   box-shadow: 1px 2px var(--shadow);
 }
 .map-pin:hover span, .map-pin[aria-pressed='true'] span { background: var(--highlight); }
+/* Una etiqueta oculta por superposición no debe bloquear los gestos del mapa. */
+.map-pin[data-label-hidden] { pointer-events: none; }
+.map-pin[data-label-hidden] svg { pointer-events: auto; }
+.map-pin[data-label-hidden] span { visibility: hidden; }
+.map-pin:hover, .map-pin:focus-visible { z-index: 1; }
+.map-pin:hover span, .map-pin:focus-visible span { visibility: visible; }
 
 .map-status {
   position: absolute;
