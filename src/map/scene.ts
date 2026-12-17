@@ -2,6 +2,7 @@ import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain
 import { buildingArt, entrance, plazaDelSaber } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
 import { pointInRing, project, tilt, toWorld } from './projection.ts';
+import { sampleRoute } from './sprites.ts';
 
 type Area = { id: string; kind: AreaKind; ring: Point[]; height: number };
 type Street = { id: string; kind: LineKind; points: Point[]; name?: string; highway: string };
@@ -480,11 +481,57 @@ export function renderBase(scene: Scene, turn: number, theme: Theme, density: nu
 }
 
 export function animatedPosition(points: readonly Point[] | undefined, time: number, duration: number): Point | null {
-  if (!points || points.length < 2) return null;
-  const progress = (time / duration % 1) * (points.length - 1);
-  const index = Math.floor(progress);
-  const fraction = progress - index;
-  const [x, y] = points[index];
-  const [nextX, nextY] = points[index + 1];
-  return [x + (nextX - x) * fraction, y + (nextY - y) * fraction];
+  return sampleRoute(points, time, duration)?.position ?? null;
+}
+
+export type BuildingSilhouette = {
+  polygons: readonly (readonly Point[])[];
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
+
+/**
+ * Siluetas proyectadas (techo y muros visibles) de los edificios para ocultar sprites que pasan detrás.
+ */
+export function buildingSilhouettes(scene: Scene, turn: number): BuildingSilhouette[] {
+  const result: BuildingSilhouette[] = [];
+  for (const area of scene.areas) {
+    if (area.kind !== 'building' || !isDrawn(area, scene)) continue;
+    const base = area.ring.map((point) => project(point, turn));
+    const top = area.ring.map((point) => project(point, turn, area.height));
+    const signedArea = base.reduce((sum, [x, y], index) => {
+      const [nextX, nextY] = base[(index + 1) % base.length];
+      return sum + x * nextY - y * nextX;
+    }, 0);
+    const polygons: Point[][] = [top];
+    for (let index = 0; index < base.length; index++) {
+      const next = (index + 1) % base.length;
+      if ((base[next][0] - base[index][0]) * signedArea < 0) {
+        polygons.push([base[index], base[next], top[next], top[index]]);
+      }
+    }
+    const all = [...base, ...top];
+    const xs = all.map(([x]) => x);
+    const ys = all.map(([, y]) => y);
+    result.push({
+      polygons,
+      minX: Math.min(...xs),
+      maxX: Math.max(...xs),
+      minY: Math.min(...ys),
+      maxY: Math.max(...ys),
+    });
+  }
+  return result;
+}
+
+export function isOccludedByBuildings(worldPos: Point, turn: number, silhouettes: readonly BuildingSilhouette[]): boolean {
+  const projected = project(worldPos, turn);
+  const [px, py] = projected;
+  for (const building of silhouettes) {
+    if (px < building.minX || px > building.maxX || py < building.minY || py > building.maxY) continue;
+    if (building.polygons.some((polygon) => pointInRing(projected, polygon))) return true;
+  }
+  return false;
 }

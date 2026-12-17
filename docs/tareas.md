@@ -41,6 +41,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Ocultar la etiqueta de un lugar que tape otro pin u otra etiqueta; reaparece al pasar el cursor o enfocar el pin y no bloquea los gestos del mapa.
 - [x] Evitar etiquetas recortadas en los bordes y mostrar en las fichas la procedencia y el estado de verificación en campo.
 - [x] Abrir el mapa entre la entrada y la plaza, agregar vista de campus completo, radiografía, minimapa vial y peatones decorativos.
+- [x] Sustituir vehículos y peatones por sprites en pixel art dibujados con código (`src/map/sprites.ts`): sedanes, mototaxis y combis con faros nocturnos, peatones con ciclo de caminata de cuatro cuadros, ocho orientaciones, rutas continuas por carril, caché fuera de pantalla y oclusión detrás de edificios.
 - [ ] Revisar el uso de gestos en un teléfono físico y probar la búsqueda de dos destinos con estudiantes.
 - [ ] Incorporar una foto propia y una referencia de llegada cuando haya material autorizado.
 
@@ -55,6 +56,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Fase de detalle: TypeScript, compilación, siete pruebas unitarias y doce de navegador, incluyendo densidad de zoom, modos, pabellones y fichas sin pin. Revisión visual en escritorio y móvil emulado.
 - [x] Con el pasillo y las escaleras de los pabellones: TypeScript, compilación, ocho pruebas unitarias (incluye el plano de los pabellones en Z) y doce de navegador.
 - [x] Al ocultar las etiquetas: TypeScript, compilación, ocho pruebas unitarias y catorce ejecuciones de navegador (siete pruebas en escritorio y móvil emulado), incluida la desaparición de los pines no seleccionados y la permanencia del seleccionado; revisión visual en escritorio y móvil.
+- [x] Con sprites en pixel art para carros y personas: TypeScript, compilación, catorce pruebas unitarias (incluye rumbo, muestreo de rutas, variantes/paletas, grillas y oclusión) y dieciséis ejecuciones de navegador (ocho pruebas en escritorio y móvil emulado), incluida la animación continua del canvas sin errores de consola; revisión visual de día y noche en escritorio y móvil.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
 - [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
 

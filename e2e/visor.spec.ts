@@ -150,3 +150,36 @@ test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ 
   await expect(page.getByText(/ubicación exacta pendiente/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ver edificio nuevo de arquitectura' })).toHaveCount(0);
 });
+
+test('anima carros y personas en el canvas sin errores de consola', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('./');
+  const traffic = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').nth(1);
+  await expect(traffic).toBeVisible();
+
+  const snapshot = () => traffic.evaluate((element: HTMLCanvasElement) => {
+    const image = element.getContext('2d')?.getImageData(0, 0, element.width, element.height);
+    if (!image) return '';
+    let nonZero = 0;
+    let hash = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if (image.data[i + 3] > 0) {
+        nonZero++;
+        hash = (hash * 31 + i + image.data[i] + image.data[i + 1] + image.data[i + 2]) >>> 0;
+      }
+    }
+    return `${nonZero}:${hash}`;
+  });
+
+  await expect.poll(async () => Number((await snapshot()).split(':')[0])).toBeGreaterThan(20);
+  const first = await snapshot();
+  await expect.poll(snapshot).not.toBe(first);
+
+  await page.getByRole('button', { name: 'Animación' }).click();
+  await expect(traffic).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
