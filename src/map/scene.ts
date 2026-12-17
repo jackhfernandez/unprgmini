@@ -1,7 +1,7 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
-  buildingArt, busGate, busStop, closedKiosk, coliseumCourtId, entrance, landmarkTrees, plazaDelSaber, splitBuildings,
-  volleyballCourtId, walkwayKiosk, walkwayPlants,
+  buildingArt, buildingPassages, busGate, busStop, closedKiosk, coliseumCourtId, entrance, hedgedFootways, landmarkTrees,
+  plazaDelSaber, splitBuildings, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
@@ -54,7 +54,13 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     return true;
   });
   const trees = plantTrees(areas, streets, coverage, plaza?.perimeter);
-  const walkway: Tree[] = walkwayPlants.map(({ position, radius, rise }) => ({ position: toWorld(position), radius, rise, shrub: true }));
+  const passages: Street[] = buildingPassages.map((line, index) => ({
+    id: `paso-${index + 1}`, kind: 'path', highway: 'footway', points: line.map(toWorld),
+  }));
+  const walkway: Tree[] = [
+    ...walkwayPlants.map(({ position, radius, rise }) => ({ position: toWorld(position), radius, rise, shrub: true })),
+    ...hedgeFootways(areas, [...streets, ...passages]),
+  ];
   if (plaza) {
     const [x, y] = plaza.center;
     for (const [east, south] of [[-7, 0.4], [7, 0.4], [-5.2, -4.6], [5.2, -4.6], [-1.6, -6.7], [1.8, -6.6]]) {
@@ -71,7 +77,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   };
   const coliseum = sportsCourt(coliseumCourtId);
   const volleyball = sportsCourt(volleyballCourtId);
-  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, coliseum, volleyball };
+  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, coliseum, volleyball };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -426,6 +432,40 @@ function plantTrees(areas: readonly Area[], streets: readonly Street[], coverage
   return trees;
 }
 
+// Arbustos al borde de un sendero, solo frente a los edificios que dan a él: cada 3,2 m y a 2,2 m
+// del eje, fuera de las huellas y lejos de los demás senderos y calles.
+function hedgeFootways(areas: readonly Area[], streets: readonly Street[]): Tree[] {
+  const buildings = areas.filter(({ kind }) => kind === 'building');
+  const inBuilding = (point: Point) => buildings.some(({ ring }) => pointInRing(point, ring));
+  const hedges: Tree[] = [];
+  for (const { id, vertices: [first, last] } of hedgedFootways) {
+    const way = streets.find((street) => street.id === id);
+    if (!way) continue;
+    const others = streets.filter((street) => street !== way);
+    const crowded = (point: Point) => others.some((street) => street.points.slice(1).some((end, index) => {
+      const near = closestPointOnSegment(point, street.points[index], end);
+      return Math.hypot(point[0] - near[0], point[1] - near[1]) < streetStyle(street).casing / 2 + 1.2;
+    }));
+    const points = way.points.slice(first, last + 1);
+    for (let index = 1; index < points.length; index++) {
+      const [ax, ay] = points[index - 1];
+      const [bx, by] = points[index];
+      const length = Math.hypot(bx - ax, by - ay);
+      const [tx, ty] = [(bx - ax) / length, (by - ay) / length];
+      for (let along = 1.6; along < length - 1; along += 3.2) {
+        for (const side of [-1, 1]) {
+          const at = (offset: number): Point => [ax + tx * along - ty * side * offset, ay + ty * along + tx * side * offset];
+          const position = at(2.2);
+          if (![3.5, 5, 6.5, 8].some((offset) => inBuilding(at(offset))) || inBuilding(position) || crowded(position)) continue;
+          const size = hedges.length % 3;
+          hedges.push({ position, radius: 0.8 + size * 0.12, rise: 1.1 + size * 0.1, shrub: true });
+        }
+      }
+    }
+  }
+  return hedges;
+}
+
 function treeCanopy(x: number, y: number, tree: Tree, turn: number) {
   const { radius, rise, palm, position } = tree;
   if (palm) {
@@ -752,7 +792,7 @@ export function renderBase(
     fill(context, scene.plaza.path.map((point) => project(point, turn)), palette.green);
   }
   const routePalette = mode === 'layers' ? { ...palette, path: theme === 'night' ? '#9fd5c8' : '#f9f1d5', curb: '#507b75' } : palette;
-  paintStreets(context, scene.mapStreets, turn, routePalette);
+  paintStreets(context, [...scene.mapStreets, ...scene.passages], turn, routePalette);
   context.restore();
   context.restore();
   // El recorrido y los árboles se dibujan antes de las fachadas.

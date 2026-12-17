@@ -150,9 +150,9 @@ test('las huellas que en campo son dos edificios se dibujan por partes separadas
     assert.equal(west.height, east.height);
     assert.ok(west.ring.every((point) => !pointInRing(point, east.ring)));
     assert.ok(east.ring.every((point) => !pointInRing(point, west.ring)));
-    // El paso entre ambos mide unos 2 m.
+    // El paso entre ambos mide lo mismo que el sendero paralelo con su bordillo (~3,1 m).
     const gap = Math.min(minDistance(west.ring, east.ring), minDistance(east.ring, west.ring));
-    assert.ok(gap > 1.5 && gap < 2.5, `${id}: ${gap}`);
+    assert.ok(gap > 2.9 && gap < 3.3, `${id}: ${gap}`);
     const source = features.find((feature) => feature.id === id);
     assert.ok(source?.geometry.type === 'Polygon');
     const xs = source.geometry.coordinates[0].map((point) => toWorld(point)[0]);
@@ -168,12 +168,26 @@ test('los arbustos del sendero y el quiosco pequeño no pisan edificios ni el se
     const near = closestPointOnSegment([x, y], footway.points[index], end);
     return Math.hypot(x - near[0], y - near[1]);
   }));
-  assert.equal(scene.walkway.length, walkwayPlants.length);
-  for (const plant of scene.walkway) {
+  assert.equal(scene.passages.length, 2);
+  const passageDistance = (point: Point) => Math.min(...scene.passages.map(({ points: [a, b] }) => {
+    const near = closestPointOnSegment(point, a, b);
+    return Math.hypot(point[0] - near[0], point[1] - near[1]);
+  }));
+  for (const [index, plant] of scene.walkway.entries()) {
     assert.ok(plant.shrub);
     assert.ok(pointInRing(plant.position, scene.coverage));
     assert.ok(!buildings.some(({ ring }) => pointInRing(plant.position, ring)));
-    assert.ok(pathDistance(plant.position) > 2);
+    assert.ok(passageDistance(plant.position) > 2);
+    if (index < walkwayPlants.length) assert.ok(pathDistance(plant.position) > 2);
+  }
+  // Arbustos al borde del sendero norte–sur frente a 708346936, 708346935 y 708346934.
+  const footwayNS = scene.streets.find(({ id }) => id === 'osm-way-1209870877');
+  assert.ok(footwayNS);
+  const hedges = scene.walkway.slice(walkwayPlants.length);
+  assert.ok(hedges.length >= 10, `${hedges.length}`);
+  for (const id of ['osm-way-708346936', 'osm-way-708346935', 'osm-way-708346934']) {
+    const rings = scene.areas.filter((area) => area.id === id).map(({ ring }) => ring);
+    assert.ok(hedges.some(({ position }) => rings.some((ring) => ring.some(([x, y]) => Math.hypot(x - position[0], y - position[1]) < 8))), id);
   }
   const kiosk = toWorld(walkwayKiosk.position);
   assert.ok(pointInRing(kiosk, scene.coverage));
