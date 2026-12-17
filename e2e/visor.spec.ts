@@ -74,3 +74,21 @@ test('respeta el movimiento reducido y responde al gesto de escritorio o móvil'
   expect(after?.x).toBeCloseTo(before!.x + 50);
   expect(after?.y).toBeCloseTo(before!.y + 25);
 });
+
+test('las etiquetas visibles de lugares cercanos no se superponen', async ({ page }) => {
+  await page.goto('./?lugar=posgrado');
+  await expect(page.getByRole('heading', { name: 'Posgrado' })).toBeVisible();
+  // Los íconos pueden tocarse al alejar; se comprueba que ninguna etiqueta visible tape otro pin u otra etiqueta.
+  const collisions = () => page.locator('.map-pin:not([hidden])').evaluateAll((pins) => {
+    const icons = pins.map((pin) => pin.querySelector('svg')!.getBoundingClientRect());
+    const labels = pins.filter((pin) => !pin.hasAttribute('data-label-hidden'))
+      .flatMap((pin) => pin.querySelector('span')?.getBoundingClientRect() ?? []);
+    const touch = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    return labels.flatMap((label, i) => [...icons, ...labels.slice(i + 1)].filter((other) => touch(label, other))).length;
+  });
+  expect(await page.locator('.map-pin[data-label-hidden]').count()).toBeGreaterThan(0);
+  expect(await collisions()).toBe(0);
+  await expect(page.getByRole('button', { name: 'Ver posgrado' }).locator('span')).toBeVisible();
+  await page.getByRole('button', { name: 'Vista inicial' }).click();
+  expect(await collisions()).toBe(0);
+});

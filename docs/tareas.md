@@ -30,6 +30,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Añadir arrastre, rueda, pellizco, giro, restablecimiento, minimapa y ayuda de teclado.
 - [x] Añadir búsqueda local, ficha seleccionable con fuente y enlace compartible.
 - [x] Añadir etiquetas, día/noche y una animación ambiental que respete la preferencia de movimiento.
+- [x] Ocultar la etiqueta de un lugar que tape otro pin u otra etiqueta; reaparece al pasar el cursor o enfocar el pin y no bloquea los gestos del mapa.
 - [ ] Revisar el uso de gestos en un teléfono físico y probar la búsqueda de dos destinos con estudiantes.
 - [ ] Incorporar una foto propia y una referencia de llegada cuando haya material autorizado.
 
@@ -38,6 +39,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Crear README breve, reglas para agentes, tablero y comandos locales.
 - [x] Añadir pruebas de datos, proyección, búsqueda y enlaces; cubrir los flujos de visor con Playwright.
 - [x] Verificar la compilación, seis pruebas unitarias y seis de navegador (incluido arrastre o pellizco), y revisar la vista inicial en escritorio y móvil emulado.
+- [x] Con siete lugares: compilación, seis pruebas unitarias (búsqueda de los nuevos lugares) y ocho de navegador, que incluyen la superposición de etiquetas; revisión en escritorio y móvil emulado.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
 - [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
 
