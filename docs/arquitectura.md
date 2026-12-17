@@ -18,9 +18,11 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/styles.css` | Diseño adaptable, paleta, escala visual, tipografía, foco y paneles. |
 | `scripts/import-osm.mjs` | Descarga un recorte pequeño, normaliza vías/huellas y conserva IDs de OSM. No modifica datos en OSM ni el catálogo manual. |
 | `tests/`, `e2e/` | Node Test Runner para datos, búsqueda, URL y proyección. Playwright verifica el build y los gestos en Chromium de escritorio y móvil emulado. |
-| `.github/workflows/pages.yml` | Verificación en pull requests y `main`; en `main` publica `dist` en GitHub Pages. La fuente de Pages es GitHub Actions. |
+| `.github/workflows/pages.yml` | Verificación en pull requests y `main`, fusión automática de PR internos y publicación de `dist` en GitHub Pages desde `main`. |
 
 El repositorio remoto usa objetos Git SHA-256 (IDs de 64 caracteres). Para otro equipo, clona el remoto con Git actualizado en lugar de inicializar un repositorio local SHA-1. `actions/checkout@v6` incluye el soporte de SHA-256 desde la versión 6.0.3.
+
+El ruleset `Aprobar-merge` protege `main`: exige que el PR esté al día y que pase `verify`. Después de `verify`, el workflow fusiona los PR listos que salen de ramas del propio repositorio, comprobando que el commit siga siendo el que se verificó. Los borradores esperan hasta quedar listos y los PR de forks se fusionan manualmente. Tras una fusión automática, el workflow solicita la publicación en `main` con `workflow_dispatch`, porque una fusión con `GITHUB_TOKEN` no dispara el evento de `push` para Actions.
 
 ## Flujo de datos y renderizado
 
