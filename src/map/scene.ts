@@ -1,5 +1,5 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
-import { buildingArt, busGate, busStop, entrance, plazaDelSaber } from '../data/landmarks.ts';
+import { buildingArt, busGate, busStop, closedKiosk, entrance, landmarkTrees, plazaDelSaber } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
 import { sampleRoute } from './sprites.ts';
@@ -342,6 +342,18 @@ function plantTrees(areas: readonly Area[], streets: readonly Street[], coverage
     clearance: streetStyle(street).casing / (2 * tilt) + 1,
     segments: street.points.slice(1).map((point, index) => [street.points[index], point] as const),
   }));
+  const isClear = (position: Point) => {
+    if (!pointInRing(position, coverage)) return false;
+    if (plaza && pointInRing(position, plaza)) return false;
+    if (obstacles.some(({ ring }) => pointInRing(position, ring))) return false;
+    const [x, y] = position;
+    return !ways.some(({ clearance, segments }) => segments.some(([a, b]) => {
+      if (x < Math.min(a[0], b[0]) - clearance || x > Math.max(a[0], b[0]) + clearance
+        || y < Math.min(a[1], b[1]) - clearance || y > Math.max(a[1], b[1]) + clearance) return false;
+      const [nearX, nearY] = closestPointOnSegment(position, a, b);
+      return Math.hypot(x - nearX, y - nearY) < clearance;
+    }));
+  };
   const trees: Tree[] = [];
   for (const area of areas.filter(({ kind }) => kind === 'green')) {
     const xs = area.ring.map(([x]) => x);
@@ -355,18 +367,13 @@ function plantTrees(areas: readonly Area[], streets: readonly Street[], coverage
     for (let index = 0; index < count; index++) {
       const position: Point = [left + random() * width, top + random() * height];
       const radius = 2.2 + random() * 2.8;
-      if (!pointInRing(position, area.ring) || !pointInRing(position, coverage)) continue;
-      if (plaza && pointInRing(position, plaza)) continue;
-      if (obstacles.some(({ ring }) => pointInRing(position, ring))) continue;
-      const [x, y] = position;
-      if (ways.some(({ clearance, segments }) => segments.some(([a, b]) => {
-        if (x < Math.min(a[0], b[0]) - clearance || x > Math.max(a[0], b[0]) + clearance
-          || y < Math.min(a[1], b[1]) - clearance || y > Math.max(a[1], b[1]) + clearance) return false;
-        const [nearX, nearY] = closestPointOnSegment(position, a, b);
-        return Math.hypot(x - nearX, y - nearY) < clearance;
-      }))) continue;
+      if (!pointInRing(position, area.ring) || !isClear(position)) continue;
       trees.push({ position, radius, rise: 4.5 + radius });
     }
+  }
+  for (const tree of landmarkTrees) {
+    const position = toWorld(tree.position);
+    if (isClear(position)) trees.push({ position, radius: tree.radius, rise: tree.rise });
   }
   return trees;
 }
@@ -471,7 +478,59 @@ function busGateTentModel(): Model {
   };
 }
 
-function paintBusLandmarks(context: CanvasRenderingContext2D, turn: number, palette: Palette) {
+function closedKioskModel(theme: Theme, palette: Palette): Model {
+  const night = theme === 'night';
+  const shutter = night ? '#4c5961' : '#859096';
+  const slat = night ? '#313c43' : '#58646b';
+  const hood = night ? '#3c4951' : '#667278';
+  const roof = night ? '#5d4745' : '#9c6252';
+  const slats: Decal[] = [0.52, 0.84, 1.16, 1.48, 1.8].map((z) => ({
+    face: 'front',
+    span: [-1.52, 1.52],
+    z: [z, z + 0.07],
+    color: slat,
+  }));
+  const sideSlats: Decal[] = [1.18, 1.48, 1.78].map((z) => ({
+    face: 'left',
+    span: [-0.85, 0.85],
+    z: [z, z + 0.06],
+    color: slat,
+  }));
+  return {
+    footprint: { u: [-1.65, 1.65], v: [-2.2, 2.2] },
+    blocks: [
+      { u: [-1.65, 1.65], v: [-2.25, 2.25], z: [0, 0.16], layer: 0, color: palette.stone },
+      {
+        u: [-1.45, 1.45],
+        v: [-2.0, 2.0],
+        z: [0.16, 2.45],
+        layer: 1,
+        color: palette.plaster,
+        decals: [
+          // Persiana metálica bajada al frente
+          { face: 'front', span: [-1.55, 1.55], z: [0.22, 2.04], color: shutter },
+          { face: 'front', span: [-1.62, 1.62], z: [2.04, 2.28], color: hood },
+          { face: 'front', span: [-1.55, 1.55], z: [0.22, 0.34], color: slat },
+          ...slats,
+          // Ventanilla lateral también cerrada con persiana
+          { face: 'left', span: [-0.88, 0.88], z: [0.95, 1.98], color: shutter },
+          { face: 'left', span: [-0.94, 0.94], z: [1.98, 2.16], color: hood },
+          ...sideSlats,
+        ],
+      },
+      {
+        u: [-1.75, 1.95],
+        v: [-2.3, 2.3],
+        z: [2.45, 2.75],
+        inset: { front: 0.08, back: 0.08, left: 0.08, right: 0.08 },
+        layer: 2,
+        color: roof,
+      },
+    ],
+  };
+}
+
+function paintBusLandmarks(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette) {
   // El paradero corre paralelo a la calzada, con el respaldo hacia el almacén (oeste) y el letrero junto a la pista.
   const stop = toWorld(busStop);
   const [sx, sy] = project(stop, turn);
@@ -479,6 +538,9 @@ function paintBusLandmarks(context: CanvasRenderingContext2D, turn: number, pale
   const gate = toWorld(busGate);
   const [gx, gy] = project(gate, turn);
   drawModel(context, busGateTentModel(), { x: gx, y: gy, scale: 1.25, turn, tangent: [-0.92, 0.39] }, { shadow: palette.shadow });
+  const kiosk = toWorld(closedKiosk.position);
+  const [kx, ky] = project(kiosk, turn);
+  drawModel(context, closedKioskModel(theme, palette), { x: kx, y: ky, scale: 1.2, turn, tangent: closedKiosk.tangent }, { shadow: palette.shadow });
 }
 
 function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette, plaza?: Scene['plaza']) {
@@ -496,7 +558,7 @@ function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: 
   fill(context, [gatePoint(-2.1, 3), gatePoint(2.1, 3), gatePoint(2.1, 6.5), gatePoint(-2.1, 6.5)], palette.plaster);
   segment(context, [gatePoint(0, 4), gatePoint(0, 5.35)], '#416f91', 0.8);
 
-  paintBusLandmarks(context, turn, palette);
+  paintBusLandmarks(context, turn, theme, palette);
   const lamps = [gatePoint(-10, 4), gatePoint(10, 4)];
   if (plaza) {
     const [east, south] = plaza.center;
