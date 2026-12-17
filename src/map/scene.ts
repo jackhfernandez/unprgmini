@@ -1,10 +1,12 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
-import { buildingArt, busGate, busStop, closedKiosk, entrance, landmarkTrees, plazaDelSaber } from '../data/landmarks.ts';
+import { buildingArt, busGate, busStop, closedKiosk, coliseumCourtId, entrance, landmarkTrees, plazaDelSaber, volleyballCourtId } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
 import { sampleRoute } from './sprites.ts';
-import { drawModel } from './models.ts';
+import { drawModel, modelPolygons } from './models.ts';
 import type { Block, Decal, Model } from './models.ts';
+import { courtLayout, type CourtLayout } from './sports.ts';
+import { coliseumModel, practiceWallModel, southward, volleyballNetHeight, volleyballWidth } from './sportLandmarks.ts';
 
 type Area = { id: string; kind: AreaKind; ring: Point[]; height: number };
 type Street = { id: string; points: Point[] } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
@@ -61,7 +63,13 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     }
   }
   const labels = Object.entries(streetLabels).map(([name, position]) => ({ name, position: toWorld(position) }));
-  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees };
+  const sportsCourt = (id: string) => {
+    const area = areas.find((area) => area.id === id && area.kind === 'court');
+    return area && pointInRing(center(area.ring), coverage) ? courtLayout(area.ring) : undefined;
+  };
+  const coliseum = sportsCourt(coliseumCourtId);
+  const volleyball = sportsCourt(volleyballCourtId);
+  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, coliseum, volleyball };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -77,22 +85,26 @@ const colors = {
   day: {
     campus: '#c6b99a', sand: '#dacaac', shade: '#65584b', border: '#7b6954',
     hatch: '#9c8b6e', green: '#9baa79', court: '#6e9891', road: '#60696e', minorRoad: '#848b89',
+    coliseum: '#5896af', volleyball: '#aba897',
     path: '#eee1c8', curb: '#aba08a', stripe: '#d8c9a7', shadow: '#6f63514a',
     roof: ['#c17d61', '#e0b98b', '#b0adb0', '#b96c50', '#e1cead'],
     wall: ['#a66a51', '#bf9b75', '#8e9190', '#a96750', '#b9aa89'],
     darkWall: ['#814f3b', '#a28369', '#676f72', '#794737', '#94846d'],
     window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374',
-    ochre: '#b68a50', plaster: '#e2dac9', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
+    ochre: '#b68a50', facadeOchre: '#c49346', ochreShade: '#a47639', plaster: '#e2dac9', plasterShade: '#bdb4a4',
+    slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
   },
   night: {
     campus: '#324750', sand: '#5b6055', shade: '#1d2a32', border: '#263941',
     hatch: '#495d64', green: '#425e52', court: '#406568', road: '#394c57', minorRoad: '#465760',
+    coliseum: '#3e6881', volleyball: '#6e756b',
     path: '#89806a', curb: '#5e5e53', stripe: '#938269', shadow: '#14262c75',
     roof: ['#745c5b', '#817465', '#677582', '#725656', '#867d6b'],
     wall: ['#594d51', '#6a5e57', '#4e616f', '#624c4d', '#716a59'],
     darkWall: ['#494047', '#544e4b', '#3c4c59', '#4a3c46', '#57544f'],
     window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66',
-    ochre: '#8e6948', plaster: '#817c75', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
+    ochre: '#8e6948', facadeOchre: '#8e6948', ochreShade: '#6e533c', plaster: '#817c75', plasterShade: '#645e59',
+    slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
   },
 };
 
@@ -190,7 +202,7 @@ function paintStair(context: CanvasRenderingContext2D, layout: PavilionLayout, s
       const { toward, right } = facing(face.normal);
       if (toward <= 0) continue;
       const sloped = face.normal[2] > 0;
-      fill(context, face.points.map(toScreen), sloped ? palette.plaster : right < 0 ? palette.border : palette.shade);
+      fill(context, face.points.map(toScreen), sloped ? palette.stone : right < 0 ? palette.slate : palette.slateShade);
       if (detailed && sloped && face.points.length === 4 && face !== rest.faces[0]) {
         const [a, b, c, d] = face.points;
         for (let step = 1; step < 9; step++) {
@@ -206,8 +218,9 @@ function paintStair(context: CanvasRenderingContext2D, layout: PavilionLayout, s
 
 function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: number, palette: Palette, detailed: boolean) {
   const style = Number(area.id.at(-1)) % palette.roof.length;
-  const facade = buildingArt[area.id]?.facade;
-  const layout = buildingArt[area.id]?.plan === 'z' ? pavilionLayout(area.ring) : undefined;
+  const art = buildingArt[area.id];
+  const facade = art?.facade;
+  const layout = art?.plan === 'z' ? pavilionLayout(area.ring) : undefined;
   const angle = (turn + 1) * Math.PI / 4;
   // Una escalera queda delante si la fachada que la recibe mira a la cámara; si no, el pabellón la tapa.
   const exposed = (stair: Stair) => layout
@@ -231,39 +244,74 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     if (dx * signedArea >= 0) continue;
     const face = [base[index], base[next], top[next], top[index]];
     const length = Math.hypot(dx, dy / 0.55);
-    const wall = facade && dy > 0 ? palette.ochre : dy > 0 ? palette.wall[style] : palette.darkWall[style];
+    const lit = dy > 0;
+    const ochre = lit ? palette.facadeOchre : palette.ochreShade;
+    const plaster = lit ? palette.plaster : palette.plasterShade;
+    const wall = !facade ? (lit ? palette.wall[style] : palette.darkWall[style]) : facade === 'fins' ? ochre : plaster;
     fill(context, face, wall);
     const at = (along: number, z: number): Point => [x + dx * along, y + dy * along - z];
     const strip = (start: number, end: number, low: number, high: number, color: string) =>
       fill(context, [at(start, low), at(end, low), at(end, high), at(start, high)], color);
     const inset = Math.min(0.25, 0.8 / Math.max(1, length));
+    const h = area.height;
+    const [u0, v0] = layout ? toLocal(layout, area.ring[index]) : [0, 0];
+    const [u1, v1] = layout ? toLocal(layout, area.ring[next]) : [0, 0];
     if (length > 4 && facade === 'fins') {
-      strip(inset, 1 - inset, 1, area.height - 1, palette.window);
-      const fins = Math.ceil(length / (detailed ? 1.15 : 2.25));
+      // Las lamas claras ocupan el paño central; los extremos de la fachada quedan ocres.
+      strip(0.18, 0.82, 0.5, h - 0.65, palette.window);
+      const fins = Math.ceil(length * 0.64 / (detailed ? 1.0 : 1.8));
       for (let index = 1; index < fins; index++) {
-        segment(context, [at(index / fins, 0.7), at(index / fins, area.height - 0.65)], palette.plaster, detailed ? 0.34 : 0.58);
+        const fraction = 0.18 + 0.64 * index / fins;
+        segment(context, [at(fraction, 0.5), at(fraction, h - 0.65)], plaster, detailed ? 0.34 : 0.58);
       }
-    } else if (length > 4 && facade === 'gallery') {
-      strip(inset, 1 - inset, 0.15, area.height * 0.42, palette.plaster);
-      strip(inset, 1 - inset, area.height * 0.53, area.height * 0.85, palette.window);
-      if (detailed) segment(context, [at(inset, area.height * 0.56), at(1 - inset, area.height * 0.56)], palette.glint, 0.26);
+    } else if (facade === 'gallery') {
+      const lengthwise = Math.abs(u1 - u0) > Math.abs(v1 - v0) && length > 7;
+      const facesPatio = layout && [layout.neck.north, layout.neck.south].some((side) =>
+        Math.abs(v0 - side) < 1 && Math.abs(v1 - side) < 1);
+      if (lengthwise) {
+        strip(inset, 1 - inset, h * 0.22, h * 0.39, palette.window);
+        strip(inset, 1 - inset, h * 0.64, h * 0.92, palette.window);
+        if (facesPatio) {
+          strip(inset, 1 - inset, h * 0.47, h * 0.65, ochre);
+          if (detailed) segment(context, [at(inset, h * 0.68), at(1 - inset, h * 0.68)], palette.slate, 0.22);
+        } else {
+          strip(inset, 1 - inset, h * 0.48, h * 0.64, palette.slate);
+          strip(inset, 1 - inset, h * 0.39, h * 0.48, ochre);
+        }
+        const bays = Math.floor(length / 4.4);
+        for (let column = 1; column < bays; column++) {
+          const fraction = column / bays;
+          const half = 0.17 / length;
+          strip(fraction - half, fraction + half, 0, h, ochre);
+        }
+      } else {
+        strip(inset, 1 - inset, h * 0.42, h * 0.53, ochre);
+      }
+      strip(0, 1, h * 0.93, h, ochre);
     } else if (length > 4 && facade === 'bands') {
       for (let floor = 0; floor < 4; floor++) {
-        const bottom = (0.14 + floor * 0.20) * area.height;
-        strip(inset, 1 - inset, bottom, bottom + area.height * 0.11, palette.window);
-        if (detailed) segment(context, [at(inset, bottom + 0.42), at(1 - inset, bottom + 0.42)], palette.plaster, 0.31);
+        const bottom = (0.14 + floor * 0.23) * h;
+        const top = bottom + h * (floor === 0 ? 0.08 : 0.13);
+        strip(inset, 1 - inset, bottom, top, palette.window);
+        if (detailed && floor > 0) {
+          const middle = (bottom + top) / 2;
+          segment(context, [at(inset, middle), at(1 - inset, middle)], palette.slate, 0.31);
+        }
       }
+      strip(0, 1, h * 0.95, h, ochre);
     } else if (length > 4 && facade === 'portico') {
-      strip(inset, 1 - inset, 0.2, area.height * 0.48, palette.plaster);
-      strip(inset, 1 - inset, area.height * 0.48, area.height * 0.78, palette.window);
+      strip(inset, 1 - inset, h * 0.47, h * 0.81, palette.window);
+      strip(0, 1, h * 0.87, h, ochre);
+    } else if (length > 4 && facade === 'warehouse') {
+      strip(inset, 1 - inset, h * 0.60, h * 0.88, palette.window);
     }
     if (detailed || facade === undefined) {
       const bays = Math.floor(length / (facade ? 3.8 : 5.5));
       for (let column = 1; column < bays; column++) {
         const fraction = column / bays;
         const half = 0.55 / length;
-        if (facade === 'gallery' || facade === 'warehouse') strip(fraction - half, fraction + half, 0.2, area.height * 0.35, palette.window);
-        if (facade === 'bands' || facade === 'portico') strip(fraction - half * 0.32, fraction + half * 0.32, 0.2, area.height - 0.85, wall);
+        if (facade === 'warehouse') strip(fraction - half * 0.35, fraction + half * 0.35, 0, h, ochre);
+        if (facade === 'bands' || facade === 'portico') strip(fraction - half * 0.32, fraction + half * 0.32, 0.2, h * 0.95, ochre);
         if (!facade) {
           for (let level = 1.7; level + 1 < area.height; level += 3.5) {
             strip(fraction - half, fraction + half, level, level + (detailed ? 1.2 : 1.55), palette.window);
@@ -273,8 +321,6 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     }
     if (layout) {
       // El cuello de la Z es un pasillo abierto en planta baja; el segundo piso lo cubre.
-      const [u0, v0] = toLocal(layout, area.ring[index]);
-      const [u1, v1] = toLocal(layout, area.ring[next]);
       const { start, end, north, south } = layout.neck;
       const crossing = Math.abs(u1 - u0) < 1.5 && Math.abs(v1 - v0) > 1 && Math.min(u0, u1) > start - 1 && Math.max(u0, u1) < end + 1;
       const from = Math.max(0, Math.min(1, (north - v0) / (v1 - v0)));
@@ -543,6 +589,47 @@ function paintBusLandmarks(context: CanvasRenderingContext2D, turn: number, them
   drawModel(context, closedKioskModel(theme, palette), { x: kx, y: ky, scale: 1.2, turn, tangent: closedKiosk.tangent }, { shadow: palette.shadow });
 }
 
+function sportsPolygons(scene: Scene, turn: number, theme: Theme) {
+  const { coliseum, volleyball } = scene;
+  const projectModel = (court: CourtLayout, model: Model) => {
+    const [x, y] = project(court.center, turn);
+    return modelPolygons(model, { x, y, scale: 1, turn, tangent: southward(court.along) });
+  };
+  return [
+    coliseum && coliseum.width > 8 && coliseum.length > 14
+      ? projectModel(coliseum, coliseumModel(coliseum, theme === 'night')) : [],
+    volleyball && volleyball.width > 4 ? projectModel(volleyball, practiceWallModel(volleyball, theme === 'night')) : [],
+  ];
+}
+
+function paintVolleyball(context: CanvasRenderingContext2D, court: CourtLayout, turn: number, palette: Palette, net: boolean) {
+  const { center: [x, y], along, across, length, width } = court;
+  const end = length * 0.38;
+  const side = width * volleyballWidth / 2;
+  const at = (u: number, v: number, z = 0) => project([
+    x + along[0] * u + across[0] * v,
+    y + along[1] * u + across[1] * v,
+  ], turn, z);
+  segment(context, [at(-end, -side), at(end, -side), at(end, side), at(-end, side), at(-end, -side)], palette.glint, 0.36);
+  for (const u of [-end / 3, 0, end / 3]) {
+    segment(context, [at(u, -side), at(u, side)], palette.glint, 0.28);
+  }
+  if (!net) return;
+  for (const v of [-side, side]) {
+    segment(context, [at(0, v), at(0, v, volleyballNetHeight + 0.18)], palette.slateShade, 0.28);
+  }
+  const lower = volleyballNetHeight - 0.85;
+  const top = [at(0, -side, volleyballNetHeight), at(0, side, volleyballNetHeight)];
+  const bottom = [at(0, -side, lower), at(0, side, lower)];
+  fill(context, [...top, bottom[1], bottom[0]], palette.shadow);
+  segment(context, top, palette.glint, 0.24);
+  segment(context, bottom, palette.slate, 0.16);
+  for (let index = 1; index < 10; index++) {
+    const v = (index / 5 - 1) * side;
+    segment(context, [at(0, v, lower), at(0, v, volleyballNetHeight)], palette.glint, 0.09);
+  }
+}
+
 function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette, plaza?: Scene['plaza']) {
   const gate = toWorld(entrance);
   const gatePoint = (east: number, z = 0, south = 0): Point => project([gate[0] + east, gate[1] + south], turn, z);
@@ -641,11 +728,17 @@ export function renderBase(
   const greenery = scene.areas.filter((area) => area.kind === 'green' || area.kind === 'court');
   for (const area of greenery) {
     const points = area.ring.map((point) => project(point, turn));
-    fill(context, points, area.kind === 'green' ? palette.green : palette.court);
+    const isColiseum = area.id === coliseumCourtId;
+    const volleyball = area.id === volleyballCourtId ? scene.volleyball : undefined;
+    const ground = area.kind === 'green' ? palette.green : isColiseum ? palette.coliseum : volleyball ? palette.volleyball : palette.court;
+    fill(context, points, ground);
     segment(context, [...points, points[0]], palette.curb, 0.7);
-    if (area.kind === 'court' && area.ring.length === 4) {
+    if (volleyball) {
+      paintVolleyball(context, volleyball, turn, palette, mode !== 'layers');
+    } else if (area.kind === 'court' && area.ring.length === 4) {
       const middle = center(points);
-      const lines = points.map(([x, y]): Point => [middle[0] * 0.10 + x * 0.90, middle[1] * 0.10 + y * 0.90]);
+      const size = isColiseum ? 0.66 : 0.9;
+      const lines = points.map(([x, y]): Point => [middle[0] * (1 - size) + x * size, middle[1] * (1 - size) + y * size]);
       segment(context, [...lines, lines[0]], palette.glint, 0.5);
       const half = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       segment(context, [half(lines[0], lines[1]), half(lines[2], lines[3])], palette.glint, 0.46);
@@ -695,7 +788,12 @@ export function renderBase(
     for (const area of buildings) paintBuilding(context, area, turn, palette, detailed);
   }
 
-  if (mode !== 'layers') paintLandmarks(context, turn, theme, palette, scene.plaza);
+  if (mode !== 'layers') {
+    for (const polygons of sportsPolygons(scene, turn, theme)) {
+      for (const { points, color } of polygons) fill(context, points, color);
+    }
+    paintLandmarks(context, turn, theme, palette, scene.plaza);
+  }
   return { bitmap, left, top, unitsPerPixel: 1 / resolution };
 }
 
@@ -711,8 +809,15 @@ export type BuildingSilhouette = {
   maxY: number;
 };
 
+function silhouette(polygons: readonly (readonly Point[])[]): BuildingSilhouette {
+  const points = polygons.flat();
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  return { polygons, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+}
+
 /**
- * Siluetas proyectadas (techo y muros visibles) de los edificios para ocultar sprites que pasan detrás.
+ * Siluetas proyectadas de los edificios y muros para ocultar sprites que pasan detrás.
  */
 export function buildingSilhouettes(scene: Scene, turn: number): BuildingSilhouette[] {
   const result: BuildingSilhouette[] = [];
@@ -731,16 +836,10 @@ export function buildingSilhouettes(scene: Scene, turn: number): BuildingSilhoue
         polygons.push([base[index], base[next], top[next], top[index]]);
       }
     }
-    const all = [...base, ...top];
-    const xs = all.map(([x]) => x);
-    const ys = all.map(([, y]) => y);
-    result.push({
-      polygons,
-      minX: Math.min(...xs),
-      maxX: Math.max(...xs),
-      minY: Math.min(...ys),
-      maxY: Math.max(...ys),
-    });
+    result.push(silhouette(polygons));
+  }
+  for (const polygons of sportsPolygons(scene, turn, 'day')) {
+    if (polygons.length) result.push(silhouette(polygons.map(({ points }) => points)));
   }
   return result;
 }

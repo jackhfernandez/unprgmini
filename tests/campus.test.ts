@@ -44,6 +44,9 @@ test('la búsqueda permite siglas, tildes y términos en distinto orden', () => 
   assert.equal(searchPlaces(directory, 'idiomas')[0]?.id, 'centro-de-idiomas');
   assert.equal(searchPlaces(directory, 'material deportivo')[0]?.id, 'almacen-deportivo');
   assert.equal(searchPlaces(directory, 'bienestar')[0]?.id, 'bienestar-universitario');
+  assert.equal(searchPlaces(directory, 'FACEAC')[0]?.id, 'faceac');
+  assert.equal(searchPlaces(directory, 'FMV')[0]?.id, 'medicina-veterinaria');
+  assert.equal(searchPlaces(directory, 'voleibol')[0]?.featureId, 'osm-way-1582400540');
 });
 
 test('los cuatro pabellones en Z tienen huellas distintas y los lugares pendientes no tienen pin', () => {
@@ -53,7 +56,7 @@ test('los cuatro pabellones en Z tienen huellas distintas y los lugares pendient
     assert.equal(place?.featureId, `osm-way-${id}`);
     assert.equal(buildingArt[place.featureId]?.facade, 'gallery');
   });
-  for (const id of ['arquitectura', 'rectorado']) {
+  for (const id of ['arquitectura', 'rectorado', 'medicina-veterinaria', 'agronomia', 'faceac']) {
     const place = directory.find((item) => item.id === id);
     assert.ok(place, id);
     assert.equal(place.position, undefined, id);

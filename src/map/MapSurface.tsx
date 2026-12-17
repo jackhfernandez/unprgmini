@@ -6,7 +6,7 @@ import { baseScale, closestPointOnSegment, panCamera, pointInRing, project, rast
 import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, projectTrees, renderBase } from './scene.ts';
 import type { MapMode, Scene, Theme } from './scene.ts';
-import { busStop } from '../data/landmarks.ts';
+import { busStop, volleyballCourtId } from '../data/landmarks.ts';
 import { drawBusModel, drawCarModel, drawCyclist, drawPersonModel, walkPhase } from './models.ts';
 import { carPalette, distanceAlong, personPalette, pickCarStyle, sampleRoute, shuttleQueue, shuttleSample } from './sprites.ts';
 import type { ShuttlePlan } from './sprites.ts';
@@ -209,7 +209,7 @@ export function MapSurface({
     .flatMap((place, index) => {
       const court = scene.areas.find(({ id, kind }) => id === place.featureId && kind === 'court');
       if (!court || !isDrawn(court, scene)) return [];
-      const play = courtPlay(court.ring, 'fulbito', index);
+      const play = courtPlay(court.ring, court.id === volleyballCourtId ? 'voley' : 'fulbito', index);
       return play ? [{ ...play, id: court.id }] : [];
     }), [places, scene]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
@@ -393,7 +393,7 @@ export function MapSurface({
       const playTime = ambient ? time : 900;
       (mode === 'layers' ? [] : preparedGames).forEach(({ game, palettes }, index) => {
         const gameTime = playTime + index * 600;
-        const ball = courtBall(game.ball, gameTime);
+        const ball = courtBall(game.ball, gameTime, game.sport);
         const poses = courtPlayersAt(game, gameTime, ball.position);
         poses.forEach((player, playerIndex) => {
           addActor(player.position, (x, y) => {

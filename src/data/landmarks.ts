@@ -12,7 +12,7 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-708346932': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346947': { facade: 'bands', height: 15 },
   'osm-way-1209870972': { facade: 'fins', height: 14 },
-  'osm-way-1209870942': { facade: 'portico', height: 5 },
+  'osm-way-1209870942': { facade: 'portico', height: 4.2 },
   'osm-way-1209870979': { facade: 'portico', height: 5.5 },
   'osm-way-1209870978': { facade: 'warehouse', height: 5 },
 };
@@ -20,6 +20,9 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
 export const entrance: LonLat = [-79.9066383, -6.706302];
 // Centro de la rotonda de la Plaza del Saber: el sendero circular de OSM (way 1209870952) tiene unos 18 m de diámetro.
 export const plazaDelSaber: LonLat = [-79.9066839, -6.7068911];
+
+export const coliseumCourtId = 'osm-way-1209870944';
+export const volleyballCourtId = 'osm-way-1582400540';
 
 // Recorrido de los buses de recojo de estudiantes, según indicación local (diciembre de 2026):
 // entran por Av. Huamachuco junto a una carpa azul, dan la vuelta a las losas y se detienen

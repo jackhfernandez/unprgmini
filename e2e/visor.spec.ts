@@ -179,6 +179,10 @@ test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ 
   await expect(page.getByRole('heading', { name: 'Edificio nuevo de Arquitectura' })).toBeVisible();
   await expect(page.getByText(/ubicación exacta pendiente/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ver edificio nuevo de arquitectura' })).toHaveCount(0);
+  await page.goto('./?lugar=faceac');
+  await expect(page.getByRole('heading', { name: 'Facultad de Ciencias Económicas, Administrativas y Contables' })).toBeVisible();
+  await expect(page.getByText(/huella exacta está pendiente/)).toBeVisible();
+  await expect(page.locator('.map-highlight')).toHaveCount(0);
 });
 
 test('anima carros y personas en el canvas sin errores de consola', async ({ page }) => {
@@ -243,10 +247,14 @@ test('explora a pie o en bicicleta sin abrir una ficha', async ({ page }) => {
   await expect(walking).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('muestra jugadores en las tres losas aunque el ambiente esté en pausa', async ({ page }) => {
+test('muestra jugadores en las cuatro losas aunque el ambiente esté en pausa', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const court of ['losa-1', 'losa-2', 'losa-3']) {
+  for (const court of ['losa-1', 'losa-2', 'losa-3', 'losa-voley']) {
     await page.goto(`./?lugar=${court}`);
+    if (court === 'losa-voley') {
+      await expect(page.getByRole('heading', { name: 'Losa de vóley' })).toBeVisible();
+      await expect(page.locator('.map-highlight polygon')).toBeVisible();
+    }
     await page.getByRole('button', { name: 'Cerrar ficha' }).click();
     const courtLayer = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').nth(1);
     await expect(courtLayer).toHaveAttribute('data-ambient', 'still');

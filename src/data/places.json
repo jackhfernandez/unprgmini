@@ -17,9 +17,9 @@
     "name": "Rectorado",
     "category": "Administración",
     "aliases": [],
-    "description": "El Rectorado está detrás del Vicerrectorado. Su huella y acceso exactos están pendientes de confirmar.",
+    "description": "El letrero del Rectorado está sobre la entrada de una fachada baja, crema y ocre, con una franja de vidrio oscuro. La referencia local lo sitúa detrás del Vicerrectorado. Su huella exacta está pendiente de confirmar.",
     "source": {
-      "label": "Referencia de campo · ubicación exacta pendiente"
+      "label": "Foto del letrero del 17 de diciembre de 2026 · ubicación exacta pendiente"
     }
   },
   {
@@ -29,7 +29,7 @@
     "aliases": [],
     "position": [-79.9058174, -6.7078924],
     "featureId": "osm-way-1209870979",
-    "description": "Biblioteca General. La fachada baja tiene una franja de ventanas y la puerta da a un camino arbolado.",
+    "description": "Biblioteca General. La fachada baja es crema con marcos ocres y una franja continua de ventanas altas. La puerta da a un camino arbolado.",
     "source": {
       "label": "Foto de campo · huella de OpenStreetMap",
       "url": "https://www.openstreetmap.org/way/1209870979"
@@ -55,7 +55,7 @@
     "aliases": ["idiomas"],
     "position": [-79.9045948, -6.7070728],
     "featureId": "osm-way-1209870972",
-    "description": "El Centro de Idiomas funciona en el edificio ocre con lamas claras verticales. El nombre del edificio y las demás dependencias están por confirmar.",
+    "description": "El Centro de Idiomas funciona en el edificio ocre con un paño central de lamas claras verticales, visible desde el Coliseo. El nombre del edificio y las demás dependencias están por confirmar.",
     "source": {
       "label": "Foto y coordenada de campo · huella de OpenStreetMap",
       "url": "https://www.openstreetmap.org/way/1209870972"
@@ -68,7 +68,7 @@
     "aliases": [],
     "position": [-79.9045117, -6.7074928],
     "featureId": "osm-way-708346947",
-    "description": "Escuela de Posgrado. Se reconoce por sus franjas horizontales y la escalera exterior.",
+    "description": "Escuela de Posgrado. En el bloque principal se distinguen cuatro niveles, marcos ocres, franjas horizontales oscuras y una escalera exterior clara con descansos salientes.",
     "source": {
       "label": "Foto del letrero y coordenada de campo · huella de OpenStreetMap",
       "url": "https://www.openstreetmap.org/way/708346947"
@@ -81,7 +81,7 @@
     "aliases": ["deportes", "canchas", "préstamo de material"],
     "position": [-79.9051863, -6.7079873],
     "featureId": "osm-way-1209870978",
-    "description": "Almacén donde se entrega material deportivo para usar las tres canchas contiguas.",
+    "description": "Almacén de material deportivo junto a las losas. Tiene una sola planta, cubierta curva, paredes crema, pilares ocres y una franja alta de vanos con rejas.",
     "source": {
       "label": "Foto de campo · huella de OpenStreetMap",
       "url": "https://www.openstreetmap.org/way/1209870978"
@@ -124,7 +124,7 @@
     "aliases": ["vicerrectorado académico", "vicerrectorado de investigación"],
     "position": [-79.9057347, -6.7070153],
     "featureId": "osm-way-1209870942",
-    "description": "La entrada lleva los letreros del Vicerrectorado Académico y del Vicerrectorado de Investigación.",
+    "description": "Edificio de una planta con fachada crema, ventanales oscuros y pórtico gris. La entrada lleva los letreros del Vicerrectorado Académico y del Vicerrectorado de Investigación.",
     "source": { "label": "Foto del letrero y coordenada de campo · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870942" }
   },
   {
@@ -134,8 +134,8 @@
     "aliases": ["pabellón 01", "aulas"],
     "position": [-79.9065444, -6.7076340],
     "featureId": "osm-way-708346927",
-    "description": "Pabellón de aulas con planta en Z, corredor abierto y patio arbolado.",
-    "source": { "label": "Foto y coordenada de campo · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346927" }
+    "description": "Pabellón de aulas de dos pisos, con planta en Z, franjas ocres, paneles crema y ventanas con marcos grises. Los patios tienen galerías abiertas y escaleras exteriores de ida y vuelta.",
+    "source": { "label": "Fotos de fachada, patio y escaleras · coordenada de campo y huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346927" }
   },
   {
     "id": "pabellon-2",
@@ -172,18 +172,42 @@
     "name": "Edificio nuevo de Arquitectura",
     "category": "Académico",
     "aliases": ["arquitectura"],
-    "description": "Edificio de fachada blanca con balcones abiertos. Su huella está pendiente de confirmar.",
+    "description": "Edificio blanco con base y torre grises, balcones abiertos y un paño vegetal vertical visible desde el Pabellón 1. Su contorno está pendiente de confirmar.",
     "source": { "label": "Fotos de campo · ubicación exacta pendiente" }
+  },
+  {
+    "id": "medicina-veterinaria",
+    "name": "Facultad de Medicina Veterinaria",
+    "category": "Facultad",
+    "aliases": ["FMV", "veterinaria"],
+    "description": "El letrero está en un bloque con tres niveles visibles, marcos verde claro y ocre, y paneles crema. Su huella exacta está pendiente de confirmar.",
+    "source": { "label": "Foto del letrero del 17 de diciembre de 2026 · ubicación exacta pendiente" }
+  },
+  {
+    "id": "agronomia",
+    "name": "Facultad de Agronomía",
+    "category": "Facultad",
+    "aliases": [],
+    "description": "La facultad se reconoce por el letrero y el mural pintado sobre una fachada baja, crema y ocre. Su huella exacta está pendiente de confirmar.",
+    "source": { "label": "Foto del letrero del 17 de diciembre de 2026 · ubicación exacta pendiente" }
+  },
+  {
+    "id": "faceac",
+    "name": "Facultad de Ciencias Económicas, Administrativas y Contables",
+    "category": "Facultad",
+    "aliases": ["FACEAC", "ciencias económicas", "economía", "contabilidad"],
+    "description": "El bloque rotulado tiene dos niveles visibles, marcos ocres, paneles crema y ventanas oscuras. Su huella exacta está pendiente de confirmar.",
+    "source": { "label": "Foto del letrero del 17 de diciembre de 2026 · ubicación exacta pendiente" }
   },
   {
     "id": "coliseo-deportivo",
     "name": "Coliseo Deportivo",
     "category": "Espacio común",
-    "aliases": ["deportes", "cancha", "graderías"],
+    "aliases": ["deportes", "cancha", "graderías", "Coliseo Deportivo Universitario"],
     "position": [-79.9053716, -6.7074418],
     "featureId": "osm-way-1209870944",
-    "description": "Cancha a cielo abierto con graderías.",
-    "source": { "label": "Fotos y coordenada de campo · cancha de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870944" }
+    "description": "Cancha azul a cielo abierto, con gradas ocres y muros de aproximadamente un piso de altura. La entrada tiene una reja negra, un dintel gris y la placa «Coliseo Deportivo Universitario». Al sur está la losa de vóley.",
+    "source": { "label": "Fotos de la entrada y la placa · coordenada de campo y cancha de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870944" }
   },
   {
     "id": "plaza-virgencita",
@@ -223,5 +247,15 @@
     "featureId": "osm-way-1209870943",
     "description": "Cancha al aire libre en la zona deportiva.",
     "source": { "label": "Coordenada de campo · cancha de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870943" }
+  },
+  {
+    "id": "losa-voley",
+    "name": "Losa de vóley",
+    "category": "Espacio común",
+    "aliases": ["voleibol", "volibol", "cancha de vóley", "losa frente al coliseo"],
+    "position": [-79.9053808, -6.7078122],
+    "featureId": "osm-way-1582400540",
+    "description": "Losa de vóley al aire libre frente al Coliseo, al sur de su cancha. El muro turquesa con dos recuadros claros sirve de referencia hacia el grupo de losas.",
+    "source": { "label": "Foto e indicación local del uso · cancha de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1582400540" }
   }
 ]

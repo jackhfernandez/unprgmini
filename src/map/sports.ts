@@ -94,17 +94,14 @@ function interpolate(a: Point, b: Point, t: number): Point {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
 
-export function courtPlay(
-  ring: readonly Point[],
-  sport: CourtSport = 'fulbito',
-  pairIndex = 0,
-): CourtPlay | undefined {
+export function courtLayout(ring: readonly Point[]) {
   if (ring.length !== 4) return undefined;
   const [a, b, c, d] = ring;
-  const ends = Math.hypot(b[0] - a[0], b[1] - a[1]) < Math.hypot(c[0] - b[0], c[1] - b[1])
+  const firstIsShort = Math.hypot(b[0] - a[0], b[1] - a[1]) < Math.hypot(c[0] - b[0], c[1] - b[1]);
+  const ends = firstIsShort
     ? [interpolate(a, b, 0.5), interpolate(c, d, 0.5)]
     : [interpolate(b, c, 0.5), interpolate(d, a, 0.5)];
-  const sides = Math.hypot(b[0] - a[0], b[1] - a[1]) < Math.hypot(c[0] - b[0], c[1] - b[1])
+  const sides = firstIsShort
     ? [interpolate(b, c, 0.5), interpolate(d, a, 0.5)]
     : [interpolate(a, b, 0.5), interpolate(c, d, 0.5)];
   const [first, last] = ends;
@@ -118,7 +115,19 @@ export function courtPlay(
   if (length < 1 || width < 1) return undefined;
   const along: Point = [dx / length, dy / length];
   const across: Point = [-along[1], along[0]];
+  return { center, along, across, length, width };
+}
 
+export type CourtLayout = NonNullable<ReturnType<typeof courtLayout>>;
+
+export function courtPlay(
+  ring: readonly Point[],
+  sport: CourtSport = 'fulbito',
+  pairIndex = 0,
+): CourtPlay | undefined {
+  const layout = courtLayout(ring);
+  if (!layout) return undefined;
+  const { center, along, across, length, width } = layout;
   const localPoint = (u: number, v: number): Point => [
     center[0] + along[0] * u * length + across[0] * v * width,
     center[1] + along[1] * u * length + across[1] * v * width,
@@ -169,7 +178,7 @@ export function courtPlay(
   return { sport, center, along, across, teams, roster, players, ball };
 }
 
-export function courtBall(path: readonly Point[], time: number) {
+export function courtBall(path: readonly Point[], time: number, sport: CourtSport = 'fulbito') {
   if (path.length <= 2) {
     const phase = time / 1800;
     const progress = (1 - Math.cos(phase * Math.PI)) / 2;
@@ -184,7 +193,9 @@ export function courtBall(path: readonly Point[], time: number) {
   const to = path[(index + 1) % path.length];
   return {
     position: interpolate(from, to, local),
-    height: 0.3 + 0.95 * Math.sin(local * Math.PI),
+    height: sport === 'voley'
+      ? 1.85 + 2.8 * Math.sin(local * Math.PI)
+      : 0.3 + 0.95 * Math.sin(local * Math.PI),
   };
 }
 
