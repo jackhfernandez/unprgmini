@@ -92,9 +92,12 @@
     "name": "Plaza del Saber",
     "category": "Espacio común",
     "aliases": ["monumento", "palmeras"],
-    "position": [-79.9067140, -6.7067549],
-    "description": "La plaza se reconoce por el monumento entre palmeras y el sendero que lo rodea.",
-    "source": { "label": "Foto y coordenada de campo" }
+    "position": [-79.9066839, -6.7068911],
+    "description": "Plaza circular en el centro de la rotonda: césped con el monumento sobre un zócalo, palmeras y un sendero que la rodea.",
+    "source": {
+      "label": "Foto de campo · centro de la rotonda en OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/1209870952"
+    }
   },
   {
     "id": "plaza-vicerrectorado",
