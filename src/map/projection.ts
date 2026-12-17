@@ -8,7 +8,7 @@ export const orientationCount = 8;
 
 export type Camera = { center: Point; zoom: number; turn: number };
 export type Viewport = { width: number; height: number };
-export const homeCamera: Camera = { center: [0, -18], zoom: 1, turn: 0 };
+export const homeCamera: Camera = { center: [0, -18], zoom: 0.86, turn: 0 };
 
 export function toWorld([lon, lat]: LonLat): Point {
   return [(lon - origin[0]) * longitudeScale, (origin[1] - lat) * metersPerDegree];

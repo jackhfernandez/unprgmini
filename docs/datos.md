@@ -13,7 +13,7 @@
 
 `src/data/campus.geojson`, con datos © colaboradores de OpenStreetMap, se distribuye bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Las fotos que se publiquen tendrán crédito y permiso o licencia propios. No copies capturas de mapas ni conviertas sus trazos en datos propios.
 
-El directorio tiene la entrada y los seis edificios identificados. Posibles siguientes destinos para confirmar en campo: los cuatro pabellones de aulas, las facultades del sureste del sector piloto (una sería FIME), las áreas administrativas del oeste, Plaza del Saber, Comedor Universitario, FICSA, FACHSE y Museo de Historia Natural. Que un lugar exista o aparezca en una referencia no basta para identificar la entrada o su huella. Los nombres que falten, la validación de fachadas y el resto del dibujo quedan abiertos en [tareas](tareas.md).
+El directorio tiene la entrada y los seis edificios identificados. Sus fichas distinguen la identificación local, pendiente de confirmar en campo, de la huella de OpenStreetMap. Posibles siguientes destinos para confirmar: los cuatro pabellones de aulas, las facultades del sureste del sector piloto (una sería FIME), las áreas administrativas del oeste, Plaza del Saber, Comedor Universitario, FICSA, FACHSE y Museo de Historia Natural. Los nombres que falten y la validación de fachadas quedan abiertos en [tareas](tareas.md).
 
 ## Qué enviar si no hay planos
 

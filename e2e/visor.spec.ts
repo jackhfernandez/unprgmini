@@ -77,13 +77,18 @@ test('respeta el movimiento reducido y responde al gesto de escritorio o móvil'
 test('las etiquetas visibles de lugares cercanos no se superponen', async ({ page }) => {
   await page.goto('./?lugar=posgrado');
   await expect(page.getByRole('heading', { name: 'Posgrado' })).toBeVisible();
+  await expect(page.getByText(/Identificación local.*pendiente de confirmar en campo/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver referencia' })).toHaveAttribute('href', 'https://www.openstreetmap.org/way/708346947');
   // Los íconos pueden tocarse al alejar; se comprueba que ninguna etiqueta visible tape otro pin u otra etiqueta.
   const collisions = () => page.locator('.map-pin:not([hidden])').evaluateAll((pins) => {
     const icons = pins.map((pin) => pin.querySelector('svg')!.getBoundingClientRect());
     const labels = pins.filter((pin) => !pin.hasAttribute('data-label-hidden'))
       .flatMap((pin) => pin.querySelector('span')?.getBoundingClientRect() ?? []);
     const touch = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-    return labels.flatMap((label, i) => [...icons, ...labels.slice(i + 1)].filter((other) => touch(label, other))).length;
+    return labels.filter((label, i) => (
+      label.left < 0 || label.right > window.innerWidth ||
+      [...icons, ...labels.slice(i + 1)].some((other) => touch(label, other))
+    )).length;
   });
   expect(await page.locator('.map-pin[data-label-hidden]').count()).toBeGreaterThan(0);
   expect(await collisions()).toBe(0);

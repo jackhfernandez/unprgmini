@@ -190,6 +190,10 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
 }
 .viewer[data-theme='night'] .map-pin svg { color: #252f34; }
 .map-pin span {
+  position: absolute;
+  top: 50%;
+  left: calc(100% - 6px);
+  transform: translateY(-50%);
   padding: 3px 6px;
   border-radius: 2px;
   background: var(--paper);
@@ -198,6 +202,7 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
   font-weight: 650;
   box-shadow: 1px 2px var(--shadow);
 }
+.map-pin[data-label-left] span { right: calc(100% + 4px); left: auto; }
 .map-pin:hover span, .map-pin[aria-pressed='true'] span { background: var(--highlight); }
 /* Una etiqueta oculta por superposición no debe bloquear los gestos del mapa. */
 .map-pin[data-label-hidden] { pointer-events: none; }

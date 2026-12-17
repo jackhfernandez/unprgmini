@@ -266,11 +266,12 @@ export function App() {
           </div>
           <h2 id="place-title">{selected.name}</h2>
           <p>{selected.description}</p>
+          <p className="panel-note">{selected.source.label}</p>
           <div className="place-actions">
             <button className="tool-button" type="button" onClick={() => void copyPlaceLink(selected)}>
               <Link2 size={15} aria-hidden="true" /> Copiar enlace
             </button>
-            {selected.source.url && <a href={selected.source.url} target="_blank" rel="noreferrer">Ver fuente <ArrowUpRight size={14} aria-hidden="true" /></a>}
+            {selected.source.url && <a href={selected.source.url} target="_blank" rel="noreferrer">Ver referencia <ArrowUpRight size={14} aria-hidden="true" /></a>}
           </div>
           <p className="copy-status" role="status">{copyStatus}</p>
         </aside>
