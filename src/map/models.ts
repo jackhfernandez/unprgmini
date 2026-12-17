@@ -486,3 +486,87 @@ export function personModel(palette: PersonPalette, phase: number): Model {
 export function drawPersonModel(context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette) {
   drawModel(context, personModel(palette, phase), pose, { shadow: palette.shadow });
 }
+
+// --- Bus universitario -----------------------------------------------------------
+
+export type BusTheme = 'day' | 'night';
+
+const busPalettes: Readonly<Record<BusTheme, CarPalette>> = {
+  day: {
+    key: 'bus-unprg', theme: 'day', body: '#2ab0d6', bodyDark: '#1c5ea8', roof: '#d9f0f6',
+    glass: '#33454f', glassSide: '#2a3a43', trim: '#e9f5f8', wheel: '#24292c', hubcap: '#a7b0b5',
+    headlight: '#f4e7bd', taillight: '#c6463b', beam: '#ffe89968', beamSoft: '#f4c98330', tailGlow: '#ff483b44',
+    shadow: '#5c524458',
+  },
+  night: {
+    key: 'bus-unprg', theme: 'night', body: '#1b6d86', bodyDark: '#173e6b', roof: '#5f8794',
+    glass: '#c9a86a', glassSide: '#a98c58', trim: '#8fb5c0', wheel: '#13191d', hubcap: '#606d75',
+    headlight: '#fff6c8', taillight: '#ff584b', beam: '#ffe89968', beamSoft: '#f4c98330', tailGlow: '#ff483b44',
+    shadow: '#0e1b208c',
+  },
+};
+
+/**
+ * Bus de recojo de estudiantes: carrocería celeste con franja azul abajo, una línea
+ * blanca a lo largo, ventanas corridas y puertas al lado derecho (adelante y al medio).
+ * Las dimensiones son arte aproximado, con la misma exageración que la combi.
+ */
+export function busModel(theme: BusTheme): Model {
+  const p = busPalettes[theme];
+  const half = 2.0;
+  const length = 5.6;
+  const doors: Decal[] = [
+    { face: 'right', span: [4.35, 5.25], z: [0.75, 3.45], color: p.glass },
+    { face: 'right', span: [-1.55, -0.6], z: [0.75, 3.45], color: p.glass },
+  ];
+  const pillars = (face: 'left' | 'right'): Decal[] => [-3.7, -2.0, 0.35, 2.0, 3.7].map((u) => ({ face, span: [u - 0.13, u + 0.13], z: [2.25, 3.45], color: p.body }));
+  return {
+    footprint: { u: [-length, length], v: [-half, half] },
+    lights: { front: [-length, length], v: [-1.35, 1.35], z: 1.1 },
+    blocks: [
+      wheel(3.7, 1, half - 0.05, p, 0.62, 0.66), wheel(3.7, -1, half - 0.05, p, 0.62, 0.66),
+      wheel(-3.4, 1, half - 0.05, p, 0.62, 0.66), wheel(-3.4, -1, half - 0.05, p, 0.62, 0.66),
+      {
+        u: [-length, length], v: [-half, half], z: [0.55, 2.25], inset: { front: 0.12 },
+        layer: 1, color: p.body,
+        decals: [
+          { face: 'right', span: [-length + 0.1, length - 0.1], z: [0.55, 1.15], color: p.bodyDark },
+          { face: 'left', span: [-length + 0.1, length - 0.1], z: [0.55, 1.15], color: p.bodyDark },
+          { face: 'right', span: [-length + 0.4, length - 0.4], z: [1.6, 1.78], color: p.trim },
+          { face: 'left', span: [-length + 0.4, length - 0.4], z: [1.6, 1.78], color: p.trim },
+          ...doors,
+          { face: 'front', span: [0.85, 1.6], z: [1.0, 1.3], color: p.headlight },
+          { face: 'front', span: [-1.6, -0.85], z: [1.0, 1.3], color: p.headlight },
+          { face: 'front', span: [-0.7, 0.7], z: [0.7, 1.05], color: p.bodyDark },
+          { face: 'back', span: [1.1, 1.65], z: [1.1, 1.6], color: p.taillight },
+          { face: 'back', span: [-1.65, -1.1], z: [1.1, 1.6], color: p.taillight },
+        ],
+      },
+      {
+        u: [-length, length - 0.12], v: [-half, half], z: [2.25, 3.45], inset: { front: 0.35 },
+        layer: 2, color: p.glass, faces: { left: p.glassSide, right: p.glassSide, back: p.body },
+        decals: [
+          ...pillars('right'), ...pillars('left'),
+          { face: 'right', span: [4.35, 5.25], z: [2.25, 3.45], color: p.glass },
+          { face: 'right', span: [-1.55, -0.6], z: [2.25, 3.45], color: p.glass },
+          { face: 'back', span: [-1.4, 1.4], z: [2.45, 3.3], color: p.glassSide },
+        ],
+      },
+      {
+        u: [-length, length - 0.47], v: [-half, half], z: [3.45, 3.85], inset: { front: 0.25, back: 0.1, left: 0.12, right: 0.12 },
+        layer: 3, color: p.body,
+      },
+      { u: [-1.4, 0.6], v: [-0.9, 0.9], z: [3.85, 4.15], layer: 4, color: p.roof },
+    ],
+  };
+}
+
+export function drawBusModel(context: CanvasRenderingContext2D, pose: Pose, theme: BusTheme) {
+  const palette = busPalettes[theme];
+  drawModel(context, busModel(theme), pose, {
+    shadow: palette.shadow,
+    night: theme === 'night',
+    beam: palette.beam,
+    beamSoft: palette.beamSoft,
+  });
+}

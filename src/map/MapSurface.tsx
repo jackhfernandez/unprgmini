@@ -6,8 +6,10 @@ import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint,
 import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, renderBase } from './scene.ts';
 import type { MapMode, Scene, Theme } from './scene.ts';
-import { drawCarModel, drawPersonModel, walkPhase } from './models.ts';
-import { carPalette, personPalette, pickCarStyle, sampleRoute } from './sprites.ts';
+import { busStop } from '../data/landmarks.ts';
+import { drawBusModel, drawCarModel, drawPersonModel, walkPhase } from './models.ts';
+import { carPalette, distanceAlong, personPalette, pickCarStyle, sampleRoute, shuttleSample } from './sprites.ts';
+import type { ShuttlePlan } from './sprites.ts';
 import type { CarVariant } from './sprites.ts';
 
 type VehicleSpec = {
@@ -125,7 +127,40 @@ export function MapSurface({
       { id: 'peaton-virgencita-1', route: way('osm-way-1582400544'), duration: 42000, offset: 19000, roundTrip: true, laneOffset: 0.4, stepMs: 195 },
       { id: 'peaton-oeste-1', route: way('osm-way-1209870877'), duration: 96000, offset: 22000, roundTrip: true, laneOffset: 0.45, stepMs: 195 },
     ];
-    return { vehicles, pedestrians };
+    // Bus universitario: entra por Av. Huamachuco, rodea las losas, para en el paradero y sale por donde entró.
+    const reversed = (points: readonly Point[] | undefined) => points?.slice().reverse();
+    const huamachucoSouth = way('osm-way-642336421');
+    const gateSpur = way('osm-way-1188723895');
+    const busService = way('osm-way-877805989');
+    const busLink = way('osm-way-1192777256');
+    const eastService = way('osm-way-369938623');
+    const southService = way('osm-way-1384061310');
+    const northService = way('osm-way-551192021');
+    const inbound = joinRoutes(reversed(huamachucoSouth), huamachuco?.slice(0, 4), reversed(gateSpur), reversed(busService)?.slice(0, 7), busLink);
+    const loop = joinRoutes(
+      eastService?.slice(9, 12),
+      way('osm-way-1384061309'),
+      reversed(southService?.slice(6, 9)),
+      way('osm-way-1582400542'),
+      way('osm-way-1209870964'),
+      reversed(way('osm-way-1209870973')),
+      northService?.slice(2),
+      eastService?.slice(6, 10),
+    );
+    const outbound = joinRoutes(reversed(busLink), busService?.slice(2), gateSpur, reversed(huamachuco?.slice(0, 4)), huamachucoSouth);
+    const busRoute = joinRoutes(inbound, loop, outbound);
+    const bus: ShuttlePlan = {
+      route: busRoute,
+      stopAt: distanceAlong(busRoute, toWorld(busStop)),
+      speed: 7.5,
+      brake: 16,
+      dwell: 14000,
+      // Ilustrativo: un bus cada tres minutos. No representa un horario real.
+      period: 180000,
+      offset: 25000,
+      laneOffset: 1.7,
+    };
+    return { vehicles, pedestrians, bus };
   }, [scene.streets]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
   const pixelHeight = Math.max(1, Math.round(view.height * dpr));
@@ -228,6 +263,14 @@ export function MapSurface({
         const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
         const phase = walkPhase(time + person.offset, person.stepMs);
         queue.push({ y, render: () => drawPersonModel(context, pose, phase, person.palette) });
+      }
+      const busSample = shuttleSample(trafficActors.bus, time);
+      if (busSample && !isOccludedByBuildings(busSample.position, camera.turn, silhouettes)) {
+        const [x, y] = screenPoint(busSample.position, camera, view);
+        if (x > -margin * 2 && x < view.width + margin * 2 && y > -margin * 2 && y < view.height + margin * 2) {
+          const pose = { x, y, scale, turn: camera.turn, tangent: busSample.tangent };
+          queue.push({ y, render: () => drawBusModel(context, pose, theme) });
+        }
       }
       queue.sort((a, b) => a.y - b.y);
       for (const item of queue) item.render();

@@ -1,5 +1,5 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
-import { buildingArt, entrance, plazaDelSaber } from '../data/landmarks.ts';
+import { buildingArt, busGate, busStop, entrance, plazaDelSaber } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
 import { pointInRing, project, tilt, toWorld } from './projection.ts';
 import { sampleRoute } from './sprites.ts';
@@ -429,6 +429,45 @@ function paintPlazaDelSaber(context: CanvasRenderingContext2D, turn: number, pal
   for (const item of items) item.paint();
 }
 
+// Paradero de los buses universitarios y la carpa azul de su entrada (arte aproximado).
+function busStopModel(palette: Palette): Model {
+  const post = (u: number, v: number): Block => ({ u: [u - 0.12, u + 0.12], v: [v - 0.12, v + 0.12], z: [0, 2.7], layer: 1, color: '#59666c' });
+  return {
+    footprint: { u: [-2.4, 2.4], v: [-1.1, 1.1] },
+    blocks: [
+      { u: [-2.6, 2.6], v: [-1.3, 1.3], z: [0, 0.15], layer: 0, color: palette.stone },
+      post(-2.1, 0.8), post(2.1, 0.8), post(-2.1, -0.8), post(2.1, -0.8),
+      { u: [-2.1, 2.1], v: [0.82, 0.95], z: [0.5, 2.3], layer: 1, color: '#8fb8c2', faces: { top: '#59666c' } },
+      { u: [-1.7, 1.7], v: [0.25, 0.75], z: [0.45, 0.65], layer: 1, color: '#8a6a4a' },
+      { u: [-2.5, 2.5], v: [-1.2, 1.2], z: [2.7, 2.95], layer: 2, color: '#2f6db5' },
+      { u: [2.55, 2.75], v: [-1.15, -0.95], z: [0, 3.6], layer: 1, color: '#59666c' },
+      { u: [2.45, 2.85], v: [-1.35, -0.75], z: [3.6, 4.4], layer: 2, color: '#2f6db5', decals: [{ face: 'left', span: [2.55, 2.75], z: [3.8, 4.2], color: '#f1f1e8' }] },
+    ],
+  };
+}
+
+function busGateTentModel(): Model {
+  const post = (u: number, v: number): Block => ({ u: [u - 0.1, u + 0.1], v: [v - 0.1, v + 0.1], z: [0, 2.3], layer: 1, color: '#d9dde0' });
+  return {
+    footprint: { u: [-1.7, 1.7], v: [-1.7, 1.7] },
+    blocks: [
+      post(-1.5, -1.5), post(1.5, -1.5), post(-1.5, 1.5), post(1.5, 1.5),
+      { u: [-1.75, 1.75], v: [-1.75, 1.75], z: [2.0, 2.35], layer: 2, color: '#2f6db5' },
+      { u: [-1.75, 1.75], v: [-1.75, 1.75], z: [2.35, 3.3], inset: { front: 1.6, back: 1.6, left: 1.6, right: 1.6 }, layer: 3, color: '#3a7cc4' },
+    ],
+  };
+}
+
+function paintBusLandmarks(context: CanvasRenderingContext2D, turn: number, palette: Palette) {
+  // El paradero corre paralelo a la calzada, con el respaldo hacia el almacén (oeste) y el letrero junto a la pista.
+  const stop = toWorld(busStop);
+  const [sx, sy] = project(stop, turn);
+  drawModel(context, busStopModel(palette), { x: sx, y: sy, scale: 1.25, turn, tangent: [0.334, 0.942] }, { shadow: palette.shadow });
+  const gate = toWorld(busGate);
+  const [gx, gy] = project(gate, turn);
+  drawModel(context, busGateTentModel(), { x: gx, y: gy, scale: 1.25, turn, tangent: [-0.92, 0.39] }, { shadow: palette.shadow });
+}
+
 function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette) {
   const gate = toWorld(entrance);
   const gatePoint = (east: number, z = 0, south = 0): Point => project([gate[0] + east, gate[1] + south], turn, z);
@@ -445,6 +484,7 @@ function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: 
   segment(context, [gatePoint(0, 4), gatePoint(0, 5.35)], '#416f91', 0.8);
 
   paintPlazaDelSaber(context, turn, palette);
+  paintBusLandmarks(context, turn, palette);
   if (theme === 'night') {
     for (const lamp of [gatePoint(-10, 4), gatePoint(10, 4), plazaLamp(turn, 10.6, -0.6), plazaLamp(turn, -10.6, 0.6)]) {
       ellipse(context, lamp[0], lamp[1], 3, 2, '#f4c98345');
