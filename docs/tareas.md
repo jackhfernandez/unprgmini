@@ -25,7 +25,6 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Ajustar fachadas, techos, parques y escala de los primeros edificios usando material de campo.
 - [x] Ampliar la cobertura a todo el perímetro OSM: se dibujan las 83 huellas y se retira la leyenda «Por dibujar».
 - [ ] Revisar con un estudiante que la maqueta completa se reconozca.
-- [ ] Revisar en OSM el tramo del perímetro junto a Juan XXIII que incluye cinco huellas ajenas a la universidad.
 
 ## 3. Visor
 
