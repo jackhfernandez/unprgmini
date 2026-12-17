@@ -4,8 +4,42 @@ import { MapPin } from 'lucide-react';
 import type { Place, Point } from '../domain/campus.ts';
 import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
-import { animatedPosition, isDrawn, renderBase } from './scene.ts';
+import { buildingSilhouettes, isDrawn, isOccludedByBuildings, renderBase } from './scene.ts';
 import type { MapMode, Scene, Theme } from './scene.ts';
+import {
+  carPalette, drawCar, drawPerson, personPalette, pickCarStyle, sampleRoute, walkFrame, worldHeading,
+} from './sprites.ts';
+import type { CarVariant } from './sprites.ts';
+
+type VehicleSpec = {
+  id: string;
+  route: readonly Point[] | undefined;
+  duration: number;
+  offset: number;
+  reverse?: boolean;
+  roundTrip?: boolean;
+  laneOffset: number;
+  variant?: CarVariant;
+};
+
+type PedestrianSpec = {
+  id: string;
+  route: readonly Point[] | undefined;
+  duration: number;
+  offset: number;
+  reverse?: boolean;
+  roundTrip?: boolean;
+  laneOffset: number;
+  stepMs: number;
+};
+
+function joinRoutes(...segments: (readonly Point[] | undefined)[]): Point[] | undefined {
+  const valid = segments.filter((segment): segment is readonly Point[] => Boolean(segment && segment.length >= 2));
+  if (!valid.length) return undefined;
+  const merged: Point[] = [...valid[0]];
+  for (const segment of valid.slice(1)) merged.push(...segment.slice(1));
+  return merged;
+}
 
 type Props = {
   camera: Camera;
@@ -53,8 +87,47 @@ export function MapSurface({
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const density = rasterDensity(scale, dpr);
   const base = useMemo(() => renderBase(scene, camera.turn, theme, density, mode), [scene, camera.turn, theme, density, mode]);
-  const road = scene.streets.find(({ id }) => id === 'osm-way-89025813')?.points;
-  const walk = scene.streets.find(({ id }) => id === 'osm-way-1209870952')?.points;
+  const silhouettes = useMemo(() => buildingSilhouettes(scene, camera.turn), [scene, camera.turn]);
+  const trafficActors = useMemo(() => {
+    const way = (id: string) => scene.streets.find((street) => street.id === id)?.points;
+    const huamachuco = way('osm-way-91235612');
+    const juan = way('osm-way-89025813');
+    const julioSouth = way('osm-way-642337441')?.slice().reverse();
+    const julioNorth = way('osm-way-1181199109')?.slice(0, 4);
+    const mayo = way('osm-way-91116267');
+    const emiliano = way('osm-way-91235667');
+    const oval = way('osm-way-1209870952');
+
+    const corridor = joinRoutes(huamachuco, juan, julioSouth, julioNorth);
+    const mayoToJuan = joinRoutes(mayo, juan?.slice(5), julioSouth, julioNorth);
+    const plazaApproach = joinRoutes(
+      way('osm-way-1209870953'),
+      oval?.slice(14),
+      oval?.slice(1, 5),
+      way('osm-way-1209870951'),
+    );
+
+    const vehicles: VehicleSpec[] = [
+      { id: 'vehiculo-juan-1', route: corridor, duration: 44000, offset: 22000, laneOffset: 2.2, variant: 'sedan' },
+      { id: 'vehiculo-juan-2', route: corridor, duration: 48000, offset: 17500, laneOffset: 2.2, variant: 'combi' },
+      { id: 'vehiculo-juan-3', route: corridor, duration: 46000, offset: 18000, reverse: true, laneOffset: 2.2, variant: 'mototaxi' },
+      { id: 'vehiculo-juan-4', route: corridor, duration: 42000, offset: 31000, reverse: true, laneOffset: 2.2, variant: 'sedan' },
+      { id: 'vehiculo-mayo-1', route: mayoToJuan, duration: 38000, offset: 12000, laneOffset: 2.2, variant: 'mototaxi' },
+      { id: 'vehiculo-emiliano-1', route: emiliano, duration: 36000, offset: 6000, roundTrip: true, laneOffset: 2.0 },
+    ];
+    const pedestrians: PedestrianSpec[] = [
+      { id: 'peaton-ovalo-1', route: oval, duration: 42000, offset: 0, laneOffset: 0.45, stepMs: 185 },
+      { id: 'peaton-ovalo-2', route: oval, duration: 45000, offset: 15000, laneOffset: 0.45, stepMs: 195 },
+      { id: 'peaton-ovalo-3', route: oval, duration: 47000, offset: 28000, reverse: true, laneOffset: 0.45, stepMs: 205 },
+      { id: 'peaton-pabellon-1', route: way('osm-way-1209870948')?.slice(4), duration: 64000, offset: 12000, roundTrip: true, laneOffset: 0.45, stepMs: 180 },
+      { id: 'peaton-pabellon-2', route: way('osm-way-1209870948')?.slice(3), duration: 84000, offset: 48000, roundTrip: true, laneOffset: 0.45, stepMs: 200 },
+      { id: 'peaton-parque-1', route: way('osm-way-1209870939'), duration: 72000, offset: 16000, roundTrip: true, laneOffset: 0.4, stepMs: 190 },
+      { id: 'peaton-plaza-1', route: plazaApproach, duration: 44000, offset: 8000, roundTrip: true, laneOffset: 0.4, stepMs: 185 },
+      { id: 'peaton-virgencita-1', route: way('osm-way-1582400544'), duration: 42000, offset: 19000, roundTrip: true, laneOffset: 0.4, stepMs: 195 },
+      { id: 'peaton-oeste-1', route: way('osm-way-1209870877'), duration: 96000, offset: 22000, roundTrip: true, laneOffset: 0.45, stepMs: 195 },
+    ];
+    return { vehicles, pedestrians };
+  }, [scene.streets]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
   const pixelHeight = Math.max(1, Math.round(view.height * dpr));
 
@@ -113,35 +186,65 @@ export function MapSurface({
     if (!animation || !context || !scale || mode === 'layers') return;
     let frame = 0;
     let last = -Infinity;
+    const margin = 48;
+    const preparedVehicles = trafficActors.vehicles.map((vehicle) => {
+      const style = pickCarStyle(vehicle.id, vehicle.variant);
+      return { ...vehicle, variant: style.variant, palette: carPalette(theme, style.colorIndex, style.variant) };
+    });
+    const preparedPedestrians = trafficActors.pedestrians.map((person) => ({
+      ...person,
+      palette: personPalette(theme, person.id),
+    }));
+
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    context.imageSmoothingEnabled = false;
     function draw(time: number) {
       frame = requestAnimationFrame(draw);
       if (!context || time - last < 42) return;
       last = time;
       context.clearRect(0, 0, view.width, view.height);
-      const vehicle = animatedPosition(road, time, 18000);
-      if (vehicle) {
-        const [x, y] = screenPoint(vehicle, camera, view);
-        context.fillStyle = theme === 'night' ? '#ffe6aa' : '#a75b45';
-        context.fillRect(x - 2 * scale, y - 1.4 * scale, 4.5 * scale, 2.8 * scale);
+
+      const queue: { y: number; render: () => void }[] = [];
+      for (const vehicle of preparedVehicles) {
+        const sample = sampleRoute(vehicle.route, time + vehicle.offset, vehicle.duration, {
+          reverse: vehicle.reverse,
+          roundTrip: vehicle.roundTrip,
+          laneOffset: vehicle.laneOffset,
+        });
+        if (!sample || isOccludedByBuildings(sample.position, camera.turn, silhouettes)) continue;
+        const [x, y] = screenPoint(sample.position, camera, view);
+        if (x < -margin || x > view.width + margin || y < -margin || y > view.height + margin) continue;
+        const heading = worldHeading(sample.tangent, camera.turn);
+        queue.push({
+          y,
+          render: () => drawCar(context, x, y, scale, heading, vehicle.variant, vehicle.palette, dpr),
+        });
       }
-      for (let index = 0; index < 3; index++) {
-        const timeOffset = time + 8300 * index;
-        const person = animatedPosition(walk, timeOffset, 49000);
-        if (!person) continue;
-        const [x, y] = screenPoint(person, camera, view);
-        context.fillStyle = ['#436570', '#ad6652', '#84764a'][index];
-        context.fillRect(x - 0.34 * scale, y - 1.45 * scale, 0.68 * scale, 1.16 * scale);
-        context.fillStyle = '#d4a88c';
-        context.fillRect(x - 0.22 * scale, y - 1.80 * scale, 0.44 * scale, 0.44 * scale);
+      for (const person of preparedPedestrians) {
+        const sample = sampleRoute(person.route, time + person.offset, person.duration, {
+          reverse: person.reverse,
+          roundTrip: person.roundTrip,
+          laneOffset: person.laneOffset,
+        });
+        if (!sample || isOccludedByBuildings(sample.position, camera.turn, silhouettes)) continue;
+        const [x, y] = screenPoint(sample.position, camera, view);
+        if (x < -margin || x > view.width + margin || y < -margin || y > view.height + margin) continue;
+        const heading = worldHeading(sample.tangent, camera.turn);
+        const step = walkFrame(time + person.offset, person.stepMs);
+        queue.push({
+          y,
+          render: () => drawPerson(context, x, y, scale, heading, step, person.palette, dpr),
+        });
       }
+      queue.sort((a, b) => a.y - b.y);
+      for (const item of queue) item.render();
     }
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
       context.clearRect(0, 0, view.width, view.height);
     };
-  }, [animation, camera, dpr, mode, road, scale, theme, view, walk]);
+  }, [animation, camera, dpr, mode, scale, silhouettes, theme, trafficActors, view]);
 
   useEffect(() => {
     const element = surface.current;
@@ -239,7 +342,8 @@ export function MapSurface({
           return <span key={name} className="street-label" style={{ left, top }}>{name}</span>;
         })}
         {places.map((place) => {
-          if (!place.position) return null;
+          // Sin etiquetas solo permanece el pin del lugar seleccionado.
+          if (!place.position || (!labels && selected !== place.id)) return null;
           const [left, top] = screenPoint(toWorld(place.position), camera, view);
           const visible = left > 18 && left < view.width - 18 && top > 20 && top < view.height - 10;
           return (
@@ -253,7 +357,7 @@ export function MapSurface({
               onClick={() => onSelect(place)}
             >
               <MapPin size={18} aria-hidden="true" />
-              {(labels || selected === place.id) && <span>{place.name}</span>}
+              <span>{place.name}</span>
             </button>
           );
         })}

@@ -98,6 +98,32 @@ test('las etiquetas visibles de lugares cercanos no se superponen', async ({ pag
   expect(await collisions()).toBe(0);
 });
 
+test('oculta los pines al desactivar las etiquetas y conserva el seleccionado', async ({ page }) => {
+  await page.goto('./');
+  const toggle = page.getByRole('button', { name: 'Etiquetas' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.locator('.map-pin').count()).toBeGreaterThan(1);
+  await expect(page.locator('.street-label').first()).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.map-pin')).toHaveCount(0);
+  await expect(page.locator('.street-label')).toHaveCount(0);
+  // La selección desde el buscador mantiene visible el pin elegido aunque las etiquetas estén ocultas.
+  await page.getByRole('button', { name: 'Buscar un lugar' }).click();
+  await page.getByRole('searchbox', { name: 'Buscar un lugar' }).fill('posgrado');
+  await page.getByRole('button', { name: 'Posgrado', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Posgrado' })).toBeVisible();
+  const selected = page.getByRole('button', { name: 'Ver posgrado' });
+  await expect(selected).toBeVisible();
+  await expect(selected.locator('span')).toHaveText('Posgrado');
+  await expect(selected.locator('span')).toBeVisible();
+  await expect(page.locator('.map-pin')).toHaveCount(1);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.locator('.map-pin:not([hidden])').count()).toBeGreaterThan(1);
+  await expect(page.locator('.street-label').first()).toBeVisible();
+});
+
 test('la maqueta gana resolución con el zoom y permite cambiar de capa', async ({ page }) => {
   await page.goto('./');
   const canvas = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').first();
@@ -123,4 +149,37 @@ test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ 
   await expect(page.getByRole('heading', { name: 'Edificio nuevo de Arquitectura' })).toBeVisible();
   await expect(page.getByText(/ubicación exacta pendiente/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ver edificio nuevo de arquitectura' })).toHaveCount(0);
+});
+
+test('anima carros y personas en el canvas sin errores de consola', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('./');
+  const traffic = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').nth(1);
+  await expect(traffic).toBeVisible();
+
+  const snapshot = () => traffic.evaluate((element: HTMLCanvasElement) => {
+    const image = element.getContext('2d')?.getImageData(0, 0, element.width, element.height);
+    if (!image) return '';
+    let nonZero = 0;
+    let hash = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if (image.data[i + 3] > 0) {
+        nonZero++;
+        hash = (hash * 31 + i + image.data[i] + image.data[i + 1] + image.data[i + 2]) >>> 0;
+      }
+    }
+    return `${nonZero}:${hash}`;
+  });
+
+  await expect.poll(async () => Number((await snapshot()).split(':')[0])).toBeGreaterThan(20);
+  const first = await snapshot();
+  await expect.poll(snapshot).not.toBe(first);
+
+  await page.getByRole('button', { name: 'Animación' }).click();
+  await expect(traffic).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
