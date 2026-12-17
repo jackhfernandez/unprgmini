@@ -28,7 +28,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Dibujar en los cuatro pabellones el pasillo abierto de planta baja en el cuello de la Z y las dos escaleras de ida y vuelta de los patios, según la descripción local. Comprobado en los ocho giros, en escritorio y en móvil con modo noche.
 - [x] Unificar la Plaza del Saber en una sola plaza circular en el centro de la rotonda: césped, anillo pavimentado sobre el sendero de OSM, monumento en 3D sobre su zócalo y palmeras que dejan libre el frente. Pin y dibujo comparten el centro del sendero circular.
 - [x] Agregar el bus universitario con el recorrido indicado localmente: entrada por Av. Huamachuco junto a la carpa azul, vuelta a las losas, parada y salida por la misma entrada. Se dibujan el paradero y la carpa, y el paradero tiene ficha y enlace directo (`?lugar=paradero-buses`).
-- [ ] Confirmar en campo la posición del paradero y de la carpa azul, y si hay más de un bus o paradero.
+- [ ] Confirmar en campo la posición del paradero, de la carpa azul y del quiosco cerrado al noreste del almacén deportivo, y si hay más de un bus o paradero.
 - [ ] Confirmar en campo la orientación del monumento de la Plaza del Saber; hoy el zócalo se dibuja de este a oeste.
 - [ ] Confirmar con fotos la posición de las escaleras y el ancho del pasillo de los pabellones.
 - [ ] Completar geometría y perfiles de los edificios restantes con más fotos y medidas.
@@ -79,6 +79,11 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Hacer visibles los jugadores y la pelota de las tres losas con uniformes contrastantes, escala mínima al alejar y poses estáticas con el ambiente pausado.
 - [x] Exigir la descarga e integración de cambios remotos antes de escribir código en `AGENTS.md`.
 - [x] Verificar esta fase con TypeScript, compilación, 21 pruebas unitarias y 22 ejecuciones Playwright. Revisar ocho giros y comprobar los controles y los jugadores en las tres losas en escritorio y móvil emulado.
+- [x] Ajustar la altura de las personas a proporciones realistas (~1,74 m, más bajas que un piso y más altas que un sedán), sin escala mínima inflada en jugadores ni explorador.
+- [x] Poblar las tres losas con equipos enfrentados 5 contra 5 (cada equipo en su mitad mirando al rival, con camisetas contrastantes y pelota en movimiento determinista).
+- [x] Añadir la fila determinista del paradero en la vereda (`shuttleQueue`), sincronizada con el bus para subir uno a uno por la puerta delantera derecha y volver a formarse antes de la siguiente vuelta.
+- [x] Dibujar en `landmarks.ts` y `scene.ts` los árboles aproximados del entorno del paradero/almacén y la línea diagonal junto a la vía de servicio este, más el quiosco cerrado con persiana bajada al noreste del almacén (sin ficha; pendiente de confirmación en campo).
+- [x] Verificar con TypeScript, compilación, 24 pruebas unitarias, 22 ejecuciones Playwright y revisión visual de capturas en escritorio y Pixel 7 (día y noche) enfocando el paradero con el bus detenido, las canchas, los árboles y el quiosco.
 
 ### Próxima fase para agentes
 

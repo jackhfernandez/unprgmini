@@ -8,10 +8,10 @@ import { buildingSilhouettes, isDrawn, isOccludedByBuildings, projectTrees, rend
 import type { MapMode, Scene, Theme } from './scene.ts';
 import { busStop } from '../data/landmarks.ts';
 import { drawBusModel, drawCarModel, drawCyclist, drawPersonModel, walkPhase } from './models.ts';
-import { carPalette, distanceAlong, personPalette, pickCarStyle, sampleRoute, shuttleSample } from './sprites.ts';
+import { carPalette, distanceAlong, personPalette, pickCarStyle, sampleRoute, shuttleQueue, shuttleSample } from './sprites.ts';
 import type { ShuttlePlan } from './sprites.ts';
 import type { CarVariant } from './sprites.ts';
-import { courtBall, courtPlay } from './sports.ts';
+import { courtBall, courtPlay, courtPlayersAt } from './sports.ts';
 import type { TravelMode } from './route.ts';
 
 type VehicleSpec = {
@@ -204,13 +204,14 @@ export function MapSurface({
     };
     return { vehicles, pedestrians, bus };
   }, [scene.plaza, scene.streets]);
-  const games = useMemo(() => places.flatMap((place) => {
-    if (!place.id.startsWith('losa-')) return [];
-    const court = scene.areas.find(({ id, kind }) => id === place.featureId && kind === 'court');
-    if (!court || !isDrawn(court, scene)) return [];
-    const play = courtPlay(court.ring);
-    return play ? [{ ...play, id: court.id }] : [];
-  }), [places, scene]);
+  const games = useMemo(() => places
+    .filter((place) => place.id.startsWith('losa-'))
+    .flatMap((place, index) => {
+      const court = scene.areas.find(({ id, kind }) => id === place.featureId && kind === 'court');
+      if (!court || !isDrawn(court, scene)) return [];
+      const play = courtPlay(court.ring, 'fulbito', index);
+      return play ? [{ ...play, id: court.id }] : [];
+    }), [places, scene]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
   const pixelHeight = Math.max(1, Math.round(view.height * dpr));
 
@@ -280,11 +281,23 @@ export function MapSurface({
       ...person,
       palette: personPalette(theme, person.id),
     }));
-    const players = games.flatMap(({ id, players }, gameIndex) => players.map((route, index) => {
-      const palette = personPalette(theme, `${id}-jugador-${index}`);
-      const shirt = index === 0 ? '#f4a955' : '#70cfcc';
-      const shirtDark = index === 0 ? '#b85b32' : '#2d7f91';
-      return { route, offset: gameIndex * 600 + (index === 0 ? 1800 : 0), palette: { ...palette, shirt, shirtDark } };
+    const busStopWorld = toWorld(busStop);
+    const queuePalettes = new Map<string, ReturnType<typeof personPalette>>();
+    const queuePalette = (id: string) => {
+      let palette = queuePalettes.get(id);
+      if (!palette) {
+        palette = personPalette(theme, id);
+        queuePalettes.set(id, palette);
+      }
+      return palette;
+    };
+    const preparedGames = games.map((game) => ({
+      game,
+      palettes: game.roster.map((player) => {
+        const base = personPalette(theme, `${game.id}-equipo-${player.team}-jugador-${player.index}`);
+        const [shirt, shirtDark] = game.teams[player.team][theme];
+        return { ...base, shirt, shirtDark };
+      }),
     }));
     const explorerPalette = { ...personPalette(theme, 'explorador'), shirt: '#ffcf77', shirtDark: '#a85c2b' };
     const offsetX = view.width / 2 - centerX * scale;
@@ -369,24 +382,33 @@ export function MapSurface({
           drawBusModel(context, pose, theme);
         });
       }
-      const playTime = ambient ? time : 900;
-      for (const player of mode === 'layers' ? [] : players) {
-        const sample = sampleRoute(player.route, playTime + player.offset, 3600, { roundTrip: true });
-        if (!sample) continue;
-        addActor(sample.position, (x, y) => {
-          const pose = { x, y, scale: Math.max(2.3, scale), turn: camera.turn, tangent: sample.tangent };
-          drawPersonModel(context, pose, ambient ? walkPhase(time + player.offset, 135) : 0, player.palette);
+      const queuePeople = mode === 'layers' ? [] : shuttleQueue(trafficActors.bus, busStopWorld, ambient ? time : 0);
+      for (const person of queuePeople) {
+        addActor(person.position, (x, y) => {
+          const pose = { x, y, scale, turn: camera.turn, tangent: person.tangent };
+          const phase = ambient && person.moving ? walkPhase(person.walkTime, 185) : 0;
+          drawPersonModel(context, pose, phase, queuePalette(person.id));
         });
       }
-      (mode === 'layers' ? [] : games).forEach(({ ball }, index) => {
-        const { position, height } = courtBall(ball, playTime + index * 600);
-        addActor(position, (x, y) => {
+      const playTime = ambient ? time : 900;
+      (mode === 'layers' ? [] : preparedGames).forEach(({ game, palettes }, index) => {
+        const gameTime = playTime + index * 600;
+        const ball = courtBall(game.ball, gameTime);
+        const poses = courtPlayersAt(game, gameTime, ball.position);
+        poses.forEach((player, playerIndex) => {
+          addActor(player.position, (x, y) => {
+            const pose = { x, y, scale, turn: camera.turn, tangent: player.tangent };
+            const phase = ambient ? walkPhase(gameTime + playerIndex * 110, 165) : 0;
+            drawPersonModel(context, pose, phase, palettes[playerIndex]);
+          });
+        });
+        addActor(ball.position, (x, y) => {
           context.beginPath();
-          context.ellipse(x, y, 0.38 * scale, 0.20 * scale, 0, 0, Math.PI * 2);
+          context.ellipse(x, y, 0.34 * scale, 0.18 * scale, 0, 0, Math.PI * 2);
           context.fillStyle = '#2c352b55';
           context.fill();
           context.beginPath();
-          context.arc(x, y - height * scale, Math.max(1.25, 0.34 * scale), 0, Math.PI * 2);
+          context.arc(x, y - ball.height * scale, Math.max(1.2, 0.28 * scale), 0, Math.PI * 2);
           context.fillStyle = theme === 'night' ? '#ffd9a0' : '#fff4d3';
           context.fill();
         });
@@ -396,7 +418,7 @@ export function MapSurface({
         const length = trip ? distance(trip.from, trip.to) : 0;
         const tangent: Point = trip && length ? [(trip.to[0] - trip.from[0]) / length, (trip.to[1] - trip.from[1]) / length] : [1, 0];
         addActor(position, (x, y) => {
-          const pose = { x, y, scale: Math.max(scale, 3.3), turn: camera.turn, tangent };
+          const pose = { x, y, scale, turn: camera.turn, tangent };
           const phase = moving ? walkPhase(time, explorerMode === 'cycling' ? 115 : 160) : 0;
           if (explorerMode === 'walking') drawPersonModel(context, pose, phase, explorerPalette);
           else drawCyclist(context, pose, phase, explorerPalette);

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import type { CampusFeature, Place } from '../src/domain/campus.ts';
-import { entrance } from '../src/data/landmarks.ts';
-import { pointInRing, project, toWorld } from '../src/map/projection.ts';
+import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
+import { closedKiosk, entrance, landmarkTrees } from '../src/data/landmarks.ts';
+import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
 import { campusRoute } from '../src/map/route.ts';
 import { createScene, projectTrees } from '../src/map/scene.ts';
-import { courtBall, courtPlay } from '../src/map/sports.ts';
+import { courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
 
 const { features }: { features: CampusFeature[] } = JSON.parse(
   readFileSync(new URL('../src/data/campus.geojson', import.meta.url), 'utf8'),
@@ -67,17 +67,69 @@ test('el recorrido conecta la entrada con la plaza y solo usa vías aptas para l
 test('los jugadores y la pelota permanecen dentro de las tres losas del directorio', () => {
   const courts = places.filter(({ id }) => id.startsWith('losa-'));
   assert.equal(courts.length, 3);
-  for (const place of courts) {
+  for (const [courtIndex, place] of courts.entries()) {
     const court = scene.areas.find(({ id }) => id === place.featureId);
     assert.ok(court);
-    const play = courtPlay(court.ring);
+    const play = courtPlay(court.ring, 'fulbito', courtIndex);
     assert.ok(play);
+    assert.equal(play.roster.length, 10);
+    assert.equal(play.roster.filter(({ team }) => team === 0).length, 5);
+    assert.equal(play.roster.filter(({ team }) => team === 1).length, 5);
+    assert.notEqual(play.teams[0].day[0], play.teams[1].day[0]);
+    assert.notEqual(play.teams[0].night[0], play.teams[1].night[0]);
     assert.ok(play.players.flat().every((point) => pointInRing(point, court.ring)));
     for (let time = 0; time <= 3600; time += 225) {
       const ball = courtBall(play.ball, time);
       assert.ok(pointInRing(ball.position, court.ring));
       assert.ok(ball.height >= 0.3);
+      const poses = courtPlayersAt(play, time, ball.position);
+      assert.equal(poses.length, 10);
+      for (const pose of poses) {
+        assert.ok(pointInRing(pose.position, court.ring));
+        const alongCoord = (pose.position[0] - play.center[0]) * play.along[0]
+          + (pose.position[1] - play.center[1]) * play.along[1];
+        const facingDot = pose.tangent[0] * play.along[0] + pose.tangent[1] * play.along[1];
+        if (pose.team === 0) {
+          assert.ok(alongCoord < 0, `equipo 0 fuera de su mitad: ${alongCoord}`);
+          assert.ok(facingDot > 0.5, `equipo 0 debe mirar al rival: ${facingDot}`);
+        } else {
+          assert.ok(alongCoord > 0, `equipo 1 fuera de su mitad: ${alongCoord}`);
+          assert.ok(facingDot < -0.5, `equipo 1 debe mirar al rival: ${facingDot}`);
+        }
+      }
     }
     assert.deepEqual(courtBall(play.ball, 0).position, courtBall(play.ball, 3600).position);
+    assert.deepEqual(courtPlayersAt(play, 1200), courtPlayersAt(play, 1200));
+
+    // También admite básquet (5 vs 5) y vóley (6 vs 6), cada equipo en su mitad.
+    const basket = courtPlay(court.ring, 'basquet', courtIndex);
+    const volley = courtPlay(court.ring, 'voley', courtIndex);
+    assert.equal(basket?.roster.length, 10);
+    assert.equal(volley?.roster.length, 12);
+    assert.ok(basket && courtPlayersAt(basket, 900).every(({ position }) => pointInRing(position, court.ring)));
+    assert.ok(volley && courtPlayersAt(volley, 900).every(({ position }) => pointInRing(position, court.ring)));
   }
+});
+
+test('los árboles aproximados y el quiosco cerrado quedan libres de vías, edificios y canchas', () => {
+  const obstacles = scene.areas.filter(({ kind }) => kind === 'building' || kind === 'court');
+  const minStreetDistance = (position: Point) => Math.min(
+    ...scene.streets.flatMap((street) =>
+      street.points.slice(1).map((end, index) => {
+        const near = closestPointOnSegment(position, street.points[index], end);
+        return Math.hypot(position[0] - near[0], position[1] - near[1]);
+      }),
+    ),
+  );
+  for (const tree of landmarkTrees) {
+    const position = toWorld(tree.position);
+    assert.ok(scene.trees.some((item) => Math.hypot(item.position[0] - position[0], item.position[1] - position[1]) < 1e-6));
+    assert.ok(!obstacles.some(({ ring }) => pointInRing(position, ring)));
+    assert.ok(minStreetDistance(position) > 4.5);
+  }
+  const kiosk = toWorld(closedKiosk.position);
+  assert.ok(pointInRing(kiosk, scene.coverage));
+  assert.ok(!obstacles.some(({ ring }) => pointInRing(kiosk, ring)));
+  assert.ok(minStreetDistance(kiosk) > 5);
+  assert.ok(!places.some(({ id, name }) => /quiosco|kiosco/i.test(`${id} ${name}`)));
 });

@@ -266,8 +266,14 @@ export function drawModel(
 ) {
   // Sombra suave en el suelo, desplazada hacia la parte baja derecha como la de los árboles.
   const angle = viewAngle(pose.turn);
-  const shift: Point = [0.45 * Math.cos(angle) + 0.35 * Math.sin(angle), -0.45 * Math.sin(angle) + 0.35 * Math.cos(angle)];
-  fillPolygon(context, groundQuad(pose, [model.footprint.u[0] - 0.2, model.footprint.u[1] + 0.2], [model.footprint.v[0] - 0.15, model.footprint.v[1] + 0.15], shift), options.shadow);
+  const extent = Math.min(1, Math.max(0.25, (model.footprint.u[1] - model.footprint.u[0]) / 4));
+  const shift: Point = [
+    (0.45 * Math.cos(angle) + 0.35 * Math.sin(angle)) * extent,
+    (-0.45 * Math.sin(angle) + 0.35 * Math.cos(angle)) * extent,
+  ];
+  const padU = 0.2 * extent;
+  const padV = 0.15 * extent;
+  fillPolygon(context, groundQuad(pose, [model.footprint.u[0] - padU, model.footprint.u[1] + padU], [model.footprint.v[0] - padV, model.footprint.v[1] + padV], shift), options.shadow);
 
   if (options.night && model.lights && options.beam && options.beamSoft) {
     // Haz de luz en el suelo: un trapecio que se abre hacia adelante, más intenso cerca del carro.
@@ -297,100 +303,100 @@ function wheel(u: number, side: 1 | -1, halfWidth: number, palette: CarPalette, 
 }
 
 function sedan(palette: CarPalette): Model {
-  const half = 1.8;
+  const half = 1.15;
   return {
-    footprint: { u: [-4.2, 4.2], v: [-half, half] },
-    lights: { front: [-4.2, 4.2], v: [-1.2, 1.2], z: 1.1 },
+    footprint: { u: [-2.6, 2.6], v: [-half, half] },
+    lights: { front: [-2.6, 2.6], v: [-0.75, 0.75], z: 0.65 },
     blocks: [
-      wheel(2.55, 1, half - 0.05, palette), wheel(2.55, -1, half - 0.05, palette),
-      wheel(-2.55, 1, half - 0.05, palette), wheel(-2.55, -1, half - 0.05, palette),
+      wheel(1.6, 1, half - 0.03, palette, 0.34, 0.36), wheel(1.6, -1, half - 0.03, palette, 0.34, 0.36),
+      wheel(-1.6, 1, half - 0.03, palette, 0.34, 0.36), wheel(-1.6, -1, half - 0.03, palette, 0.34, 0.36),
       {
-        u: [-4.2, 4.2], v: [-half, half], z: [0.5, 1.65], inset: { front: 0.35, back: 0.2, left: 0.08, right: 0.08 },
+        u: [-2.6, 2.6], v: [-half, half], z: [0.3, 0.96], inset: { front: 0.22, back: 0.12, left: 0.05, right: 0.05 },
         layer: 1, color: palette.body,
         decals: [
-          { face: 'front', span: [0.75, 1.5], z: [1.0, 1.3], color: palette.headlight },
-          { face: 'front', span: [-1.5, -0.75], z: [1.0, 1.3], color: palette.headlight },
-          { face: 'front', span: [-0.6, 0.6], z: [0.75, 1.15], color: palette.trim },
-          { face: 'back', span: [0.85, 1.55], z: [1.05, 1.35], color: palette.taillight },
-          { face: 'back', span: [-1.55, -0.85], z: [1.05, 1.35], color: palette.taillight },
-          { face: 'right', span: [-4.1, 4.1], z: [0.5, 0.72], color: palette.trim },
-          { face: 'left', span: [-4.1, 4.1], z: [0.5, 0.72], color: palette.trim },
+          { face: 'front', span: [0.46, 0.94], z: [0.58, 0.76], color: palette.headlight },
+          { face: 'front', span: [-0.94, -0.46], z: [0.58, 0.76], color: palette.headlight },
+          { face: 'front', span: [-0.38, 0.38], z: [0.44, 0.68], color: palette.trim },
+          { face: 'back', span: [0.52, 0.96], z: [0.6, 0.78], color: palette.taillight },
+          { face: 'back', span: [-0.96, -0.52], z: [0.6, 0.78], color: palette.taillight },
+          { face: 'right', span: [-2.52, 2.52], z: [0.3, 0.43], color: palette.trim },
+          { face: 'left', span: [-2.52, 2.52], z: [0.3, 0.43], color: palette.trim },
         ],
       },
       {
-        u: [-2.7, 1.3], v: [-1.62, 1.62], z: [1.65, 2.6], inset: { front: 0.95, back: 0.65, left: 0.22, right: 0.22 },
+        u: [-1.7, 0.85], v: [-1.04, 1.04], z: [0.96, 1.44], inset: { front: 0.58, back: 0.4, left: 0.14, right: 0.14 },
         layer: 2, color: palette.glass, faces: { left: palette.glassSide, right: palette.glassSide },
         decals: [
-          { face: 'right', span: [-0.55, -0.35], z: [1.65, 2.6], color: palette.body },
-          { face: 'left', span: [-0.55, -0.35], z: [1.65, 2.6], color: palette.body },
+          { face: 'right', span: [-0.34, -0.22], z: [0.96, 1.44], color: palette.body },
+          { face: 'left', span: [-0.34, -0.22], z: [0.96, 1.44], color: palette.body },
         ],
       },
-      { u: [-2.05, 0.35], v: [-1.4, 1.4], z: [2.6, 2.78], layer: 3, color: palette.roof },
+      { u: [-1.3, 0.27], v: [-0.9, 0.9], z: [1.44, 1.54], layer: 3, color: palette.roof },
     ],
   };
 }
 
 function combi(palette: CarPalette): Model {
-  const half = 1.9;
+  const half = 1.25;
   return {
-    footprint: { u: [-4.7, 4.7], v: [-half, half] },
-    lights: { front: [-4.7, 4.7], v: [-1.3, 1.3], z: 1.0 },
+    footprint: { u: [-3.1, 3.1], v: [-half, half] },
+    lights: { front: [-3.1, 3.1], v: [-0.85, 0.85], z: 0.65 },
     blocks: [
-      wheel(3.1, 1, half - 0.05, palette), wheel(3.1, -1, half - 0.05, palette),
-      wheel(-3.0, 1, half - 0.05, palette), wheel(-3.0, -1, half - 0.05, palette),
+      wheel(2.05, 1, half - 0.03, palette, 0.36, 0.4), wheel(2.05, -1, half - 0.03, palette, 0.36, 0.4),
+      wheel(-2.0, 1, half - 0.03, palette, 0.36, 0.4), wheel(-2.0, -1, half - 0.03, palette, 0.36, 0.4),
       {
-        u: [-4.7, 4.7], v: [-half, half], z: [0.5, 2.05], inset: { front: 0.15 },
+        u: [-3.1, 3.1], v: [-half, half], z: [0.32, 1.32], inset: { front: 0.1 },
         layer: 1, color: palette.body,
         decals: [
-          { face: 'front', span: [0.8, 1.55], z: [0.95, 1.25], color: palette.headlight },
-          { face: 'front', span: [-1.55, -0.8], z: [0.95, 1.25], color: palette.headlight },
-          { face: 'front', span: [-0.6, 0.6], z: [0.7, 1.1], color: palette.trim },
-          { face: 'back', span: [1.0, 1.6], z: [1.1, 1.5], color: palette.taillight },
-          { face: 'back', span: [-1.6, -1.0], z: [1.1, 1.5], color: palette.taillight },
-          { face: 'right', span: [-4.6, 4.6], z: [1.55, 1.75], color: palette.roof },
-          { face: 'left', span: [-4.6, 4.6], z: [1.55, 1.75], color: palette.roof },
+          { face: 'front', span: [0.52, 1.02], z: [0.62, 0.82], color: palette.headlight },
+          { face: 'front', span: [-1.02, -0.52], z: [0.62, 0.82], color: palette.headlight },
+          { face: 'front', span: [-0.4, 0.4], z: [0.46, 0.72], color: palette.trim },
+          { face: 'back', span: [0.66, 1.05], z: [0.72, 0.96], color: palette.taillight },
+          { face: 'back', span: [-1.05, -0.66], z: [0.72, 0.96], color: palette.taillight },
+          { face: 'right', span: [-3.02, 3.02], z: [1.0, 1.13], color: palette.roof },
+          { face: 'left', span: [-3.02, 3.02], z: [1.0, 1.13], color: palette.roof },
         ],
       },
       {
-        u: [-4.7, 4.55], v: [-1.86, 1.86], z: [2.05, 3.05], inset: { front: 0.55, left: 0.05, right: 0.05 },
+        u: [-3.1, 3.0], v: [-1.22, 1.22], z: [1.32, 1.96], inset: { front: 0.36, left: 0.04, right: 0.04 },
         layer: 2, color: palette.glass, faces: { left: palette.glassSide, right: palette.glassSide },
-        decals: [-2.6, -0.4, 1.8].flatMap((u): Decal[] => [
-          { face: 'right', span: [u - 0.12, u + 0.12], z: [2.05, 3.05], color: palette.roof },
-          { face: 'left', span: [u - 0.12, u + 0.12], z: [2.05, 3.05], color: palette.roof },
+        decals: [-1.7, -0.25, 1.2].flatMap((u): Decal[] => [
+          { face: 'right', span: [u - 0.08, u + 0.08], z: [1.32, 1.96], color: palette.roof },
+          { face: 'left', span: [u - 0.08, u + 0.08], z: [1.32, 1.96], color: palette.roof },
         ]),
       },
-      { u: [-4.7, 4.0], v: [-1.81, 1.81], z: [3.05, 3.4], inset: { front: 0.15, back: 0.05, left: 0.05, right: 0.05 }, layer: 3, color: palette.roof },
+      { u: [-3.1, 2.64], v: [-1.18, 1.18], z: [1.96, 2.18], inset: { front: 0.1, back: 0.04, left: 0.04, right: 0.04 }, layer: 3, color: palette.roof },
     ],
   };
 }
 
 function mototaxi(palette: CarPalette): Model {
-  const half = 1.5;
-  const post = (u: number, v: number): Block => ({ u: [u - 0.1, u + 0.1], v: [v - 0.1, v + 0.1], z: [1.45, 3.05], layer: 2, color: palette.trim });
+  const half = 0.9;
+  const post = (u: number, v: number): Block => ({ u: [u - 0.06, u + 0.06], v: [v - 0.06, v + 0.06], z: [0.88, 1.78], layer: 2, color: palette.trim });
   return {
-    footprint: { u: [-2.8, 3.2], v: [-half, half] },
-    lights: { front: [-2.8, 3.2], v: [0], z: 1.4 },
+    footprint: { u: [-1.65, 1.9], v: [-half, half] },
+    lights: { front: [-1.65, 1.9], v: [0], z: 0.82 },
     blocks: [
-      { u: [2.45, 3.25], v: [-0.22, 0.22], z: [0, 1.0], inset: { front: 0.2, back: 0.2 }, layer: 0, color: palette.wheel },
-      wheel(-1.55, 1, half, palette, 0.5, 0.5), wheel(-1.55, -1, half, palette, 0.5, 0.5),
+      { u: [1.45, 1.92], v: [-0.13, 0.13], z: [0, 0.58], inset: { front: 0.12, back: 0.12 }, layer: 0, color: palette.wheel },
+      wheel(-0.92, 1, half, palette, 0.3, 0.3), wheel(-0.92, -1, half, palette, 0.3, 0.3),
       {
-        u: [0.9, 3.0], v: [-0.42, 0.42], z: [0.75, 1.55], inset: { front: 0.5 },
+        u: [0.54, 1.78], v: [-0.25, 0.25], z: [0.44, 0.92], inset: { front: 0.3 },
         layer: 1, color: palette.body,
-        decals: [{ face: 'front', span: [-0.2, 0.2], z: [1.2, 1.45], color: palette.headlight }],
+        decals: [{ face: 'front', span: [-0.12, 0.12], z: [0.7, 0.86], color: palette.headlight }],
       },
       {
-        u: [-2.8, 1.0], v: [-half + 0.05, half - 0.05], z: [0.55, 1.45], inset: { back: 0.1 },
+        u: [-1.65, 0.6], v: [-half + 0.03, half - 0.03], z: [0.34, 0.88], inset: { back: 0.06 },
         layer: 1, color: palette.body,
         decals: [
-          { face: 'back', span: [0.9, 1.25], z: [0.9, 1.15], color: palette.taillight },
-          { face: 'back', span: [-1.25, -0.9], z: [0.9, 1.15], color: palette.taillight },
+          { face: 'back', span: [0.54, 0.75], z: [0.54, 0.7], color: palette.taillight },
+          { face: 'back', span: [-0.75, -0.54], z: [0.54, 0.7], color: palette.taillight },
         ],
       },
-      post(0.95, 1.35), post(0.95, -1.35), post(-2.65, 1.35), post(-2.65, -1.35),
-      { u: [-0.8, 0.55], v: [-1.1, 1.1], z: [1.45, 2.2], layer: 2, color: palette.trim },
-      { u: [0.95, 1.55], v: [-0.36, 0.36], z: [1.55, 2.55], layer: 2, color: palette.bodyDark },
-      { u: [1.0, 1.5], v: [-0.27, 0.27], z: [2.55, 3.0], layer: 3, color: '#c99b7c' },
-      { u: [-2.9, 1.25], v: [-1.6, 1.6], z: [3.05, 3.3], inset: { front: -0.15 }, layer: 4, color: palette.roof },
+      post(0.56, 0.8), post(0.56, -0.8), post(-1.56, 0.8), post(-1.56, -0.8),
+      { u: [-0.48, 0.32], v: [-0.66, 0.66], z: [0.88, 1.32], layer: 2, color: palette.trim },
+      { u: [0.56, 0.92], v: [-0.22, 0.22], z: [0.92, 1.5], layer: 2, color: palette.bodyDark },
+      { u: [0.6, 0.88], v: [-0.16, 0.16], z: [1.5, 1.76], layer: 3, color: '#c99b7c' },
+      { u: [-1.72, 0.74], v: [-0.96, 0.96], z: [1.78, 1.92], inset: { front: -0.08 }, layer: 4, color: palette.roof },
     ],
   };
 }
@@ -430,55 +436,55 @@ export function walkPhase(time: number, stepMs = 190): number {
  */
 export function personModel(palette: PersonPalette, phase: number): Model {
   const swing = Math.sin(phase);
-  const stride = 0.42 * swing;
-  const bob = 0.08 * Math.abs(Math.cos(phase));
-  const hip = 1.75 + bob;
+  const stride = 0.22 * swing;
+  const bob = 0.03 * Math.abs(Math.cos(phase));
+  const hip = 0.74 + bob;
   const leg = (side: 1 | -1, foot: number): Block => ({
     // El pie se desplaza en u y la cadera queda fija: el bloque se inclina como una pierna.
-    u: [foot - 0.24, foot + 0.24],
-    v: side > 0 ? [0.04, 0.46] : [-0.46, -0.04],
+    u: [foot - 0.11, foot + 0.11],
+    v: side > 0 ? [0.02, 0.2] : [-0.2, -0.02],
     z: [0, hip],
     inset: { front: foot, back: -foot },
     layer: 0,
     color: palette.pants,
     decals: [
-      { face: 'front', span: side > 0 ? [0.04, 0.46] : [-0.46, -0.04], z: [0, 0.3], color: palette.shoe },
-      { face: side > 0 ? 'right' : 'left', span: [foot - 0.24, foot + 0.24], z: [0, 0.3], color: palette.shoe },
-      { face: side > 0 ? 'left' : 'right', span: [foot - 0.24, foot + 0.24], z: [0, 0.3], color: palette.shoe },
-      { face: 'back', span: side > 0 ? [0.04, 0.46] : [-0.46, -0.04], z: [0, 0.3], color: palette.shoe },
+      { face: 'front', span: side > 0 ? [0.02, 0.2] : [-0.2, -0.02], z: [0, 0.14], color: palette.shoe },
+      { face: side > 0 ? 'right' : 'left', span: [foot - 0.11, foot + 0.11], z: [0, 0.14], color: palette.shoe },
+      { face: side > 0 ? 'left' : 'right', span: [foot - 0.11, foot + 0.11], z: [0, 0.14], color: palette.shoe },
+      { face: 'back', span: side > 0 ? [0.02, 0.2] : [-0.2, -0.02], z: [0, 0.14], color: palette.shoe },
     ],
   });
   const arm = (side: 1 | -1, hand: number): Block => ({
     // La mano oscila y el hombro queda fijo.
-    u: [hand - 0.18, hand + 0.18],
-    v: side > 0 ? [0.56, 0.86] : [-0.86, -0.56],
-    z: [hip + 0.25, hip + 1.5],
+    u: [hand - 0.1, hand + 0.1],
+    v: side > 0 ? [0.27, 0.41] : [-0.41, -0.27],
+    z: [hip + 0.08, hip + 0.62],
     inset: { front: hand, back: -hand },
     layer: 1,
     color: palette.shirt,
     decals: [
-      { face: side > 0 ? 'right' : 'left', span: [hand - 0.18, hand + 0.18], z: [hip + 0.25, hip + 0.5], color: palette.skin },
-      { face: 'front', span: side > 0 ? [0.56, 0.86] : [-0.86, -0.56], z: [hip + 0.25, hip + 0.5], color: palette.skin },
-      { face: 'back', span: side > 0 ? [0.56, 0.86] : [-0.86, -0.56], z: [hip + 0.25, hip + 0.5], color: palette.skin },
+      { face: side > 0 ? 'right' : 'left', span: [hand - 0.1, hand + 0.1], z: [hip + 0.08, hip + 0.2], color: palette.skin },
+      { face: 'front', span: side > 0 ? [0.27, 0.41] : [-0.41, -0.27], z: [hip + 0.08, hip + 0.2], color: palette.skin },
+      { face: 'back', span: side > 0 ? [0.27, 0.41] : [-0.41, -0.27], z: [hip + 0.08, hip + 0.2], color: palette.skin },
     ],
   });
-  const head = hip + 1.62;
+  const head = hip + 0.65;
   return {
-    footprint: { u: [-0.4, 0.4], v: [-0.6, 0.6] },
+    footprint: { u: [-0.22, 0.22], v: [-0.34, 0.34] },
     blocks: [
       leg(1, stride), leg(-1, -stride),
       arm(1, -stride * 0.8), arm(-1, stride * 0.8),
-      { u: [-0.32, 0.32], v: [-0.56, 0.56], z: [hip - 0.1, hip + 1.55], inset: { left: 0.04, right: 0.04 }, layer: 1, color: palette.shirt, faces: { back: palette.shirtDark } },
+      { u: [-0.17, 0.17], v: [-0.28, 0.28], z: [hip - 0.05, hip + 0.64], inset: { left: 0.02, right: 0.02 }, layer: 1, color: palette.shirt, faces: { back: palette.shirtDark } },
       {
-        u: [-0.34, 0.34], v: [-0.34, 0.34], z: [head, head + 0.72], layer: 2, color: palette.skin,
+        u: [-0.16, 0.16], v: [-0.16, 0.16], z: [head, head + 0.28], layer: 2, color: palette.skin,
         faces: { back: palette.hair },
         decals: [
-          { face: 'left', span: [-0.34, -0.05], z: [head + 0.2, head + 0.72], color: palette.hair },
-          { face: 'right', span: [-0.34, -0.05], z: [head + 0.2, head + 0.72], color: palette.hair },
-          { face: 'front', span: [-0.34, 0.34], z: [head + 0.55, head + 0.72], color: palette.hair },
+          { face: 'left', span: [-0.16, -0.02], z: [head + 0.08, head + 0.28], color: palette.hair },
+          { face: 'right', span: [-0.16, -0.02], z: [head + 0.08, head + 0.28], color: palette.hair },
+          { face: 'front', span: [-0.16, 0.16], z: [head + 0.21, head + 0.28], color: palette.hair },
         ],
       },
-      { u: [-0.37, 0.3], v: [-0.37, 0.37], z: [head + 0.72, head + 0.9], inset: { front: 0.06, back: 0.06, left: 0.06, right: 0.06 }, layer: 3, color: palette.hair },
+      { u: [-0.17, 0.15], v: [-0.17, 0.17], z: [head + 0.28, head + 0.35], inset: { front: 0.03, back: 0.03, left: 0.03, right: 0.03 }, layer: 3, color: palette.hair },
     ],
   };
 }
@@ -501,33 +507,33 @@ export function drawCyclist(context: CanvasRenderingContext2D, pose: Pose, phase
     context.stroke();
   }
 
-  const rear = point(-1.9, 0.84);
-  const front = point(1.9, 0.84);
-  const seat = point(-0.55, 2.35);
-  const pedal = point(0.15, 1.10);
-  const handle = point(1.55, 2.65);
-  for (const axle of [-1.9, 1.9]) {
+  const rear = point(-0.82, 0.36);
+  const front = point(0.82, 0.36);
+  const seat = point(-0.24, 1.0);
+  const pedal = point(0.06, 0.48);
+  const handle = point(0.68, 1.14);
+  for (const axle of [-0.82, 0.82]) {
     const rim: Point[] = [];
     for (let segment = 0; segment <= 16; segment++) {
       const angle = segment / 16 * Math.PI * 2;
-      rim.push(point(axle + Math.cos(angle) * 0.8, 0.84 + Math.sin(angle) * 0.8));
+      rim.push(point(axle + Math.cos(angle) * 0.35, 0.36 + Math.sin(angle) * 0.35));
     }
-    line(rim, palette.shoe, 0.3);
+    line(rim, palette.shoe, 0.13);
   }
-  line([rear, seat, pedal, handle, front], palette.shirtDark, 0.27);
-  line([handle, seat, rear, pedal], palette.shirt, 0.24);
-  const shoulder = point(0.30, 3.65);
+  line([rear, seat, pedal, handle, front], palette.shirtDark, 0.12);
+  line([handle, seat, rear, pedal], palette.shirt, 0.11);
+  const shoulder = point(0.13, 1.56);
   for (const side of [-1, 1]) {
     const stride = Math.cos(phase) * side;
-    line([seat, point(0.45 + stride * 0.42, 1.95, side * 0.21), point(0.15 - stride * 0.44, 1.10, side * 0.21)], palette.pants, 0.42);
+    line([seat, point(0.2 + stride * 0.18, 0.84, side * 0.09), point(0.06 - stride * 0.19, 0.48, side * 0.09)], palette.pants, 0.18);
   }
-  line([seat, shoulder], palette.shirt, 0.75);
-  line([shoulder, handle], palette.shirtDark, 0.34);
+  line([seat, shoulder], palette.shirt, 0.32);
+  line([shoulder, handle], palette.shirtDark, 0.15);
   context.beginPath();
-  context.arc(...point(0.52, 4.18), 0.44 * pose.scale, 0, Math.PI * 2);
+  context.arc(...point(0.22, 1.8), 0.19 * pose.scale, 0, Math.PI * 2);
   context.fillStyle = palette.skin;
   context.fill();
-  line([point(0.14, 4.42), point(0.91, 4.44)], palette.shirtDark, 0.28);
+  line([point(0.06, 1.9), point(0.39, 1.91)], palette.shirtDark, 0.12);
 }
 
 // --- Bus universitario -----------------------------------------------------------

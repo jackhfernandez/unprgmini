@@ -27,3 +27,30 @@ export const plazaDelSaber: LonLat = [-79.9066839, -6.7068911];
 // Las posiciones del paradero y de la carpa son aproximadas.
 export const busStop: LonLat = [-79.9049948, -6.7080585];
 export const busGate: LonLat = [-79.9040722, -6.7076812];
+
+export type LandmarkTree = {
+  position: LonLat;
+  radius: number;
+  rise: number;
+};
+
+// Árboles sobre la arena en torno al paradero, al sur-sureste del almacén deportivo y en
+// diagonal junto a la vía de servicio este (way 369938623). Arte aproximado, separado de OSM.
+export const landmarkTrees: readonly LandmarkTree[] = [
+  // Entorno del paradero y borde sur-sureste del almacén deportivo
+  { position: [-79.9050626, -6.7080764], radius: 3.3, rise: 7.8 },
+  { position: [-79.90504, -6.7080001], radius: 3.4, rise: 7.9 },
+  { position: [-79.9049975, -6.7079911], radius: 3.3, rise: 7.8 },
+  // Línea diagonal hacia el suroeste sobre la arena, junto a la vía de servicio este
+  { position: [-79.9049495, -6.7081708], radius: 3.4, rise: 7.9 },
+  { position: [-79.904926, -6.7082354], radius: 3.5, rise: 8.0 },
+  { position: [-79.9049025, -6.7083001], radius: 3.4, rise: 7.9 },
+  { position: [-79.9048754, -6.7083729], radius: 3.5, rise: 8.0 },
+];
+
+// Quiosco cerrado sobre la arena al noreste del almacén deportivo, entre este y el sendero
+// 1209870965. Arte aproximado sin ficha en el directorio; falta confirmarlo en campo.
+export const closedKiosk: { position: LonLat; tangent: readonly [number, number] } = {
+  position: [-79.90504, -6.7078698],
+  tangent: [0.334, 0.942],
+};

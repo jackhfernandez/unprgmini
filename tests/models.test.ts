@@ -42,13 +42,22 @@ test('las piernas avanzan y retroceden en el sentido de la marcha sin abrirse', 
   stride.forEach((leg, index) => assert.deepEqual(leg.v, stand[index].v));
   const footCenter = (leg: Block) => (leg.u[0] + leg.u[1]) / 2;
   assert.ok(Math.abs(footCenter(stand[0])) < 1e-9);
-  assert.ok(footCenter(stride[0]) > 0.3 && footCenter(stride[1]) < -0.3);
+  assert.ok(footCenter(stride[0]) > 0.15 && footCenter(stride[1]) < -0.15);
   // La cadera queda sobre el centro: la cara superior de la pierna vuelve a u = 0.
   for (const leg of stride) {
     const center = footCenter(leg);
     assert.ok(Math.abs(center - (leg.inset?.front ?? 0)) < 1e-9);
   }
   assert.ok(Math.abs(walkPhase(380, 190) - Math.PI * 2) < 1e-9);
+});
+
+test('las personas miden ~1,7 m: claramente menos que un piso y algo más que un sedán', () => {
+  const maxHeight = (blocks: readonly Block[]) => Math.max(...blocks.map((block) => block.z[1]));
+  const personHeight = maxHeight(personModel(personPalette('day', 'peaton-altura'), 0).blocks);
+  const sedanHeight = maxHeight(carModel('sedan', carPalette('day', 0, 'sedan')).blocks);
+  assert.ok(personHeight >= 1.6 && personHeight <= 1.85, `personHeight=${personHeight}`);
+  assert.ok(personHeight < 3.6 * 0.6, `personHeight=${personHeight} frente a un piso de 3.6 m`);
+  assert.ok(personHeight > sedanHeight, `personHeight=${personHeight} frente a sedanHeight=${sedanHeight}`);
 });
 
 test('dibuja los tres vehículos y los peatones como polígonos proporcionales a la escala', () => {
