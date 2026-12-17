@@ -64,26 +64,28 @@ test('el recorrido conecta la entrada con la plaza y solo usa vías aptas para l
   assert.equal(campusRoute({ ...scene, streets: [oneWay] }, origin, destination, 'cycling'), undefined);
 });
 
-test('los jugadores y la pelota permanecen dentro de las tres losas del directorio', () => {
+test('los jugadores y la pelota permanecen dentro de las cuatro losas del directorio', () => {
   const courts = places.filter(({ id }) => id.startsWith('losa-'));
-  assert.equal(courts.length, 3);
+  assert.equal(courts.length, 4);
   for (const [courtIndex, place] of courts.entries()) {
     const court = scene.areas.find(({ id }) => id === place.featureId);
     assert.ok(court);
-    const play = courtPlay(court.ring, 'fulbito', courtIndex);
+    const volleyball = place.id === 'losa-voley';
+    const teamSize = volleyball ? 6 : 5;
+    const play = courtPlay(court.ring, volleyball ? 'voley' : 'fulbito', courtIndex);
     assert.ok(play);
-    assert.equal(play.roster.length, 10);
-    assert.equal(play.roster.filter(({ team }) => team === 0).length, 5);
-    assert.equal(play.roster.filter(({ team }) => team === 1).length, 5);
+    assert.equal(play.roster.length, 2 * teamSize);
+    assert.equal(play.roster.filter(({ team }) => team === 0).length, teamSize);
+    assert.equal(play.roster.filter(({ team }) => team === 1).length, teamSize);
     assert.notEqual(play.teams[0].day[0], play.teams[1].day[0]);
     assert.notEqual(play.teams[0].night[0], play.teams[1].night[0]);
     assert.ok(play.players.flat().every((point) => pointInRing(point, court.ring)));
     for (let time = 0; time <= 3600; time += 225) {
-      const ball = courtBall(play.ball, time);
+      const ball = courtBall(play.ball, time, play.sport);
       assert.ok(pointInRing(ball.position, court.ring));
-      assert.ok(ball.height >= 0.3);
+      assert.ok(ball.height >= (volleyball ? 1.85 : 0.3));
       const poses = courtPlayersAt(play, time, ball.position);
-      assert.equal(poses.length, 10);
+      assert.equal(poses.length, 2 * teamSize);
       for (const pose of poses) {
         assert.ok(pointInRing(pose.position, court.ring));
         const alongCoord = (pose.position[0] - play.center[0]) * play.along[0]
