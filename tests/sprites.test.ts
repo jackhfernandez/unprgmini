@@ -79,3 +79,23 @@ test('detecta oclusión detrás de las siluetas proyectadas de los edificios', (
   assert.equal(isOccludedByBuildings([-66, -120.3], 0, silhouettes), true);
   assert.equal(isOccludedByBuildings([-4, -40], 0, silhouettes), false);
 });
+
+test('el bus entra, frena hasta el paradero, espera y sale antes de la siguiente vuelta', async () => {
+  const { distanceAlong, routeLength, shuttleDistance } = await import('../src/map/sprites.ts');
+  const route: Point[] = [[0, 0], [100, 0], [100, 100]];
+  assert.equal(routeLength(route), 200);
+  assert.equal(distanceAlong(route, [100, 40]), 140);
+  assert.equal(distanceAlong(route, [50, 3]), 50);
+  const plan = { route, stopAt: 140, speed: 10, brake: 20, dwell: 5000, period: 60000 };
+  assert.equal(shuttleDistance(plan, 0), 0);
+  assert.equal(shuttleDistance(plan, 6000), 60);
+  // Frena 20 m en 4 s y queda detenido durante la espera.
+  assert.ok(Math.abs((shuttleDistance(plan, 16000) ?? 0) - 140) < 1e-9);
+  assert.equal(shuttleDistance(plan, 18000), 140);
+  assert.equal(shuttleDistance(plan, 20900), 140);
+  const leaving = shuttleDistance(plan, 23000) ?? 0;
+  assert.ok(leaving > 140 && leaving < 160);
+  // Tras salir de la ruta no se dibuja hasta la siguiente vuelta.
+  assert.equal(shuttleDistance(plan, 40000), null);
+  assert.equal(shuttleDistance(plan, 60000), 0);
+});

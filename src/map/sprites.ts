@@ -300,3 +300,83 @@ export function personPalette(theme: SpriteTheme, id: string): PersonPalette {
     shadow: night ? '#0e1b2080' : '#5c524452',
   };
 }
+
+export type ShuttlePlan = {
+  route: readonly Point[] | undefined;
+  /** Distancia en metros desde el inicio de la ruta hasta el paradero. */
+  stopAt: number;
+  /** Velocidad de crucero en metros por segundo. */
+  speed: number;
+  /** Distancia de frenado y arranque en metros. */
+  brake: number;
+  /** Tiempo detenido en el paradero, en milisegundos. */
+  dwell: number;
+  /** Cada cuánto vuelve a entrar un bus, en milisegundos. */
+  period: number;
+  offset?: number;
+  laneOffset?: number;
+};
+
+export function routeLength(points: readonly Point[] | undefined): number {
+  if (!points || points.length < 2) return 0;
+  const lengths = cumulativeLengths(points);
+  return lengths[lengths.length - 1];
+}
+
+/**
+ * Distancia recorrida por un bus que entra, frena hasta el paradero, espera y sale.
+ * Devuelve null cuando el bus ya salió de la ruta y aún no empieza la siguiente vuelta.
+ */
+export function shuttleDistance(plan: ShuttlePlan, time: number): number | null {
+  const total = routeLength(plan.route);
+  if (total <= 0) return null;
+  const v = plan.speed;
+  const brake = Math.min(plan.brake, plan.stopAt, Math.max(0, total - plan.stopAt));
+  const ramp = brake > 0 ? 2 * brake / v : 0;
+  const cruiseIn = Math.max(0, plan.stopAt - brake) / v;
+  const dwell = plan.dwell / 1000;
+  const t = ((((time + (plan.offset ?? 0)) % plan.period) + plan.period) % plan.period) / 1000;
+
+  let distance: number;
+  if (t < cruiseIn) distance = v * t;
+  else if (t < cruiseIn + ramp) {
+    const s = t - cruiseIn;
+    distance = plan.stopAt - brake + v * s - v * v * s * s / (4 * brake);
+  } else if (t < cruiseIn + ramp + dwell) distance = plan.stopAt;
+  else {
+    const s = t - cruiseIn - ramp - dwell;
+    distance = s < ramp
+      ? plan.stopAt + v * v * s * s / (4 * brake)
+      : plan.stopAt + brake + v * (s - ramp);
+  }
+  return distance < total ? distance : null;
+}
+
+export function shuttleSample(plan: ShuttlePlan, time: number): RouteSample | null {
+  const distance = shuttleDistance(plan, time);
+  if (distance === null || !plan.route) return null;
+  const total = routeLength(plan.route);
+  return sampleRoute(plan.route, Math.min(distance / total, 0.99999), 1, { laneOffset: plan.laneOffset ?? 0 });
+}
+
+/** Distancia a lo largo de la ruta hasta el punto de la ruta más cercano a `target`. */
+export function distanceAlong(points: readonly Point[] | undefined, target: Point): number {
+  if (!points || points.length < 2) return 0;
+  const lengths = cumulativeLengths(points);
+  let best = Infinity;
+  let along = 0;
+  for (let index = 0; index < points.length - 1; index++) {
+    const [ax, ay] = points[index];
+    const [bx, by] = points[index + 1];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const length2 = dx * dx + dy * dy;
+    const t = length2 > 0 ? Math.max(0, Math.min(1, ((target[0] - ax) * dx + (target[1] - ay) * dy) / length2)) : 0;
+    const distance = Math.hypot(ax + dx * t - target[0], ay + dy * t - target[1]);
+    if (distance < best) {
+      best = distance;
+      along = lengths[index] + Math.sqrt(length2) * t;
+    }
+  }
+  return along;
+}

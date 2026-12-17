@@ -78,3 +78,13 @@ test('dibuja los tres vehículos y los peatones como polígonos proporcionales a
   drawPersonModel(person.ctx, { x: 50, y: 80, scale: 2, turn: 3, tangent: [0, -1] }, 1.2, personPalette('night', 'peaton-2'));
   assert.ok(person.fills() > 10);
 });
+
+test('el bus universitario tiene puertas al lado derecho y se dibuja de día y de noche', async () => {
+  const { busModel } = await import('../src/map/models.ts');
+  const body = busModel('day').blocks.find((block) => block.layer === 1);
+  assert.ok(body);
+  const doors = (body.decals ?? []).filter((decal) => decal.face === 'right' && decal.z[1] > 3);
+  assert.equal(doors.length, 2);
+  assert.ok(!(body.decals ?? []).some((decal) => decal.face === 'left' && decal.z[1] > 3));
+  assert.notEqual(busModel('day').blocks[4].color, busModel('night').blocks[4].color);
+});
