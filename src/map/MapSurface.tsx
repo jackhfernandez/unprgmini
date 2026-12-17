@@ -6,9 +6,8 @@ import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint,
 import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, renderBase } from './scene.ts';
 import type { MapMode, Scene, Theme } from './scene.ts';
-import {
-  carPalette, drawCar, drawPerson, personPalette, pickCarStyle, sampleRoute, walkFrame, worldHeading,
-} from './sprites.ts';
+import { drawCarModel, drawPersonModel, walkPhase } from './models.ts';
+import { carPalette, personPalette, pickCarStyle, sampleRoute } from './sprites.ts';
 import type { CarVariant } from './sprites.ts';
 
 type VehicleSpec = {
@@ -214,11 +213,8 @@ export function MapSurface({
         if (!sample || isOccludedByBuildings(sample.position, camera.turn, silhouettes)) continue;
         const [x, y] = screenPoint(sample.position, camera, view);
         if (x < -margin || x > view.width + margin || y < -margin || y > view.height + margin) continue;
-        const heading = worldHeading(sample.tangent, camera.turn);
-        queue.push({
-          y,
-          render: () => drawCar(context, x, y, scale, heading, vehicle.variant, vehicle.palette, dpr),
-        });
+        const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
+        queue.push({ y, render: () => drawCarModel(context, pose, vehicle.variant, vehicle.palette) });
       }
       for (const person of preparedPedestrians) {
         const sample = sampleRoute(person.route, time + person.offset, person.duration, {
@@ -229,12 +225,9 @@ export function MapSurface({
         if (!sample || isOccludedByBuildings(sample.position, camera.turn, silhouettes)) continue;
         const [x, y] = screenPoint(sample.position, camera, view);
         if (x < -margin || x > view.width + margin || y < -margin || y > view.height + margin) continue;
-        const heading = worldHeading(sample.tangent, camera.turn);
-        const step = walkFrame(time + person.offset, person.stepMs);
-        queue.push({
-          y,
-          render: () => drawPerson(context, x, y, scale, heading, step, person.palette, dpr),
-        });
+        const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
+        const phase = walkPhase(time + person.offset, person.stepMs);
+        queue.push({ y, render: () => drawPersonModel(context, pose, phase, person.palette) });
       }
       queue.sort((a, b) => a.y - b.y);
       for (const item of queue) item.render();

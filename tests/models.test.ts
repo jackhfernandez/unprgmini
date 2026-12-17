@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Point } from '../src/domain/campus.ts';
+import { carModel, drawCarModel, drawPersonModel, modelPolygons, personModel, visibleFaces, walkPhase } from '../src/map/models.ts';
+import type { Block } from '../src/map/models.ts';
+import { carPalette, personPalette } from '../src/map/sprites.ts';
+import type { CarVariant } from '../src/map/sprites.ts';
+
+const box: Block = { u: [-2, 2], v: [-1, 1], z: [0, 1], layer: 0, color: '#808080' };
+
+test('muestra el techo y las caras que miran a la cámara según el rumbo y el giro', () => {
+  // Con giro 0 la cámara mira desde el sureste: se ven el frente al este y el lado derecho al sur.
+  assert.deepEqual(visibleFaces(box, [1, 0], 0).sort(), ['front', 'right', 'top']);
+  assert.deepEqual(visibleFaces(box, [-1, 0], 0).sort(), ['back', 'left', 'top']);
+  for (let turn = 0; turn < 8; turn++) {
+    const faces = visibleFaces(box, [0, 1], turn);
+    assert.ok(faces.includes('top'));
+    assert.ok(faces.length <= 3, `turn=${turn}`);
+  }
+});
+
+test('conserva la perspectiva: girar la cámara equivale a girar el vehículo', () => {
+  const rotate = ([x, y]: Point, angle: number): Point => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+  const model = carModel('sedan', carPalette('day', 1, 'sedan'));
+  const tangent: Point = [Math.cos(0.4), Math.sin(0.4)];
+  const before = modelPolygons(model, { x: 0, y: 0, scale: 3, turn: 0, tangent });
+  const after = modelPolygons(model, { x: 0, y: 0, scale: 3, turn: 1, tangent: rotate(tangent, -Math.PI / 4) });
+  assert.equal(before.length, after.length);
+  before.forEach((polygon, index) => {
+    polygon.points.forEach(([x, y], corner) => {
+      assert.ok(Math.abs(x - after[index].points[corner][0]) < 1e-6);
+      assert.ok(Math.abs(y - after[index].points[corner][1]) < 1e-6);
+    });
+  });
+});
+
+test('las piernas avanzan y retroceden en el sentido de la marcha sin abrirse', () => {
+  const palette = personPalette('day', 'peaton-1');
+  const legs = (phase: number) => personModel(palette, phase).blocks.slice(0, 2);
+  const stand = legs(0);
+  const stride = legs(Math.PI / 2);
+  stride.forEach((leg, index) => assert.deepEqual(leg.v, stand[index].v));
+  const footCenter = (leg: Block) => (leg.u[0] + leg.u[1]) / 2;
+  assert.ok(Math.abs(footCenter(stand[0])) < 1e-9);
+  assert.ok(footCenter(stride[0]) > 0.3 && footCenter(stride[1]) < -0.3);
+  // La cadera queda sobre el centro: la cara superior de la pierna vuelve a u = 0.
+  for (const leg of stride) {
+    const center = footCenter(leg);
+    assert.ok(Math.abs(center - (leg.inset?.front ?? 0)) < 1e-9);
+  }
+  assert.ok(Math.abs(walkPhase(380, 190) - Math.PI * 2) < 1e-9);
+});
+
+test('dibuja los tres vehículos y los peatones como polígonos proporcionales a la escala', () => {
+  function mockContext() {
+    const xs: number[] = [];
+    let fills = 0;
+    const ctx = {
+      fillStyle: '',
+      beginPath() {}, closePath() {},
+      moveTo(x: number) { xs.push(x); },
+      lineTo(x: number) { xs.push(x); },
+      fill() { fills++; },
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, xs, fills: () => fills };
+  }
+  const span = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+  for (const variant of ['sedan', 'mototaxi', 'combi'] as CarVariant[]) {
+    const small = mockContext();
+    const large = mockContext();
+    const palette = carPalette('night', 2, variant);
+    drawCarModel(small.ctx, { x: 100, y: 100, scale: 1.5, turn: 0, tangent: [0.6, 0.8] }, variant, palette);
+    drawCarModel(large.ctx, { x: 100, y: 100, scale: 4, turn: 0, tangent: [0.6, 0.8] }, variant, palette);
+    assert.ok(small.fills() > 12, variant);
+    assert.ok(span(large.xs) > span(small.xs) * 2.5, variant);
+  }
+  const person = mockContext();
+  drawPersonModel(person.ctx, { x: 50, y: 80, scale: 2, turn: 3, tangent: [0, -1] }, 1.2, personPalette('night', 'peaton-2'));
+  assert.ok(person.fills() > 10);
+});
