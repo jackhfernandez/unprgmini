@@ -127,6 +127,7 @@ export function MapSurface({
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const density = rasterDensity(scale, dpr);
   const trees = useMemo(() => projectTrees(scene.trees, camera.turn), [scene.trees, camera.turn]);
+  const walkway = useMemo(() => projectTrees(scene.walkway, camera.turn), [scene.walkway, camera.turn]);
   const base = useMemo(() => renderBase(scene, camera.turn, theme, density, mode, trees, route),
     [scene, camera.turn, theme, density, mode, trees, route]);
   const silhouettes = useMemo(() => buildingSilhouettes(scene, camera.turn), [scene, camera.turn]);
@@ -302,7 +303,7 @@ export function MapSurface({
     const explorerPalette = { ...personPalette(theme, 'explorador'), shirt: '#ffcf77', shirtDark: '#a85c2b' };
     const offsetX = view.width / 2 - centerX * scale;
     const offsetY = view.height / 2 - centerY * scale;
-    const treeForeground = trees.map((tree) => {
+    const treeForeground = [...trees, ...walkway].map((tree) => {
       const x = offsetX + tree.x * scale;
       const y = offsetY + tree.y * scale;
       return {
@@ -432,7 +433,7 @@ export function MapSurface({
       cancelAnimationFrame(frame);
       context.clearRect(0, 0, view.width, view.height);
     };
-  }, [animation, camera, centerX, centerY, dpr, explorerMode, footprints, games, mode, scale, silhouettes, theme, trafficActors, trees, trip, view]);
+  }, [animation, camera, centerX, centerY, dpr, explorerMode, footprints, games, mode, scale, silhouettes, theme, trafficActors, trees, trip, view, walkway]);
 
   useEffect(() => {
     if (explorerMode) surface.current?.focus({ preventScroll: true });
@@ -501,16 +502,16 @@ export function MapSurface({
         press.current = null;
         return;
       }
-      const hit = places.find((place) => {
-        const area = scene.areas.find((area) => area.id === place.featureId);
-        if (!area || !isDrawn(area, scene)) return false;
+      // Una huella partida en el dibujo tiene varias áreas con el mismo ID; cualquiera selecciona la ficha.
+      const hit = places.find((place) => scene.areas.some((area) => {
+        if (area.id !== place.featureId || !isDrawn(area, scene)) return false;
         const height = area.kind === 'building' && mode !== 'layers' ? area.height : 0;
         const shape = area.ring.map((position): Point => {
           const [x, y] = screenPoint(position, camera, view);
           return [x, y - height * scale];
         });
         return pointInRing(point, shape);
-      });
+      }));
       if (hit) onSelect(hit);
     }
     press.current = null;
@@ -518,12 +519,13 @@ export function MapSurface({
 
   const streetLabels = labels ? scene.labels : [];
   const active = places.find(({ id }) => id === selected);
-  const highlighted = scene.areas.find(({ id }) => id === active?.featureId);
-  const highlightHeight = highlighted?.kind === 'building' && mode !== 'layers' ? highlighted.height * scale : 0;
-  const highlightRing = highlighted?.ring.map((point) => {
-    const [x, y] = screenPoint(point, camera, view);
-    return `${x},${y - highlightHeight}`;
-  }).join(' ');
+  const highlightRings = scene.areas.filter(({ id }) => active?.featureId && id === active.featureId).map((area) => {
+    const height = area.kind === 'building' && mode !== 'layers' ? area.height * scale : 0;
+    return area.ring.map((point) => {
+      const [x, y] = screenPoint(point, camera, view);
+      return `${x},${y - height}`;
+    }).join(' ');
+  });
   const highlightPoint = active?.position ? screenPoint(toWorld(active.position), camera, view) : undefined;
   return (
     <div
@@ -551,9 +553,11 @@ export function MapSurface({
     >
       <canvas aria-hidden="true" ref={canvas} width={pixelWidth} height={pixelHeight} data-density={base ? (1 / base.unitsPerPixel).toFixed(2) : undefined} />
       {(mode !== 'layers' || explorerMode) && <canvas aria-hidden="true" ref={traffic} width={pixelWidth} height={pixelHeight} data-ambient={animation && mode !== 'layers' ? 'moving' : 'still'} />}
-      {(highlightRing || highlightPoint) && (
+      {(highlightRings.length > 0 || highlightPoint) && (
         <svg className="map-highlight" aria-hidden="true">
-          {highlightRing ? <polygon points={highlightRing} /> : <circle cx={highlightPoint![0]} cy={highlightPoint![1]} r="9" />}
+          {highlightRings.length > 0
+            ? highlightRings.map((points, index) => <polygon key={index} points={points} />)
+            : <circle cx={highlightPoint![0]} cy={highlightPoint![1]} r="9" />}
         </svg>
       )}
       <div className="map-labels" ref={labelLayer}>
