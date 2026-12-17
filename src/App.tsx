@@ -39,7 +39,7 @@ export function App() {
   const [view, setView] = useState<Viewport>({ width: 0, height: 0 });
   const [theme, setTheme] = useState<Theme>('day');
   const [mode, setMode] = useState<MapMode>('map');
-  const [labels, setLabels] = useState(true);
+  const [labels, setLabels] = useState(false);
   const [animation, setAnimation] = useState(() => !matchMedia(motionPreference).matches);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
