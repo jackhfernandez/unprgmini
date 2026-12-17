@@ -3,6 +3,8 @@ import { buildingArt, entrance, plazaDelSaber } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
 import { pointInRing, project, tilt, toWorld } from './projection.ts';
 import { sampleRoute } from './sprites.ts';
+import { drawModel, viewDepth } from './models.ts';
+import type { Block, Decal, Model } from './models.ts';
 
 type Area = { id: string; kind: AreaKind; ring: Point[]; height: number };
 type Street = { id: string; kind: LineKind; points: Point[]; name?: string; highway: string };
@@ -325,6 +327,108 @@ function paintGreenery(context: CanvasRenderingContext2D, area: Area, turn: numb
   }
 }
 
+// Plaza del Saber: una sola plaza circular en el centro de la rotonda, con césped,
+// anillo pavimentado, el monumento sobre un zócalo claro y palmeras alrededor.
+// El monumento es arte aproximado a partir de fotos; no es una medición.
+function plazaLamp(turn: number, east: number, south: number): Point {
+  const center = toWorld(plazaDelSaber);
+  return project([center[0] + east, center[1] + south], turn, 4);
+}
+
+const monumentBronze = '#3f4446';
+
+function monumentModel(palette: Palette): Model {
+  const bronze = monumentBronze;
+  const gold = '#c9a443';
+  const relief = (face: 'left' | 'right'): Decal[] => [
+    { face, span: [-3.95, -1.35], z: [0.22, 0.72], color: bronze },
+    { face, span: [1.35, 3.95], z: [0.22, 0.72], color: bronze },
+  ];
+  const figure = (u: number, lean: number): Block => ({
+    u: [u - 0.55, u + 0.55], v: [-0.45, 0.45], z: [0.95, 3.9],
+    inset: { front: 0.25 + lean, back: 0.25 - lean, left: 0.12, right: 0.12 }, layer: 1, color: bronze,
+  });
+  return {
+    footprint: { u: [-4.2, 4.2], v: [-1.6, 1.6] },
+    blocks: [
+      {
+        u: [-4.2, 4.2], v: [-1.25, 1.25], z: [0, 0.95], inset: { front: 0.05, back: 0.05, left: 0.05, right: 0.05 },
+        layer: 0, color: palette.plaster, decals: [...relief('right'), ...relief('left')],
+      },
+      {
+        u: [-1.05, 1.05], v: [-1.75, 1.75], z: [0, 0.55], layer: 0, color: palette.stone,
+        decals: [{ face: 'right', span: [-0.45, 0.45], z: [0.08, 0.5], color: bronze }],
+      },
+      figure(-2.05, 0.18),
+      figure(2.05, -0.18),
+      { u: [-0.8, -0.38], v: [-0.22, 0.22], z: [0.95, 3.25], layer: 1, color: bronze },
+      { u: [0.38, 0.8], v: [-0.22, 0.22], z: [0.95, 3.25], layer: 1, color: bronze },
+      { u: [-0.8, 0.8], v: [-0.22, 0.22], z: [0.95, 1.4], layer: 1, color: bronze },
+      { u: [-0.32, 0.32], v: [-0.12, 0.12], z: [1.55, 2.7], inset: { left: 0.02, right: 0.02 }, layer: 2, color: gold },
+      { u: [-1.35, 1.35], v: [-0.38, 0.38], z: [3.35, 3.7], inset: { front: 0.1, back: 0.1 }, layer: 3, color: gold },
+    ],
+  };
+}
+
+function paintPlazaDelSaber(context: CanvasRenderingContext2D, turn: number, palette: Palette) {
+  const center = toWorld(plazaDelSaber);
+  const point = (east: number, south: number, z = 0): Point => project([center[0] + east, center[1] + south], turn, z);
+  const ring = (radius: number, z = 0) => Array.from({ length: 48 }, (_, index) => {
+    const angle = index / 48 * Math.PI * 2;
+    return point(Math.cos(angle) * radius, Math.sin(angle) * radius, z);
+  });
+  // Anillo pavimentado sobre el sendero de OSM, bordillo y césped.
+  fill(context, ring(10.4), palette.curb);
+  fill(context, ring(10.1), palette.path);
+  fill(context, ring(7.9), palette.curb);
+  fill(context, ring(7.6), palette.green);
+
+  const items: { depth: number; paint: () => void }[] = [];
+  const depthOf = (east: number, south: number) => viewDepth([east, south], turn);
+
+  // Arbustos podados redondos detrás del monumento, como en las fotos.
+  for (const [east, south] of [[-3.2, -4.1], [3.2, -4.1]] as const) {
+    items.push({
+      depth: depthOf(east, south),
+      paint: () => {
+        const [sx, sy] = point(east, south);
+        ellipse(context, sx + 0.6, sy + 0.3, 2.1, 1.1, palette.shadow);
+        const [x, y] = point(east, south, 1.9);
+        ellipse(context, x, y, 2.1, 1.8, palette.foliage);
+        ellipse(context, x - 0.5, y - 0.5, 1.4, 1.1, palette.foliageLight);
+      },
+    });
+  }
+
+  // Palmeras reales de tronco claro: flanquean los extremos del zócalo y cierran el fondo, como en las fotos.
+  const palms: readonly (readonly [number, number])[] = [[-7, 0.4], [7, 0.4], [-5.2, -4.6], [5.2, -4.6], [-1.6, -6.7], [1.8, -6.6]];
+  for (const [index, [east, south]] of palms.entries()) {
+    items.push({
+      depth: depthOf(east, south),
+      paint: () => {
+        const top = point(east, south, 10.5);
+        segment(context, [point(east, south), top], palette.stone, 0.62);
+        segment(context, [point(east, south), point(east, south, 1.2)], palette.plaster, 0.7);
+        for (let frond = 0; frond < 7; frond++) {
+          const turnAngle = frond / 7 * Math.PI * 2 + index;
+          const dx = Math.cos(turnAngle) * 3.2;
+          const dy = Math.sin(turnAngle) * 3.2;
+          segment(context, [top, point(east + dx * 0.55, south + dy * 0.55, 11.3), point(east + dx, south + dy, 9.7)], frond % 2 ? palette.foliage : palette.foliageLight, 0.55);
+        }
+      },
+    });
+  }
+
+  const [mx, my] = point(0, 0);
+  items.push({
+    depth: 0,
+    paint: () => drawModel(context, monumentModel(palette), { x: mx, y: my, scale: 1.3, turn, tangent: [1, 0] }, { shadow: palette.shadow }),
+  });
+
+  items.sort((a, b) => a.depth - b.depth);
+  for (const item of items) item.paint();
+}
+
 function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette) {
   const gate = toWorld(entrance);
   const gatePoint = (east: number, z = 0, south = 0): Point => project([gate[0] + east, gate[1] + south], turn, z);
@@ -340,31 +444,9 @@ function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: 
   fill(context, [gatePoint(-2.1, 3), gatePoint(2.1, 3), gatePoint(2.1, 6.5), gatePoint(-2.1, 6.5)], palette.plaster);
   segment(context, [gatePoint(0, 4), gatePoint(0, 5.35)], '#416f91', 0.8);
 
-  const plaza = toWorld(plazaDelSaber);
-  const plazaPoint = (east: number, south: number, z = 0): Point => project([plaza[0] + east, plaza[1] + south], turn, z);
-  const walk = Array.from({ length: 26 }, (_, index) => {
-    const angle = index / 26 * Math.PI * 2;
-    return plazaPoint(Math.cos(angle) * 13, Math.sin(angle) * 10);
-  });
-  fill(context, walk, palette.path);
-  const [x, y] = plazaPoint(0, 0);
-  ellipse(context, x, y, 8, 4.4, palette.green);
-  fill(context, [plazaPoint(-2.7, -1.5), plazaPoint(2.7, -1.5), plazaPoint(2.7, 1.5), plazaPoint(-2.7, 1.5)], palette.stone);
-  segment(context, [plazaPoint(-1.4, 0, 1), plazaPoint(-1.4, 0, 3.8)], palette.shade, 0.95);
-  segment(context, [plazaPoint(1.4, 0, 1), plazaPoint(1.4, 0, 3.8)], palette.shade, 0.95);
-  segment(context, [plazaPoint(-1.4, 0, 2.1), plazaPoint(1.4, 0, 2.1)], palette.ochre, 1.05);
-  for (const [east, south] of [[-6, -3], [5.5, -4], [-5.5, 4], [6, 3]]) {
-    const top = plazaPoint(east, south, 8.5);
-    segment(context, [plazaPoint(east, south), top], palette.stone, 0.65);
-    for (let index = 0; index < 6; index++) {
-      const angle = index / 6 * Math.PI * 2;
-      const dx = Math.cos(angle) * 3.5;
-      const dy = Math.sin(angle) * 3.5;
-      segment(context, [top, plazaPoint(east + dx * 0.55, south + dy * 0.55, 9.4), plazaPoint(east + dx, south + dy, 7.85)], index % 2 ? palette.foliage : palette.foliageLight, 0.63);
-    }
-  }
+  paintPlazaDelSaber(context, turn, palette);
   if (theme === 'night') {
-    for (const lamp of [gatePoint(-10, 4), gatePoint(10, 4), plazaPoint(11, -3, 4), plazaPoint(-11, 3, 4)]) {
+    for (const lamp of [gatePoint(-10, 4), gatePoint(10, 4), plazaLamp(turn, 10.6, -0.6), plazaLamp(turn, -10.6, 0.6)]) {
       ellipse(context, lamp[0], lamp[1], 3, 2, '#f4c98345');
       ellipse(context, lamp[0], lamp[1], 0.8, 0.6, palette.lamp);
     }
