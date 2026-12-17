@@ -25,4 +25,4 @@ Tras **cada cambio**, actualiza la documentación relevante **sin esperar a que 
 
 - Ejecuta `npm run check`, `npm test` y `npm run test:e2e` para cambios en el visor y verifica `npm run build`. Playwright ejecuta la compilación y prueba su versión servida en `/unprgmini/`.
 - Usa Playwright para comprobaciones de navegador; compara móvil y escritorio si modificas la maqueta o la interfaz. Prueba enlaces directos si cambias selección, URL o catálogo.
-- Haz commits cortos, revisables y con títulos concretos después de verificar. Cuando se pida publicar, haz `push` a `main` sin forzar y confirma el estado de GitHub Actions y la URL pública antes de marcar el despliegue como completado.
+- Haz commits cortos, revisables y con títulos concretos después de verificar. Cuando se pida publicar, abre un PR a `main` y confirma el estado de GitHub Actions y la URL pública antes de marcar el despliegue como completado. Las ramas del repositorio se fusionan automáticamente si el PR está listo y cumple `Aprobar-merge`.
