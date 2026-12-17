@@ -13,7 +13,7 @@ export type CampusFeature =
   | {
       type: 'Feature';
       id: string;
-      properties: { kind: LineKind; name?: string; highway: string };
+      properties: { kind: LineKind; name?: string; highway: string; bicycle?: boolean; oneWayForBicycles?: boolean };
       geometry: { type: 'LineString'; coordinates: LonLat[] };
     }
   | {

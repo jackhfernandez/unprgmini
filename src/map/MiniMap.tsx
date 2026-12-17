@@ -7,17 +7,18 @@ import type { Scene } from './scene.ts';
 const mapBox = { left: -455, top: -255, width: 935, height: 525 };
 const pointList = (points: readonly Point[]) => points.map((point) => point.join(',')).join(' ');
 
-export function MiniMap({ scene, camera, view, focus }: {
+export function MiniMap({ scene, camera, view, focus, route }: {
   scene: Scene;
   camera: Camera;
   view: Viewport;
   focus: (point: Point) => void;
+  route?: readonly Point[];
 }) {
   const viewport = ([[0, 0], [view.width, 0], [view.width, view.height], [0, view.height]] as Point[])
     .map((point) => view.width && view.height ? worldPoint(point, camera, view) : camera.center);
-  const paths = useMemo(() => scene.streets.map(({ id, kind, points }) => (
+  const paths = useMemo(() => scene.mapStreets.map(({ id, kind, points }) => (
     <polyline key={id} className={kind === 'road' ? 'mini-road' : 'mini-path'} points={pointList(points)} />
-  )), [scene.streets]);
+  )), [scene.mapStreets]);
 
   return (
     <section className="minimap" aria-label="Minimapa">
@@ -43,6 +44,7 @@ export function MiniMap({ scene, camera, view, focus }: {
           </defs>
           <polygon className="mini-coverage" clipPath="url(#mini-campus)" points={pointList(scene.coverage)} />
           {paths}
+          {route && <polyline className="mini-route" points={pointList(route)} />}
           <polygon className="mini-viewport" points={pointList(viewport)} />
           <circle className="mini-center" cx={camera.center[0]} cy={camera.center[1]} r="9" />
         </svg>

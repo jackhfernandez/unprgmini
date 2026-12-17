@@ -65,9 +65,14 @@ for (const way of ways) {
     const [west, south, east, north] = bbox.split(',').map(Number);
     if (!line.some(([x, y]) => x >= west && x <= east && y >= south && y <= north)) continue;
     const path = ['footway', 'path', 'pedestrian', 'steps', 'cycleway'].includes(tags.highway);
+    const bicycle = ['yes', 'designated', 'permissive'].includes(tags.bicycle)
+      || (tags.highway === 'cycleway' && !tags.bicycle && [undefined, 'yes', 'permissive'].includes(tags.access));
+    const oneWay = tags['oneway:bicycle'] ?? tags.oneway ?? (tags.junction === 'roundabout' ? 'yes' : undefined);
     features.push(feature(way, path ? 'path' : 'road', 'LineString', line, {
       ...(tags.name ? { name: tags.name } : {}),
       highway: tags.highway,
+      ...(bicycle ? { bicycle: true } : {}),
+      ...(bicycle && oneWay && !['no', 'false', '0'].includes(oneWay) ? { oneWayForBicycles: true } : {}),
     }));
   }
 }

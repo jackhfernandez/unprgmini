@@ -71,6 +71,20 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 
 ## 5. Evolución
 
-- [ ] Validar las rutas peatonales principales y accesos accesibles; probar una guía «Primer día».
+- [x] Unificar el trazado de calles y cruces debajo de los edificios y usar un solo anillo peatonal para la Plaza del Saber en el mapa, el minimapa y la animación.
+- [x] Mantener los árboles fuera de las vías; ocultar a los actores detrás de árboles y edificios y conservar escala y alineación al acercar o alejar.
+- [x] Animar jugadores y una pelota dentro de cada una de las tres losas del directorio; respetar Animación, Radiografía y movimiento reducido.
+- [x] Añadir «A pie» y «En bicicleta» a las fichas con pin: dibujar el recorrido a pie que esté conectado y avisar cuando no haya conexión ciclista confirmada.
+- [x] Mostrar los iconos de Etiquetas, Caminar y Bicicleta desde la vista inicial. Permitir explorar la maqueta por toque, clic o teclado sin abrir una ficha.
+- [x] Hacer visibles los jugadores y la pelota de las tres losas con uniformes contrastantes, escala mínima al alejar y poses estáticas con el ambiente pausado.
+- [x] Exigir la descarga e integración de cambios remotos antes de escribir código en `AGENTS.md`.
+- [x] Verificar esta fase con TypeScript, compilación, 21 pruebas unitarias y 22 ejecuciones Playwright. Revisar ocho giros y comprobar los controles y los jugadores en las tres losas en escritorio y móvil emulado.
+
+### Próxima fase para agentes
+
+- [ ] Validar con la universidad y en campo un recorrido continuo en bicicleta desde la puerta: registrar tramos permitidos, sentido, cruces y fuente. Añadir un caso de navegador con recorrido ciclista cuando exista esa conexión.
+- [ ] Verificar entradas, rampas, escaleras y cruces de las rutas peatonales principales; registrar la fuente antes de ofrecer rutas accesibles o probar la guía «Primer día».
+- [ ] Probar búsqueda, zoom y pellizco en un teléfono físico, incluidos la plaza de noche y los recorridos con la ficha abierta. Registrar equipo, navegador y observaciones.
+- [ ] Suavizar la reaparición de vehículos al reiniciarse una ruta abierta sin trazar conexiones que no existan.
 - [ ] Acordar con la universidad las fuentes de aulas, pisos, horarios y disponibilidad.
 - [ ] Implementar el cliente de búsqueda de aulas y una API separada de GitHub Pages.

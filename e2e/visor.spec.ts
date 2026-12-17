@@ -141,6 +141,26 @@ test('la maqueta gana resolución con el zoom y permite cambiar de capa', async 
   await expect(page.getByRole('button', { name: 'Maqueta' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('elige un recorrido a pie o en bicicleta desde la ficha', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?lugar=plaza-del-saber');
+  const walking = page.getByRole('button', { name: 'A pie', exact: true });
+  const cycling = page.getByRole('button', { name: 'En bicicleta', exact: true });
+  const route = page.locator('.mini-route');
+  await walking.click();
+  await expect(walking).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Recorrido orientativo: \d+ m/)).toBeVisible();
+  await expect(route).toHaveCount(1);
+  const points = await route.getAttribute('points');
+  await page.getByRole('button', { name: 'Acercar' }).click();
+  await page.getByRole('button', { name: 'Girar a la derecha' }).click();
+  await expect(route).toHaveAttribute('points', points!);
+  await cycling.click();
+  await expect(cycling).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/No hay un recorrido en bicicleta confirmado/)).toBeVisible();
+  await expect(route).toHaveCount(0);
+});
+
 test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ page }) => {
   await page.goto('./?lugar=pabellon-4');
   await expect(page.getByRole('heading', { name: 'Pabellón 4' })).toBeVisible();
@@ -180,6 +200,54 @@ test('anima carros y personas en el canvas sin errores de consola', async ({ pag
   await expect.poll(snapshot).not.toBe(first);
 
   await page.getByRole('button', { name: 'Animación' }).click();
+  await expect(traffic).toHaveAttribute('data-ambient', 'still');
+  await page.getByRole('button', { name: 'Radiografía' }).click();
   await expect(traffic).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('explora a pie o en bicicleta sin abrir una ficha', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const walking = page.getByRole('button', { name: 'Caminar', exact: true });
+  const cycling = page.getByRole('button', { name: 'Bicicleta', exact: true });
+  const map = page.getByRole('region', { name: 'Maqueta interactiva' });
+  const layer = map.locator('canvas').nth(1);
+  const picture = () => layer.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  await expect(walking).toBeVisible();
+  await expect(cycling).toBeVisible();
+  await walking.click();
+  await expect(map).toHaveAttribute('data-exploring', 'walking');
+  await expect(map).toBeFocused();
+  const walker = await picture();
+  const box = await map.boundingBox();
+  expect(box).not.toBeNull();
+  await map.click({ position: { x: box!.width * 0.56, y: box!.height * 0.57 } });
+  await expect.poll(picture).not.toBe(walker);
+  await expect(page.locator('.place-panel')).toHaveCount(0);
+  const moved = await picture();
+  await cycling.click();
+  await expect(map).toHaveAttribute('data-exploring', 'cycling');
+  await expect.poll(picture).not.toBe(moved);
+  await expect(cycling).toHaveAttribute('aria-pressed', 'true');
+  await expect(walking).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('muestra jugadores en las tres losas aunque el ambiente esté en pausa', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const court of ['losa-1', 'losa-2', 'losa-3']) {
+    await page.goto(`./?lugar=${court}`);
+    await page.getByRole('button', { name: 'Cerrar ficha' }).click();
+    const courtLayer = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').nth(1);
+    await expect(courtLayer).toHaveAttribute('data-ambient', 'still');
+    await expect.poll(() => courtLayer.evaluate((canvas: HTMLCanvasElement) => {
+      const size = 105;
+      const pixels = canvas.getContext('2d')!.getImageData((canvas.width - size) / 2, (canvas.height - size) / 2, size, size).data;
+      let uniforms = 0;
+      for (let index = 0; index < pixels.length; index += 4) {
+        if (pixels[index + 3] > 200 && (pixels[index + 1] > 120 || pixels[index] > 170)) uniforms++;
+      }
+      return uniforms;
+    })).toBeGreaterThan(12);
+  }
 });
