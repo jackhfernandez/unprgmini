@@ -11,5 +11,83 @@
       "label": "OpenStreetMap · Puerta de 2 de Mayo",
       "url": "https://www.openstreetmap.org/node/9427467861"
     }
+  },
+  {
+    "id": "rectorado",
+    "name": "Rectorado",
+    "category": "Administración",
+    "aliases": [],
+    "position": [-79.9057848, -6.7070977],
+    "featureId": "osm-way-1209870942",
+    "description": "Edificio del Rectorado. Las demás oficinas que funcionan aquí están por confirmar.",
+    "source": {
+      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/1209870942"
+    }
+  },
+  {
+    "id": "biblioteca",
+    "name": "Biblioteca",
+    "category": "Servicio",
+    "aliases": [],
+    "position": [-79.9058174, -6.7078924],
+    "featureId": "osm-way-1209870979",
+    "description": "Edificio de la biblioteca. Los horarios de atención no están publicados en esta maqueta.",
+    "source": {
+      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/1209870979"
+    }
+  },
+  {
+    "id": "bienestar-universitario",
+    "name": "Bienestar Universitario",
+    "category": "Servicio",
+    "aliases": [],
+    "position": [-79.9046599, -6.7064967],
+    "featureId": "osm-way-1209870969",
+    "description": "Edificio de Bienestar Universitario, cerca del cerco de Juan XXIII.",
+    "source": {
+      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/1209870969"
+    }
+  },
+  {
+    "id": "centro-de-idiomas",
+    "name": "Centro de Idiomas",
+    "category": "Servicio",
+    "aliases": ["idiomas"],
+    "position": [-79.9045948, -6.7070728],
+    "featureId": "osm-way-1209870972",
+    "description": "El Centro de Idiomas funciona dentro de este edificio. El nombre del edificio y las demás dependencias están por confirmar.",
+    "source": {
+      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/1209870972"
+    }
+  },
+  {
+    "id": "posgrado",
+    "name": "Posgrado",
+    "category": "Académico",
+    "aliases": [],
+    "position": [-79.9045117, -6.7074928],
+    "featureId": "osm-way-708346947",
+    "description": "Edificio de posgrado.",
+    "source": {
+      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/708346947"
+    }
+  },
+  {
+    "id": "almacen-deportivo",
+    "name": "Almacén de material deportivo",
+    "category": "Servicio",
+    "aliases": ["deportes", "canchas", "préstamo de material"],
+    "position": [-79.9051863, -6.7079873],
+    "featureId": "osm-way-1209870978",
+    "description": "Almacén donde se entrega material deportivo para usar las tres canchas contiguas.",
+    "source": {
+      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/1209870978"
+    }
   }
 ]

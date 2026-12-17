@@ -26,7 +26,7 @@ export type CampusFeature =
 export type Place = {
   id: string;
   name: string;
-  category: 'Entrada' | 'Facultad' | 'Servicio' | 'Espacio común';
+  category: 'Entrada' | 'Facultad' | 'Académico' | 'Administración' | 'Servicio' | 'Espacio común';
   aliases: string[];
   position: LonLat;
   featureId?: string;

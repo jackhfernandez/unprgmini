@@ -30,7 +30,7 @@ Los ocho giros comparten la misma geometría. La base del ángulo y tema actuale
 
 ## Contrato del directorio
 
-Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category`, `aliases`, `position: [longitud, latitud]`, `description`, `source` y `featureId` opcional. Un `featureId` enlaza una geometría OSM, no el nombre público del lugar. Para un punto, se usa la coordenada del nodo. Para una ficha asociada a la huella de un edificio, `position` va dentro de la huella; la próxima extensión podrá separar el punto de etiqueta de la ubicación de sus entradas. Un lugar puede tener pin antes de tener modelo confirmado. No se publican fichas de edificios sin identificar.
+Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category` (`Entrada`, `Facultad`, `Académico`, `Administración`, `Servicio` o `Espacio común`), `aliases`, `position: [longitud, latitud]`, `description`, `source` y `featureId` opcional. Un `featureId` enlaza una geometría OSM, no el nombre público del lugar. Para un punto, se usa la coordenada del nodo. Para una ficha asociada a la huella de un edificio, `position` va dentro de la huella; la próxima extensión podrá separar el punto de etiqueta de la ubicación de sus entradas. Un lugar puede tener pin antes de tener modelo confirmado. No se publican fichas de edificios sin identificar.
 
 ## Próximas extensiones
 

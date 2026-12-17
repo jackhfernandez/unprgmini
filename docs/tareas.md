@@ -9,6 +9,12 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Importar el perímetro, la puerta de Juan XXIII con 2 de Mayo y la geometría abierta de referencia.
 - [x] Publicar en el directorio local la ficha de la entrada y documentar la recolección sin planos.
 - [ ] Observar en campo los accesos y confirmar de 8 a 12 lugares con sus nombres, siglas y posiciones; comenzar con cuatro adicionales a la entrada.
+  - Avance: un estudiante identificó por conocimiento local seis edificios del sector piloto (Rectorado, Biblioteca, Bienestar Universitario, Centro de Idiomas, Posgrado y el almacén de material deportivo) y se publicaron sus fichas. Falta la observación en campo con foto del letrero y de la entrada.
+- [ ] Confirmar la numeración de los cuatro pabellones de aulas: OSM [708346927](https://www.openstreetmap.org/way/708346927), [708346929](https://www.openstreetmap.org/way/708346929), [708346928](https://www.openstreetmap.org/way/708346928) y [708346932](https://www.openstreetmap.org/way/708346932), en ese orden de este a oeste.
+- [ ] Identificar las facultades de las huellas [708346946](https://www.openstreetmap.org/way/708346946) y [708346948](https://www.openstreetmap.org/way/708346948); una de ellas sería Ingeniería Mecánica, sin confirmar cuál.
+- [ ] Confirmar las áreas administrativas del oeste del sector piloto: huellas [708346941](https://www.openstreetmap.org/way/708346941), [1209870892](https://www.openstreetmap.org/way/1209870892), [1209870893](https://www.openstreetmap.org/way/1209870893), [1209870894](https://www.openstreetmap.org/way/1209870894), [1209870914](https://www.openstreetmap.org/way/1209870914), [1209870915](https://www.openstreetmap.org/way/1209870915) y [1209870916](https://www.openstreetmap.org/way/1209870916).
+- [ ] Confirmar las demás oficinas del Rectorado (se mencionó el Vicerrectorado) y el nombre del edificio donde funciona el Centro de Idiomas.
+- [ ] Registrar en OpenStreetMap `building:levels` de los edificios identificados y volver a importar con `npm run data:osm`.
 - [ ] Conseguir fotos de fachada y de entrada propias o con autorización de publicación.
 
 ## 2. Maqueta y cobertura
