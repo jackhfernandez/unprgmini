@@ -25,6 +25,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Diferenciar los volúmenes estimados de los lugares con ficha verificada.
 - [x] Dibujar el arco y la caseta de la entrada, la Plaza del Saber y perfiles para Posgrado, Idiomas, Vicerrectorado, Biblioteca, el almacén y los pabellones.
 - [x] Aumentar la densidad del Canvas por bandas de zoom y agregar detalles en las vistas cercanas.
+- [x] Dibujar en los cuatro pabellones el pasillo abierto de planta baja en el cuello de la Z y las dos escaleras de ida y vuelta de los patios, según la descripción local. Comprobado en los ocho giros, en escritorio y en móvil con modo noche.
+- [ ] Confirmar con fotos la posición de las escaleras y el ancho del pasillo de los pabellones.
 - [ ] Completar geometría y perfiles de los edificios restantes con más fotos y medidas.
 - [x] Ampliar la cobertura a todo el perímetro OSM: se dibujan las 83 huellas y se retira la leyenda «Por dibujar».
 - [x] Ajustar el encuadre inicial para separar la maqueta del título y los créditos en escritorio.
@@ -50,6 +52,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Con el campus completo y los siete lugares: compilación, seis pruebas unitarias y ocho de navegador; revisión en escritorio, móvil emulado y modo noche, y giro de la base en unos 20 ms.
 - [x] Tras el ajuste de encuadre, etiquetas y procedencia: compilación, seis pruebas unitarias y ocho de navegador; capturas en escritorio y móvil emulado.
 - [x] Fase de detalle: TypeScript, compilación, siete pruebas unitarias y doce de navegador, incluyendo densidad de zoom, modos, pabellones y fichas sin pin. Revisión visual en escritorio y móvil emulado.
+- [x] Con el pasillo y las escaleras de los pabellones: TypeScript, compilación, ocho pruebas unitarias (incluye el plano de los pabellones en Z) y doce de navegador.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
 - [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
 

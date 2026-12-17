@@ -3,7 +3,7 @@ import type { LonLat, Point } from '../domain/campus.ts';
 export const origin: LonLat = [-79.90665, -6.70725];
 const metersPerDegree = 111_320;
 const longitudeScale = metersPerDegree * Math.cos(origin[1] * Math.PI / 180);
-const tilt = 0.55;
+export const tilt = 0.55;
 export const orientationCount = 8;
 
 export type Camera = { center: Point; zoom: number; turn: number };
