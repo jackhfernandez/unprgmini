@@ -6,7 +6,7 @@ UNPRG Mini convierte la Ciudad Universitaria de la Universidad Nacional Pedro Ru
 
 **Objetivo de la demo completa:** reproducir de cerca la sensación de Tiny Lima: pixel art isométrico, ocho giros en pasos de 45°, respuesta directa al arrastre y zoom, minimapa, ambiente día/noche y animación discreta. Darle identidad al campus con fachadas y accesos reconocibles. La búsqueda local encuentra edificios o lugares por nombre y sigla y cada ficha tiene enlace directo. La meta es incorporar **8–12 lugares verificados**; la primera entrega empieza por el acceso de Juan XXIII con 2 de Mayo.
 
-El campus completo aparece como silueta. Las zonas sin trabajo de ilustración u observación quedan rayadas y con la leyenda «Por dibujar», inspiradas en cómo el proyecto de referencia incorpora nuevos sectores (como el Chorrillos mencionado en el encargo). Una huella OSM sin identificación puede ser un volumen orientativo en el sector piloto, pero no una ficha confirmada. El progreso visual y el número de lugares identificados son dos cosas distintas.
+El campus empezó con un sector piloto y el resto rayado con la leyenda «Por dibujar», inspirado en cómo el proyecto de referencia incorpora nuevos sectores (como el Chorrillos mencionado en el encargo). Desde diciembre de 2026 se dibuja todo el perímetro OSM, porque la geometría abierta ya cubre el campus; la trama queda disponible si la cobertura vuelve a recortarse. Una huella OSM sin identificación es un volumen orientativo, no una ficha confirmada. El progreso visual y el número de lugares identificados son dos cosas distintas.
 
 ## Referencias de producto
 
@@ -22,7 +22,7 @@ Tiny Lima usa un renderizador en Python y teselas WebP, además de fuentes de da
 
 ## Dirección visual
 
-- El mapa es el protagonista, con una marca editorial arriba a la izquierda y búsqueda, día/noche y ayuda arriba a la derecha. Controles de cámara en el borde, minimapa abajo a la derecha y una leyenda de cobertura. La ficha de móvil aparece abajo.
+- El mapa es el protagonista, con una marca editorial arriba a la izquierda y búsqueda, día/noche y ayuda arriba a la derecha. Controles de cámara en el borde y minimapa abajo a la derecha. La ficha de móvil aparece abajo.
 - Tipografía Tiny5 en la marca y Geist en textos prácticos, ambas con licencia OFL. Paleta de referencia: arena `#E2C79B`, ladrillo `#A95F45`, verde algarrobo `#58724B`, asfalto `#525B60` y sombra `#29394A`. Las variaciones de brillo distinguen techos, fachadas y sombra. El tramado de lo pendiente también se distingue sin depender del color.
 - Desde el primer arranque: arrastre, pellizco y zoom, controles de teclado, enfoque visible y animación apagada por defecto si se solicita movimiento reducido. El catálogo sigue siendo operable en HTML.
 

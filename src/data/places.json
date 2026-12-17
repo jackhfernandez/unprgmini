@@ -21,7 +21,7 @@
     "featureId": "osm-way-1209870942",
     "description": "Edificio del Rectorado. Las demás oficinas que funcionan aquí están por confirmar.",
     "source": {
-      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "label": "Identificación local (diciembre de 2026), pendiente de confirmar en campo. Huella: OpenStreetMap.",
       "url": "https://www.openstreetmap.org/way/1209870942"
     }
   },
@@ -34,7 +34,7 @@
     "featureId": "osm-way-1209870979",
     "description": "Edificio de la biblioteca. Los horarios de atención no están publicados en esta maqueta.",
     "source": {
-      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "label": "Identificación local (diciembre de 2026), pendiente de confirmar en campo. Huella: OpenStreetMap.",
       "url": "https://www.openstreetmap.org/way/1209870979"
     }
   },
@@ -47,7 +47,7 @@
     "featureId": "osm-way-1209870969",
     "description": "Edificio de Bienestar Universitario, cerca del cerco de Juan XXIII.",
     "source": {
-      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "label": "Identificación local (diciembre de 2026), pendiente de confirmar en campo. Huella: OpenStreetMap.",
       "url": "https://www.openstreetmap.org/way/1209870969"
     }
   },
@@ -60,7 +60,7 @@
     "featureId": "osm-way-1209870972",
     "description": "El Centro de Idiomas funciona dentro de este edificio. El nombre del edificio y las demás dependencias están por confirmar.",
     "source": {
-      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "label": "Identificación local (diciembre de 2026), pendiente de confirmar en campo. Huella: OpenStreetMap.",
       "url": "https://www.openstreetmap.org/way/1209870972"
     }
   },
@@ -73,7 +73,7 @@
     "featureId": "osm-way-708346947",
     "description": "Edificio de posgrado.",
     "source": {
-      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "label": "Identificación local (diciembre de 2026), pendiente de confirmar en campo. Huella: OpenStreetMap.",
       "url": "https://www.openstreetmap.org/way/708346947"
     }
   },
@@ -86,7 +86,7 @@
     "featureId": "osm-way-1209870978",
     "description": "Almacén donde se entrega material deportivo para usar las tres canchas contiguas.",
     "source": {
-      "label": "Identificación local (diciembre de 2026) · huella de OpenStreetMap",
+      "label": "Identificación local (diciembre de 2026), pendiente de confirmar en campo. Huella: OpenStreetMap.",
       "url": "https://www.openstreetmap.org/way/1209870978"
     }
   }

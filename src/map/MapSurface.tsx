@@ -4,7 +4,7 @@ import { MapPin } from 'lucide-react';
 import type { Place, Point } from '../domain/campus.ts';
 import { baseScale, panCamera, pointInRing, project, screenPoint, toWorld, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
-import { animatedPosition, renderBase } from './scene.ts';
+import { animatedPosition, isDrawn, renderBase } from './scene.ts';
 import type { Scene, Theme } from './scene.ts';
 
 type Props = {
@@ -75,18 +75,26 @@ export function MapSurface({
     context.drawImage(base.bitmap, left, top, base.bitmap.width * base.unitsPerPixel * scale, base.bitmap.height * base.unitsPerPixel * scale);
   }, [base, centerX, centerY, dpr, scale, view]);
 
-  // Con lugares cercanos, una etiqueta que choca con un pin o con otra etiqueta de mayor prioridad
-  // (la seleccionada y luego el orden del directorio) se oculta; vuelve al pasar el cursor o enfocar.
+  // La etiqueta se coloca a la izquierda del pin si el borde derecho no deja espacio.
+  // Si tapa un pin u otra etiqueta, se oculta hasta pasar el cursor o enfocar.
   useLayoutEffect(() => {
-    const pins = [...labelLayer.current?.querySelectorAll<HTMLElement>('.map-pin:not([hidden])') ?? []];
+    const layer = labelLayer.current;
+    if (!layer) return;
+    const bounds = layer.getBoundingClientRect();
+    const pins = [...layer.querySelectorAll<HTMLElement>('.map-pin:not([hidden])')];
     const taken = pins.flatMap((pin) => pin.querySelector('svg')?.getBoundingClientRect() ?? []);
     const ordered = pins.filter((pin) => pin.getAttribute('aria-pressed') === 'true')
       .concat(pins.filter((pin) => pin.getAttribute('aria-pressed') !== 'true'));
     for (const pin of ordered) {
       const label = pin.querySelector('span');
       if (!label) continue;
-      const box = label.getBoundingClientRect();
-      const blocked = taken.some((other) => overlaps(box, other));
+      pin.removeAttribute('data-label-left');
+      let box = label.getBoundingClientRect();
+      if (box.right > bounds.right) {
+        pin.setAttribute('data-label-left', '');
+        box = label.getBoundingClientRect();
+      }
+      const blocked = box.left < bounds.left || box.right > bounds.right || taken.some((other) => overlaps(box, other));
       pin.toggleAttribute('data-label-hidden', blocked);
       if (!blocked) taken.push(box);
     }
@@ -165,7 +173,7 @@ export function MapSurface({
       const point = relativePoint(event, event.currentTarget);
       const hit = places.find((place) => {
         const building = scene.areas.find((area) => area.kind === 'building' && area.id === place.featureId);
-        if (!building || !building.ring.every((position) => pointInRing(position, scene.coverage))) return false;
+        if (!building || !isDrawn(building, scene)) return false;
         const roof = building.ring.map((position): Point => {
           const [x, y] = screenPoint(position, camera, view);
           return [x, y - building.height * scale];

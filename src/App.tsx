@@ -252,10 +252,6 @@ export function App() {
           <button type="button" aria-pressed={labels} onClick={() => setLabels((current) => !current)}>Etiquetas</button>
           <button type="button" aria-pressed={animation} onClick={() => setAnimation((current) => !current)}>Animación</button>
         </div>
-        <ul className="legend" aria-label="Cobertura del mapa">
-          <li><i className="legend-drawn" aria-hidden="true" /> Sector piloto</li>
-          <li><i className="legend-pending" aria-hidden="true" /> Por dibujar</li>
-        </ul>
       </div>
 
       <MiniMap scene={scene} camera={camera} view={view} focus={(center) => setCamera((current) => ({ ...current, center }))} />
@@ -270,11 +266,12 @@ export function App() {
           </div>
           <h2 id="place-title">{selected.name}</h2>
           <p>{selected.description}</p>
+          <p className="panel-note">{selected.source.label}</p>
           <div className="place-actions">
             <button className="tool-button" type="button" onClick={() => void copyPlaceLink(selected)}>
               <Link2 size={15} aria-hidden="true" /> Copiar enlace
             </button>
-            {selected.source.url && <a href={selected.source.url} target="_blank" rel="noreferrer">Ver fuente <ArrowUpRight size={14} aria-hidden="true" /></a>}
+            {selected.source.url && <a href={selected.source.url} target="_blank" rel="noreferrer">Ver referencia <ArrowUpRight size={14} aria-hidden="true" /></a>}
           </div>
           <p className="copy-status" role="status">{copyStatus}</p>
         </aside>
@@ -298,7 +295,7 @@ export function App() {
           <dt>Girar la vista</dt><dd>Botones de giro o <kbd>Q</kbd> <kbd>E</kbd>.</dd>
           <dt>Buscar y volver</dt><dd><kbd>/</kbd> para buscar, <kbd>H</kbd> para volver.</dd>
         </dl>
-        <p>Las zonas rayadas aún no se han dibujado. Los edificios sin ficha son volúmenes orientativos.</p>
+        <p>Los edificios sin ficha son volúmenes orientativos tomados de OpenStreetMap.</p>
       </dialog>
     </main>
   );

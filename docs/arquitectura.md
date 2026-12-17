@@ -6,12 +6,12 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | --- | --- |
 | `src/App.tsx` | Estado de selección, cámara y controles; búsqueda, fichas, ayuda, accesibilidad, selector de tema, URL e historial. |
 | `src/domain/campus.ts` | Tipos de los datos, búsqueda normalizada y enlaces directos. Independiente de Canvas y React. |
-| `src/data/campus.ts` | Carga local de la geometría y el directorio. Define el recorte editorial del sector piloto, separado del perímetro OSM. |
+| `src/data/campus.ts` | Carga local de la geometría y el directorio. Define la cobertura editorial del dibujo; hoy es el perímetro OSM completo. |
 | `src/data/campus.geojson` | Instantánea GeoJSON WGS84 (longitud, latitud). No editar a mano; se puede regenerar con `npm run data:osm`. |
-| `src/data/places.json` | Lugares con identidad y ubicación verificadas; se edita y revisa a mano. |
+| `src/data/places.json` | Directorio editado a mano. Cada ficha muestra su fuente y aclara si la identificación local está pendiente de confirmación en campo. |
 | `src/map/projection.ts` | Proyección isométrica e inversa, cámara, conversiones, límites de arrastre y zoom bajo el cursor. |
-| `src/map/scene.ts` | Convierte GeoJSON a metros locales; compone suelo, fachadas, caminos, volúmenes y vegetación estilizada. Las alturas ausentes se representan con volúmenes de muestra. |
-| `src/map/MapSurface.tsx` | Canvas de base y capa de animación, gestos, etiquetas, puntos seleccionables y área de selección por huella si hay ficha vinculada. Oculta la etiqueta de un lugar que tape otro pin u otra etiqueta: primero se muestra la del lugar seleccionado y luego se sigue el orden del directorio. |
+| `src/map/scene.ts` | Convierte GeoJSON a metros locales; compone suelo, fachadas, caminos, volúmenes y vegetación estilizada. Las alturas ausentes se representan con volúmenes de muestra. Un edificio se dibuja si su centro cae en la cobertura, porque algunas huellas cruzan levemente el cerco OSM. |
+| `src/map/MapSurface.tsx` | Canvas de base y capa de animación, gestos, etiquetas, puntos seleccionables y área de selección por huella si hay ficha vinculada. Cambia de lado las etiquetas que se saldrían por el borde derecho y oculta las que taparían otro pin u otra etiqueta; la seleccionada se evalúa primero. |
 | `src/map/MiniMap.tsx` | Plano norte arriba en SVG, recorte de cobertura, visor de cámara y acceso directo por coordenada. |
 | `src/styles.css` | Diseño adaptable, paleta, escala visual, tipografía, foco y paneles. |
 | `scripts/import-osm.mjs` | Descarga un recorte pequeño, normaliza vías/huellas y conserva IDs de OSM. No modifica datos en OSM ni el catálogo manual. |

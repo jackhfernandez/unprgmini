@@ -23,7 +23,9 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Mostrar el sector piloto y señalar como «Por dibujar» el resto del campus.
 - [x] Diferenciar los volúmenes estimados de los lugares con ficha verificada.
 - [ ] Ajustar fachadas, techos, parques y escala de los primeros edificios usando material de campo.
-- [ ] Revisar con un estudiante que el sector piloto se reconozca y ampliar la cobertura por sectores.
+- [x] Ampliar la cobertura a todo el perímetro OSM: se dibujan las 83 huellas y se retira la leyenda «Por dibujar».
+- [x] Ajustar el encuadre inicial para separar la maqueta del título y los créditos en escritorio.
+- [ ] Revisar con un estudiante que la maqueta completa se reconozca.
 
 ## 3. Visor
 
@@ -31,6 +33,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Añadir búsqueda local, ficha seleccionable con fuente y enlace compartible.
 - [x] Añadir etiquetas, día/noche y una animación ambiental que respete la preferencia de movimiento.
 - [x] Ocultar la etiqueta de un lugar que tape otro pin u otra etiqueta; reaparece al pasar el cursor o enfocar el pin y no bloquea los gestos del mapa.
+- [x] Evitar etiquetas recortadas en los bordes y mostrar en las fichas la procedencia y el estado de verificación en campo.
 - [ ] Revisar el uso de gestos en un teléfono físico y probar la búsqueda de dos destinos con estudiantes.
 - [ ] Incorporar una foto propia y una referencia de llegada cuando haya material autorizado.
 
@@ -40,6 +43,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Añadir pruebas de datos, proyección, búsqueda y enlaces; cubrir los flujos de visor con Playwright.
 - [x] Verificar la compilación, seis pruebas unitarias y seis de navegador (incluido arrastre o pellizco), y revisar la vista inicial en escritorio y móvil emulado.
 - [x] Con siete lugares: compilación, seis pruebas unitarias (búsqueda de los nuevos lugares) y ocho de navegador, que incluyen la superposición de etiquetas; revisión en escritorio y móvil emulado.
+- [x] Con el campus completo y los siete lugares: compilación, seis pruebas unitarias y ocho de navegador; revisión en escritorio, móvil emulado y modo noche, y giro de la base en unos 20 ms.
+- [x] Tras el ajuste de encuadre, etiquetas y procedencia: compilación, seis pruebas unitarias y ocho de navegador; capturas en escritorio y móvil emulado.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
 - [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
 
