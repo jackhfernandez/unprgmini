@@ -2,7 +2,7 @@ import type { Point } from '../domain/campus.ts';
 import { busStop } from '../data/landmarks.ts';
 import { toWorld } from './projection.ts';
 import type { Scene } from './scene.ts';
-import { distanceAlong, routeLength, type CarVariant, type ShuttlePlan } from './sprites.ts';
+import { distanceAlong, offsetPolyline, routeLength, type CarVariant, type ShuttlePlan } from './sprites.ts';
 
 // Marcha compartida por los peatones, el explorador y los equipos camino al paradero.
 export const walkingSpeed = 1.65; // metros por segundo
@@ -74,30 +74,46 @@ export function campusTraffic(scene: Scene) {
     ...person, duration: walkingDuration(routeLength(person.route) * (person.roundTrip ? 2 : 1)),
   }));
 
-  // Recojo existente: entra por Huamachuco, rodea las losas y para junto al almacén.
+  // Recojo universitario: entra por el acceso sur en Panamericana Norte (1N), bordea el sector
+  // sur y sube hacia las losas, rodea el complejo deportivo para parar junto al almacén y sale
+  // de vuelta por el mismo acceso sur hacia 1N.
   const reversed = (points: readonly Point[] | undefined) => points?.slice().reverse();
-  const huamachucoSouth = way('642336421');
-  const gateSpur = way('1188723895');
-  const busService = way('877805989');
-  const busLink = way('1192777256');
+  const panamSouth = way('40744236');
+  const southGateSpur = way('1188723894');
   const eastService = way('369938623');
   const southService = way('1384061310');
   const northService = way('551192021');
-  const inbound = joinRoutes(reversed(huamachucoSouth), huamachuco?.slice(0, 4), reversed(gateSpur), reversed(busService)?.slice(0, 7), busLink);
-  const loop = joinRoutes(
-    eastService?.slice(9, 12), way('1384061309'), reversed(southService?.slice(6, 9)),
-    way('1582400542'), way('1209870964'), reversed(way('1209870973')), northService?.slice(2), eastService?.slice(6, 10),
+  const inbound = joinRoutes(
+    panamSouth?.slice(0, 4),
+    reversed(southGateSpur),
+    reversed(eastService?.slice(13)),
+    reversed(southService?.slice(6, 11)),
   );
-  const outbound = joinRoutes(reversed(busLink), busService?.slice(2), gateSpur, reversed(huamachuco?.slice(0, 4)), huamachucoSouth);
+  const loop = joinRoutes(
+    way('1582400542'),
+    way('1209870964'),
+    reversed(way('1209870973')),
+    northService?.slice(2),
+    eastService?.slice(6, 10),
+  );
+  const outbound = joinRoutes(
+    eastService?.slice(9),
+    southGateSpur,
+    panamSouth?.slice(3, 7),
+  );
   const busRoute = joinRoutes(inbound, loop, outbound);
+  const busLaneOffset = 1.7;
+  const busLane = busRoute && offsetPolyline(busRoute, busLaneOffset);
   const bus: ShuttlePlan = {
     route: busRoute,
-    stopAt: distanceAlong(busRoute, toWorld(busStop)),
+    stopAt: busRoute && busLane
+      ? distanceAlong(busLane, toWorld(busStop)) * routeLength(busRoute) / routeLength(busLane)
+      : 0,
     speed: 7.5,
     brake: 16,
     dwell: 33000,
     period: 180000,
-    laneOffset: 1.7,
+    laneOffset: busLaneOffset,
   };
   return { vehicles, pedestrians, bus };
 }

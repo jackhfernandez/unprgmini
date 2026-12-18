@@ -1,7 +1,7 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
   buildingArt, buildingPassages, busArrivalArea, busGate, busStop, closedKiosk, coliseumCourtId, drinkingFountain, entrance,
-  hedgedFootways, landmarkTrees, parkPaths, plazaDelSaber, removedBuildings, splitBuildings, sportsCourtEntrances,
+  hedgedFootways, landmarkTrees, parkPaths, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
@@ -569,7 +569,7 @@ function monumentModel(palette: Palette): Model {
   };
 }
 
-// Paradero de los buses universitarios y la carpa azul de su entrada (arte aproximado).
+// Paradero de los buses universitarios (arte aproximado).
 function busStopModel(palette: Palette): Model {
   const post = (u: number, v: number): Block => ({ u: [u - 0.12, u + 0.12], v: [v - 0.12, v + 0.12], z: [0, 2.7], layer: 1, color: '#59666c' });
   return {
@@ -586,14 +586,165 @@ function busStopModel(palette: Palette): Model {
   };
 }
 
-function busGateTentModel(): Model {
-  const post = (u: number, v: number): Block => ({ u: [u - 0.1, u + 0.1], v: [v - 0.1, v + 0.1], z: [0, 2.3], layer: 1, color: '#d9dde0' });
+function wallWing(v0: number, v1: number, height: number, palette: Palette): Block {
+  const decals: Decal[] = (['front', 'back'] as const).flatMap((face): Decal[] => [
+    { face, span: [v0, v1], z: [0, 0.34], color: palette.slateShade },
+    { face, span: [v0, v1], z: [height - 0.24, height], color: palette.plaster },
+  ]);
+  return { u: [-0.35, 0.35], v: [v0, v1], z: [0, height], layer: 1, color: palette.facadeOchre, decals };
+}
+
+// Puerta de la Escuela de Posgrado UNPRG sobre Av. Huamachuco (arte aproximado).
+// +u mira a Av. Huamachuco, +v hacia el SSE (calzada vehicular) y -v hacia el NNW (caseta y ala ocre).
+export function posgradoGateModel(theme: Theme): Model {
+  const palette = colors[theme];
+  const night = theme === 'night';
+  const ochre = palette.facadeOchre;
+  const portalGrey = night ? '#3d4a52' : '#555e63';
+  const iron = night ? '#20292f' : '#323a3f';
+  const signText = night ? '#d8cfb8' : '#f2ece0';
+  const lintelBottom = 4.3;
+  const lintelTop = 5.15;
+  const crownTop = 6.45;
+
+  const fenceBar = (v: number): Block => ({
+    u: [-0.07, 0.07], v: [v - 0.06, v + 0.06], z: [0.14, 2.52], layer: 1, color: iron,
+  });
+  // Bloques de letrero "ESCUELA DE POSGRADO UNPRG" de izquierda (+v) a derecha (-v).
+  const signDecals: Decal[] = [
+    { face: 'front', span: [2.85, 5.5], z: [4.56, 4.9], color: signText },
+    { face: 'front', span: [1.55, 2.35], z: [4.56, 4.9], color: signText },
+    { face: 'front', span: [-2.35, 1.05], z: [4.56, 4.9], color: signText },
+    { face: 'front', span: [-5.55, -3.2], z: [4.56, 4.9], color: signText },
+  ];
+  const guardDecals: Decal[] = [
+    // Franja superior ocre rodeando la caseta
+    { face: 'front', span: [-5.65, -2.2], z: [2.52, 3.25], color: ochre },
+    { face: 'back', span: [-5.65, -2.2], z: [2.52, 3.25], color: ochre },
+    { face: 'left', span: [-1.5, 0.45], z: [2.52, 3.25], color: ochre },
+    { face: 'right', span: [-1.5, 0.45], z: [2.52, 3.25], color: ochre },
+    // Zócalo oscuro
+    { face: 'front', span: [-5.65, -2.2], z: [0.14, 0.4], color: palette.slateShade },
+    { face: 'back', span: [-5.65, -2.2], z: [0.14, 0.4], color: palette.slateShade },
+    { face: 'right', span: [-1.5, 0.45], z: [0.14, 0.4], color: palette.slateShade },
+    // Ventana ancha frontal con parteluces, ventana lateral y trasera
+    { face: 'front', span: [-5.1, -2.75], z: [1.18, 2.3], color: palette.window },
+    { face: 'front', span: [-4.38, -4.26], z: [1.18, 2.3], color: palette.plasterShade },
+    { face: 'front', span: [-3.6, -3.48], z: [1.18, 2.3], color: palette.plasterShade },
+    { face: 'right', span: [-1.0, 0.12], z: [1.18, 2.3], color: palette.window },
+    { face: 'back', span: [-4.95, -2.9], z: [1.22, 2.28], color: palette.window },
+  ];
+
   return {
-    footprint: { u: [-1.7, 1.7], v: [-1.7, 1.7] },
+    footprint: { u: [-0.8, 0.95], v: [-10.2, 8.8] },
     blocks: [
-      post(-1.5, -1.5), post(1.5, -1.5), post(-1.5, 1.5), post(1.5, 1.5),
-      { u: [-1.75, 1.75], v: [-1.75, 1.75], z: [2.0, 2.35], layer: 2, color: '#2f6db5' },
-      { u: [-1.75, 1.75], v: [-1.75, 1.75], z: [2.35, 3.3], inset: { front: 1.6, back: 1.6, left: 1.6, right: 1.6 }, layer: 3, color: '#3a7cc4' },
+      // Vereda bajo la zona peatonal y caseta; la pista vehicular (+0.25..+5.75) queda despejada.
+      { u: [-1.55, 0.65], v: [-6.5, -0.16], z: [0, 0.14], layer: 0, color: palette.stone },
+      // Muro perimetral izquierdo (SSE)
+      wallWing(6.65, 8.8, 2.65, palette),
+      // Pilar izquierdo del pórtico (respaldo ocre y frente gris con el mismo centro en v)
+      { u: [-0.55, 0.08], v: [5.95, 6.65], z: [0, lintelBottom], layer: 1, color: ochre },
+      { u: [0.08, 0.95], v: [5.95, 6.65], z: [0, lintelBottom], layer: 1, color: portalGrey },
+      // Hoja metálica abierta replegada al interior del pilar izquierdo
+      { u: [-2.15, -0.55], v: [5.78, 5.95], z: [0.12, 2.45], layer: 1, color: iron },
+      // Parante intermedio entre el acceso vehicular y el paso peatonal
+      { u: [-0.08, 0.24], v: [-0.16, 0.15], z: [0, lintelBottom], layer: 1, color: iron },
+      // Reja metálica peatonal con paso intermedio
+      fenceBar(-0.42), fenceBar(-0.78), fenceBar(-1.62), fenceBar(-1.98),
+      { u: [-0.08, 0.08], v: [-0.9, -0.3], z: [2.42, 2.58], layer: 1, color: iron },
+      { u: [-0.08, 0.08], v: [-2.1, -1.5], z: [2.42, 2.58], layer: 1, color: iron },
+      // Caseta de vigilancia a la derecha bajo el pórtico
+      {
+        u: [-1.5, 0.45], v: [-5.65, -2.2], z: [0.14, 3.25], layer: 1,
+        color: palette.plaster, faces: { top: palette.stone }, decals: guardDecals,
+      },
+      // Pilar derecho del pórtico (respaldo ocre y frente gris con el mismo centro en v)
+      { u: [-0.55, 0.08], v: [-6.4, -5.7], z: [0, lintelBottom], layer: 1, color: ochre },
+      { u: [0.08, 0.95], v: [-6.4, -5.7], z: [0, lintelBottom], layer: 1, color: portalGrey },
+      // Machón ocre que prolonga la portada a la derecha y muro perimetral NNW
+      {
+        u: [-0.55, 0.35], v: [-7.85, -6.4], z: [0, lintelBottom], layer: 1, color: ochre,
+        decals: [
+          { face: 'front', span: [-7.85, -6.4], z: [0, 0.34], color: palette.slateShade },
+          { face: 'back', span: [-7.85, -6.4], z: [0, 0.34], color: palette.slateShade },
+        ],
+      },
+      wallWing(-10.2, -7.85, 2.65, palette),
+      // Dintel superior gris oscuro con letrero y respaldo ocre alineado en v
+      { u: [-0.55, 0.08], v: [-6.4, 6.65], z: [lintelBottom, lintelTop], layer: 2, color: ochre },
+      {
+        u: [0.08, 0.98], v: [-6.4, 6.65], z: [lintelBottom, lintelTop], layer: 2,
+        color: portalGrey, decals: signDecals,
+      },
+      { u: [-0.55, 0.35], v: [-7.85, -6.4], z: [lintelBottom, lintelTop], layer: 2, color: ochre },
+      // Remate alto ocre continuo sobre el pórtico y su machón derecho
+      { u: [-0.55, 0.35], v: [-7.85, 6.65], z: [lintelTop, crownTop], layer: 3, color: ochre },
+    ],
+  };
+}
+
+// Portada del acceso sur de buses sobre la Panamericana Norte (1N, arte aproximado).
+// +u mira hacia la 1N, +v hacia el SSE (ala izquierda) y -v hacia el NNW (torreón con escudo y caseta gris).
+export function busGateModel(theme: Theme): Model {
+  const palette = colors[theme];
+  const night = theme === 'night';
+  const ochre = palette.facadeOchre;
+  const guardGrey = night ? '#2c373f' : '#434d53';
+  const guardRoof = night ? '#39464f' : '#556168';
+  const iron = night ? '#20292f' : '#323a3f';
+  const emblemRim = night ? '#b8a067' : '#e5d49c';
+  const emblemBlue = night ? '#2a567a' : '#3b74a6';
+  const emblemCore = night ? '#c8b279' : '#f3e7be';
+  const beamBottom = 4.9;
+  const beamTop = 5.75;
+  const towerTop = 7.25;
+
+  const plinthDecals = (v0: number, v1: number): Decal[] => [
+    { face: 'front', span: [v0, v1], z: [0, 0.35], color: palette.slateShade },
+    { face: 'back', span: [v0, v1], z: [0, 0.35], color: palette.slateShade },
+  ];
+  const towerDecals: Decal[] = [
+    // Escudo ovalado UNPRG en la cara frontal hacia la 1N
+    { face: 'front', span: [-5.36, -4.44], z: [5.32, 6.84], color: emblemRim },
+    { face: 'front', span: [-5.24, -4.56], z: [5.48, 6.68], color: emblemBlue },
+    { face: 'front', span: [-5.04, -4.76], z: [5.74, 6.38], color: emblemCore },
+    { face: 'front', span: [-5.6, -4.2], z: [7.06, towerTop], color: emblemRim },
+    { face: 'back', span: [-5.6, -4.2], z: [7.06, towerTop], color: emblemRim },
+  ];
+  const guardDecals: Decal[] = [
+    { face: 'front', span: [-6.95, -5.95], z: [1.35, 2.38], color: palette.window },
+    { face: 'right', span: [-0.65, 0.45], z: [1.35, 2.38], color: palette.window },
+    { face: 'back', span: [-6.95, -5.95], z: [1.35, 2.38], color: palette.window },
+  ];
+
+  return {
+    footprint: { u: [-0.8, 0.9], v: [-10.0, 9.0] },
+    blocks: [
+      // Vereda bajo la caseta y el ingreso peatonal; la calzada del bus (-4.2..+4.2) queda libre.
+      { u: [-1.4, 0.85], v: [-8.25, -4.2], z: [0, 0.14], layer: 0, color: palette.stone },
+      // Muro perimetral izquierdo (SSE) y pilar ocre izquierdo
+      wallWing(5.0, 9.0, 2.75, palette),
+      { u: [-0.55, 0.55], v: [4.2, 5.0], z: [0, beamBottom], layer: 1, color: ochre, decals: plinthDecals(4.2, 5.0) },
+      // Hoja del portón abierta hacia adentro junto al pilar izquierdo
+      { u: [-2.35, -0.55], v: [4.04, 4.2], z: [0.12, 2.4], layer: 1, color: iron },
+      // Torreón ocre derecho (tramo inferior)
+      { u: [-0.65, 0.65], v: [-5.6, -4.2], z: [0, beamBottom], layer: 1, color: ochre, decals: plinthDecals(-5.6, -4.2) },
+      // Caseta gris oscuro y su alero plano (comparten el mismo centro u,v para ordenarse en conjunto)
+      { u: [-1.25, 0.75], v: [-7.25, -5.65], z: [0.14, 2.95], layer: 1, color: guardGrey, decals: guardDecals },
+      { u: [-1.45, 0.95], v: [-7.35, -5.55], z: [2.95, 3.35], layer: 1, color: guardRoof },
+      // Reja peatonal y techo junto a la caseta
+      { u: [-0.07, 0.07], v: [-7.58, -7.46], z: [0.14, 2.55], layer: 1, color: iron },
+      { u: [-0.07, 0.07], v: [-8.04, -7.92], z: [0.14, 2.55], layer: 1, color: iron },
+      { u: [-0.45, 0.45], v: [-8.25, -7.25], z: [2.95, 3.35], layer: 1, color: guardRoof },
+      // Muro perimetral derecho (NNW)
+      wallWing(-10.0, -8.25, 2.75, palette),
+      // Dintel ocre con esquina superior izquierda achaflanada sobre el paso vehicular
+      {
+        u: [-0.55, 0.55], v: [-4.2, 5.0], z: [beamBottom, beamTop],
+        inset: { right: 0.45 }, layer: 2, color: ochre,
+      },
+      // Remate alto del torreón con escudo UNPRG
+      { u: [-0.65, 0.65], v: [-5.6, -4.2], z: [beamBottom, towerTop], layer: 2, color: ochre, decals: towerDecals },
     ],
   };
 }
@@ -691,9 +842,6 @@ function paintBusLandmarks(context: CanvasRenderingContext2D, turn: number, them
   const stop = toWorld(busStop);
   const [sx, sy] = project(stop, turn);
   drawModel(context, busStopModel(palette), { x: sx, y: sy, scale: 1.25, turn, tangent: [0.334, 0.942] }, { shadow: palette.shadow });
-  const gate = toWorld(busGate);
-  const [gx, gy] = project(gate, turn);
-  drawModel(context, busGateTentModel(), { x: gx, y: gy, scale: 1.25, turn, tangent: [-0.92, 0.39] }, { shadow: palette.shadow });
   const kiosk = toWorld(closedKiosk.position);
   const [kx, ky] = project(kiosk, turn);
   drawModel(context, closedKioskModel(theme, palette), { x: kx, y: ky, scale: 1.2, turn, tangent: closedKiosk.tangent }, { shadow: palette.shadow });
@@ -899,8 +1047,34 @@ export function renderBase(
         return [x + area.height * 0.55, y + area.height * 0.3];
       }), palette.shadow);
     }
-    // Los arbustos de los senderos y el quiosco vecino quedan a pocos metros de las fachadas: cada uno
-    // se pinta después de los edificios que tiene detrás, sin depender del centroide del edificio.
+    // Los arbustos de los senderos, el quiosco vecino y las portadas perimetrales quedan cerca de fachadas:
+    // cada uno se pinta después de los edificios que tiene detrás, sin depender del centroide del edificio.
+    const gateProp = (
+      gate: { position: LonLat; tangent: readonly [number, number] },
+      model: Model,
+      lamps: readonly [number, number, number][],
+    ) => {
+      const world = toWorld(gate.position);
+      const [x, y] = project(world, turn);
+      const [tx, ty] = gate.tangent;
+      const [v0, v1] = model.footprint.v;
+      const [leftX] = project([world[0] - v0 * ty, world[1] + v0 * tx], turn);
+      const [rightX] = project([world[0] - v1 * ty, world[1] + v1 * tx], turn);
+      const radius = Math.max(2, Math.abs(rightX - leftX) / 2);
+      return {
+        x, y, radius,
+        paint: () => {
+          drawModel(context, model, { x, y, scale: 1, turn, tangent: gate.tangent }, { shadow: palette.shadow });
+          if (theme === 'night') {
+            for (const [u, v, z] of lamps) {
+              const [lx, ly] = project([world[0] + u * tx - v * ty, world[1] + u * ty + v * tx], turn, z);
+              ellipse(context, lx, ly, 2.8, 1.8, '#f4c98345');
+              ellipse(context, lx, ly, 0.75, 0.55, palette.lamp);
+            }
+          }
+        },
+      };
+    };
     const kioskPoint = project(toWorld(walkwayKiosk.position), turn);
     const props = [
       ...projectTrees(scene.walkway, turn).map((tree) => ({
@@ -912,6 +1086,8 @@ export function renderBase(
           x: kioskPoint[0], y: kioskPoint[1], scale: walkwayKiosk.scale, turn, tangent: walkwayKiosk.tangent,
         }, { shadow: palette.shadow }),
       },
+      gateProp(posgradoGate, posgradoGateModel(theme), [[0.5, 6.3, 4.4], [0.5, -6.05, 4.4]]),
+      gateProp(busGate, busGateModel(theme), [[0.35, 4.6, 5.1], [0.35, -4.9, 5.1]]),
     ];
     const slots = propSlots(buildings.map(({ ring }) => ring.map((point) => project(point, turn))), props);
     const ordered = props.map((prop, index) => ({ prop, slot: slots[index] }))

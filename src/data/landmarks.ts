@@ -24,12 +24,23 @@ export const plazaDelSaber: LonLat = [-79.9066839, -6.7068911];
 export const coliseumCourtId = 'osm-way-1209870944';
 export const volleyballCourtId = 'osm-way-1582400540';
 
+// Puerta de la Escuela de Posgrado sobre Av. Huamachuco, en el retranqueo del cerco OSM
+// frente al acceso vehicular (way 1188723895). El eje vehicular entra a v = +3 m (lado SSE)
+// y la caseta con ingreso peatonal queda hacia el lado NNW (-v). Arte aproximado.
+export const posgradoGate: { position: LonLat; tangent: readonly [number, number] } = {
+  position: [-79.9041317, -6.7077326],
+  tangent: [0.9195, -0.3932],
+};
+
 // Recorrido de los buses de recojo de estudiantes, según indicación local (diciembre de 2026):
-// entran por Av. Huamachuco junto a una carpa azul, dan la vuelta a las losas y se detienen
-// en el paradero al sur del almacén deportivo antes de salir por donde entraron.
-// Las posiciones del paradero y de la carpa son aproximadas.
+// entran por el acceso sur sobre la Panamericana Norte (1N, way 1188723894), bordean el sector
+// sur hacia las losas y se detienen en el paradero al sur del almacén deportivo antes de salir
+// por el mismo acceso sur. Las posiciones y proporciones de la portada y el paradero son aproximadas.
 export const busStop: LonLat = [-79.9049948, -6.7080585];
-export const busGate: LonLat = [-79.9040722, -6.7076812];
+export const busGate: { position: LonLat; tangent: readonly [number, number] } = {
+  position: [-79.9035779, -6.7086644],
+  tangent: [0.8663, -0.4996],
+};
 
 // Trazado aproximado de la captura anotada por el usuario. El cuadrángulo es
 // transitable en la maqueta y reserva el paradero de llegada; falta la ruta del bus.
