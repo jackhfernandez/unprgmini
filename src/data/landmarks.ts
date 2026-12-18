@@ -97,10 +97,10 @@ export const landmarkTrees: readonly LandmarkTree[] = [
   { position: [-79.9048754, -6.7083729], radius: 3.5, rise: 8.0 },
 ];
 
-// Quiosco cerrado sobre la arena al noreste del almacén deportivo, entre este y el sendero
-// 1209870965. Arte aproximado sin ficha en el directorio; falta confirmarlo en campo.
+// Quiosco cerrado sobre la arena al norte del almacén deportivo, entre este, la losa de vóley
+// y el sendero 1209870965. Arte aproximado sin ficha en el directorio; falta confirmarlo en campo.
 export const closedKiosk: { position: LonLat; tangent: readonly [number, number] } = {
-  position: [-79.90504, -6.7078698],
+  position: [-79.9051864, -6.7078492],
   tangent: [0.334, 0.942],
 };
 
