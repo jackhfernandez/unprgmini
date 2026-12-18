@@ -9,7 +9,9 @@ import {
 import { modelPolygons } from '../src/map/models.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
 import { campusRoute } from '../src/map/route.ts';
-import { busGateModel, createScene, isDrawn, posgradoGateModel, projectTrees, propSlots } from '../src/map/scene.ts';
+import {
+  busGateModel, createScene, isDrawn, orderWallFaces, posgradoGateModel, projectTrees, propSlots, sceneDrawOrder,
+} from '../src/map/scene.ts';
 import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
 import { routeLength, samplePath, shuttleSample } from '../src/map/sprites.ts';
@@ -410,4 +412,102 @@ test('las portadas de Posgrado y del acceso sur de buses dejan libres sus calzad
   assert.ok(bus0.slot > bus0.ordered.findIndex(({ id }) => id === 'osm-way-708346952'));
   const bus4 = gateSlot(busGate, busDay, 4);
   assert.ok(bus4.slot <= bus4.ordered.findIndex(({ id }) => id === 'osm-way-708346952'));
+});
+
+test('el orden unificado de escena y fachadas cóncavas evita oclusiones invertidas en los ocho giros', () => {
+  const drawnBuildings = scene.areas.filter((area) => area.kind === 'building' && isDrawn(area, scene));
+  const yAtX = (ring: readonly Point[], x: number) => {
+    const ys: number[] = [];
+    for (let index = 0; index < ring.length; index++) {
+      const [ax, ay] = ring[index];
+      const [bx, by] = ring[(index + 1) % ring.length];
+      if ((ax > x) !== (bx > x)) ys.push(ay + (by - ay) * (x - ax) / (bx - ax));
+    }
+    return ys;
+  };
+
+  for (let turn = 0; turn < 8; turn++) {
+    // Ningún edificio cóncavo pinta una fachada trasera por encima de una delantera.
+    for (const area of drawnBuildings) {
+      const base = area.ring.map((point) => project(point, turn));
+      const signedArea = base.reduce((sum, [x, y], index) => {
+        const [nx, ny] = base[(index + 1) % base.length];
+        return sum + x * ny - y * nx;
+      }, 0);
+      const faces = orderWallFaces(base, signedArea).map((index) => ({
+        index, a: base[index], b: base[(index + 1) % base.length],
+      }));
+      for (let i = 0; i < faces.length; i++) {
+        for (let j = i + 1; j < faces.length; j++) {
+          const x0 = Math.max(Math.min(faces[i].a[0], faces[i].b[0]), Math.min(faces[j].a[0], faces[j].b[0]));
+          const x1 = Math.min(Math.max(faces[i].a[0], faces[i].b[0]), Math.max(faces[j].a[0], faces[j].b[0]));
+          if (x1 <= x0 + 0.1) continue;
+          const mid = (x0 + x1) / 2;
+          const yi = faces[i].a[1] + (faces[i].b[1] - faces[i].a[1]) * (mid - faces[i].a[0]) / (faces[i].b[0] - faces[i].a[0]);
+          const yj = faces[j].a[1] + (faces[j].b[1] - faces[j].a[1]) * (mid - faces[j].a[0]) / (faces[j].b[0] - faces[j].a[0]);
+          assert.ok(yi <= yj + 0.2, `fachada invertida en ${area.id} giro ${turn}: ${faces[i].index} antes de ${faces[j].index}`);
+        }
+      }
+    }
+
+    const trees = projectTrees(scene.trees, turn);
+    const ordered = sceneDrawOrder(scene, turn, 'day', trees);
+    assert.equal(ordered.filter(({ id }) => id === 'closed-kiosk').length, 1);
+    assert.equal(ordered.filter(({ id }) => id === 'walkway-kiosk').length, 1);
+    for (const id of ['bus-stop', 'coliseum', 'practice-wall', 'posgrado-gate', 'bus-gate', 'entrance']) {
+      assert.equal(ordered.filter((item) => item.id === id).length, 1, `${id} giro ${turn}`);
+    }
+
+    // Ningún edificio o árbol con solapamiento en pantalla queda invertido respecto a otro.
+    for (let i = 0; i < ordered.length; i++) {
+      const a = ordered[i];
+      for (let j = i + 1; j < ordered.length; j++) {
+        const b = ordered[j];
+        if (a.screenBox[1] < b.screenBox[0] || b.screenBox[1] < a.screenBox[0]
+          || a.screenBox[3] < b.screenBox[2] || b.screenBox[3] < a.screenBox[2]) continue;
+        if (a.base.length === 1 && b.base.length >= 3) {
+          const [tx, ty] = a.base[0];
+          const ys = yAtX(b.base, tx);
+          if (ys.length) assert.ok(ty <= Math.max(...ys) + 0.15, `árbol ${a.id} tapado por ${b.id} en giro ${turn}`);
+        } else if (b.base.length === 1 && a.base.length >= 3) {
+          const [tx, ty] = b.base[0];
+          const ys = yAtX(a.base, tx);
+          if (ys.length) assert.ok(ty >= Math.min(...ys) - 0.15, `árbol ${b.id} sobre ${a.id} en giro ${turn}`);
+        } else if (a.id.startsWith('osm-way-') && b.id.startsWith('osm-way-')) {
+          const x0 = Math.max(Math.min(...a.base.map(([x]) => x)), Math.min(...b.base.map(([x]) => x)));
+          const x1 = Math.min(Math.max(...a.base.map(([x]) => x)), Math.max(...b.base.map(([x]) => x)));
+          if (x1 <= x0 + 0.2) continue;
+          let aInFront = false;
+          let bInFront = false;
+          for (let step = 1; step <= 7; step++) {
+            const x = x0 + (x1 - x0) * step / 8;
+            const ysA = yAtX(a.base, x);
+            const ysB = yAtX(b.base, x);
+            if (!ysA.length || !ysB.length) continue;
+            if (Math.min(...ysA) > Math.max(...ysB) + 0.15) aInFront = true;
+            if (Math.min(...ysB) > Math.max(...ysA) + 0.15) bInFront = true;
+          }
+          assert.ok(!(aInFront && !bInFront), `edificios invertidos en giro ${turn}: ${a.id} antes de ${b.id}`);
+        }
+      }
+    }
+  }
+
+  // Regresión explícita en el almacén deportivo (1209870978): en 45° (giro 1) los tres árboles
+  // del paradero van delante de la pared y el quiosco cerrado detrás; en 225° (giro 5) se invierte.
+  for (const [turn, treesInFront, kioskInFront] of [[1, true, false], [3, false, true], [5, false, true], [7, true, false]] as const) {
+    const trees = projectTrees(scene.trees, turn);
+    const ordered = sceneDrawOrder(scene, turn, 'day', trees);
+    const warehouse = ordered.findIndex(({ id }) => id === 'osm-way-1209870978');
+    const kiosk = ordered.findIndex(({ id }) => id === 'closed-kiosk');
+    assert.ok(warehouse >= 0 && kiosk >= 0);
+    assert.equal(kiosk > warehouse, kioskInFront, `quiosco vs almacén giro ${turn}`);
+    for (const landmark of landmarkTrees.slice(0, 3)) {
+      const [wx, wy] = toWorld(landmark.position);
+      const treeIndex = trees.findIndex(({ position }) => Math.hypot(position[0] - wx, position[1] - wy) < 1e-4);
+      assert.ok(treeIndex >= 0);
+      const orderIndex = ordered.findIndex(({ id }) => id === `tree:${treeIndex}`);
+      assert.equal(orderIndex > warehouse, treesInFront, `árbol ${treeIndex} vs almacén giro ${turn}`);
+    }
+  }
 });

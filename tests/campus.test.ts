@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
-import { buildingArt, busGate, posgradoGate } from '../src/data/landmarks.ts';
+import { buildingArt, busGate, closedKiosk, posgradoGate } from '../src/data/landmarks.ts';
 import { pavilionLayout, stairFootprint } from '../src/map/pavilion.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
 
@@ -111,4 +111,12 @@ test('las puertas de Posgrado y de buses tienen coordenadas válidas, tangentes 
   assert.ok(Math.hypot(busPos[0] - busSpurEnd[0], busPos[1] - busSpurEnd[1]) < 0.5);
   // Están separadas (no se confunde el acceso sur de buses con Puerta de Posgrado).
   assert.ok(Math.hypot(posPos[0] - busPos[0], posPos[1] - busPos[1]) > 100);
+  // El quiosco cerrado queda al norte del almacén deportivo (1209870978), despejado de su huella.
+  const warehouse = features.find(({ id }) => id === 'osm-way-1209870978');
+  assert.ok(warehouse?.geometry.type === 'Polygon');
+  const warehouseRing = warehouse.geometry.coordinates[0].slice(0, -1).map(toWorld);
+  const warehouseNorth = Math.min(...warehouseRing.map(([, y]) => y));
+  const kioskPos = toWorld(closedKiosk.position);
+  assert.ok(!pointInRing(kioskPos, warehouseRing));
+  assert.ok(kioskPos[1] < warehouseNorth - 4, `quiosco debe quedar al norte del almacén: ${kioskPos[1]} vs ${warehouseNorth}`);
 });

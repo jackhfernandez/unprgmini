@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/domain/campus.ts';
-import { carModel, drawCarModel, drawPersonModel, modelPolygons, personModel, visibleFaces, walkPhase } from '../src/map/models.ts';
+import { carModel, drawCarModel, drawPersonModel, modelPolygons, orderModelBlocks, personModel, visibleFaces, walkPhase } from '../src/map/models.ts';
 import type { Block } from '../src/map/models.ts';
+import { project } from '../src/map/projection.ts';
+import { coliseumModel, southward } from '../src/map/sportLandmarks.ts';
 import { carPalette, personPalette } from '../src/map/sprites.ts';
 import type { CarVariant } from '../src/map/sprites.ts';
 
@@ -96,4 +98,46 @@ test('el bus universitario tiene puertas al lado derecho y se dibuja de día y d
   assert.equal(doors.length, 2);
   assert.ok(!(body.decals ?? []).some((decal) => decal.face === 'left' && decal.z[1] > 3));
   assert.notEqual(busModel('day').blocks[4].color, busModel('night').blocks[4].color);
+});
+
+test('ordena bloques por separación de ejes en los ocho giros sin invertir paredes ni graderías', () => {
+  const model = coliseumModel({ center: [0, 0], along: [0.32, 0.95], across: [-0.95, 0.32], length: 28.6, width: 18.95 }, false);
+  const tangent = southward([0.32, 0.95]);
+  const [tx, ty] = tangent;
+  const yAtX = (ring: readonly Point[], x: number) => {
+    const ys: number[] = [];
+    for (let index = 0; index < ring.length; index++) {
+      const [ax, ay] = ring[index];
+      const [bx, by] = ring[(index + 1) % ring.length];
+      if ((ax > x) !== (bx > x)) ys.push(ay + (by - ay) * (x - ax) / (bx - ax));
+    }
+    return ys;
+  };
+  for (let turn = 0; turn < 8; turn++) {
+    const ordered = orderModelBlocks(model.blocks, { x: 0, y: 0, scale: 1, turn, tangent });
+    assert.equal(ordered.length, model.blocks.length);
+    const projected = ordered.map((block) => {
+      const corners: Point[] = [];
+      for (const u of block.u) for (const v of block.v) {
+        corners.push(project([u * tx - v * ty, u * ty + v * tx], turn));
+      }
+      return { block, ring: [corners[0], corners[1], corners[3], corners[2]] as const };
+    });
+    for (let i = 0; i < projected.length; i++) {
+      for (let j = i + 1; j < projected.length; j++) {
+        const a = projected[i];
+        const b = projected[j];
+        if (a.block.z[1] <= b.block.z[0] + 0.05 || b.block.z[1] <= a.block.z[0] + 0.05) continue;
+        const x0 = Math.max(Math.min(...a.ring.map(([x]) => x)), Math.min(...b.ring.map(([x]) => x)));
+        const x1 = Math.min(Math.max(...a.ring.map(([x]) => x)), Math.max(...b.ring.map(([x]) => x)));
+        if (x1 <= x0 + 0.1) continue;
+        const mid = (x0 + x1) / 2;
+        const ysA = yAtX(a.ring, mid);
+        const ysB = yAtX(b.ring, mid);
+        if (ysA.length && ysB.length) {
+          assert.ok(Math.min(...ysA) <= Math.max(...ysB) + 0.15, `bloque invertido en giro ${turn}: ${i} antes de ${j}`);
+        }
+      }
+    }
+  }
 });

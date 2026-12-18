@@ -241,6 +241,70 @@ function paintStair(context: CanvasRenderingContext2D, layout: PavilionLayout, s
   }
 }
 
+/**
+ * Ordena los índices de las fachadas visibles de un edificio (incluso cóncavos en L, U o Z)
+ * de atrás hacia adelante según sus tramos en la vertical compartida en pantalla.
+ */
+export function orderWallFaces(base: readonly Point[], signedArea: number): number[] {
+  type FaceEdge = { index: number; a: Point; b: Point; minX: number; maxX: number; midY: number };
+  const visible: FaceEdge[] = [];
+  for (let index = 0; index < base.length; index++) {
+    const a = base[index];
+    const b = base[(index + 1) % base.length];
+    if ((b[0] - a[0]) * signedArea >= 0) continue;
+    visible.push({
+      index, a, b,
+      minX: Math.min(a[0], b[0]),
+      maxX: Math.max(a[0], b[0]),
+      midY: (a[1] + b[1]) / 2,
+    });
+  }
+  const count = visible.length;
+  if (count <= 1) return visible.map(({ index }) => index);
+  const outgoing: number[][] = Array.from({ length: count }, () => []);
+  const indegree = new Int32Array(count);
+  const yAt = ({ a, b }: FaceEdge, x: number) => a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+  for (let i = 0; i < count; i++) {
+    for (let j = i + 1; j < count; j++) {
+      const x0 = Math.max(visible[i].minX, visible[j].minX);
+      const x1 = Math.min(visible[i].maxX, visible[j].maxX);
+      if (x1 <= x0 + 1e-4) continue;
+      const mid = (x0 + x1) / 2;
+      const yi = yAt(visible[i], mid);
+      const yj = yAt(visible[j], mid);
+      if (yi < yj - 1e-4) {
+        outgoing[i].push(j);
+        indegree[j]++;
+      } else if (yj < yi - 1e-4) {
+        outgoing[j].push(i);
+        indegree[i]++;
+      }
+    }
+  }
+  const emitted = new Uint8Array(count);
+  const result: number[] = [];
+  for (let step = 0; step < count; step++) {
+    let pick = -1;
+    for (let i = 0; i < count; i++) {
+      if (emitted[i] || indegree[i] !== 0) continue;
+      if (pick < 0 || visible[i].midY < visible[pick].midY - 1e-6
+        || (Math.abs(visible[i].midY - visible[pick].midY) <= 1e-6 && visible[i].index < visible[pick].index)) {
+        pick = i;
+      }
+    }
+    if (pick < 0) {
+      for (let i = 0; i < count; i++) {
+        if (emitted[i]) continue;
+        if (pick < 0 || visible[i].midY < visible[pick].midY) pick = i;
+      }
+    }
+    emitted[pick] = 1;
+    result.push(visible[pick].index);
+    for (const next of outgoing[pick]) indegree[next]--;
+  }
+  return result;
+}
+
 function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: number, palette: Palette, detailed: boolean) {
   const style = Number(area.id.at(-1)) % palette.roof.length;
   const art = buildingArt[area.id];
@@ -261,12 +325,11 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     return sum + x * nextY - y * nextX;
   }, 0);
 
-  for (let index = 0; index < base.length; index++) {
+  for (const index of orderWallFaces(base, signedArea)) {
     const next = (index + 1) % base.length;
     const [x, y] = base[index];
     const dx = base[next][0] - x;
     const dy = base[next][1] - y;
-    if (dx * signedArea >= 0) continue;
     const face = [base[index], base[next], top[next], top[index]];
     const length = Math.hypot(dx, dy / 0.55);
     const lit = dy > 0;
@@ -837,16 +900,6 @@ function closedKioskModel(theme: Theme, palette: Palette): Model {
   };
 }
 
-function paintBusLandmarks(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette) {
-  // El paradero corre paralelo a la calzada, con el respaldo hacia el almacén (oeste) y el letrero junto a la pista.
-  const stop = toWorld(busStop);
-  const [sx, sy] = project(stop, turn);
-  drawModel(context, busStopModel(palette), { x: sx, y: sy, scale: 1.25, turn, tangent: [0.334, 0.942] }, { shadow: palette.shadow });
-  const kiosk = toWorld(closedKiosk.position);
-  const [kx, ky] = project(kiosk, turn);
-  drawModel(context, closedKioskModel(theme, palette), { x: kx, y: ky, scale: 1.2, turn, tangent: closedKiosk.tangent }, { shadow: palette.shadow });
-}
-
 function sportsPolygons(scene: Scene, turn: number, theme: Theme) {
   const { coliseum, volleyball } = scene;
   const projectModel = (court: CourtLayout, model: Model) => {
@@ -888,7 +941,12 @@ function paintVolleyball(context: CanvasRenderingContext2D, court: CourtLayout, 
   }
 }
 
-function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette, plaza?: Scene['plaza']) {
+function paintLamp(context: CanvasRenderingContext2D, [x, y]: Point, palette: Palette, radius = 3) {
+  ellipse(context, x, y, radius, radius * 2 / 3, '#f4c98345');
+  ellipse(context, x, y, 0.8, 0.6, palette.lamp);
+}
+
+function paintMainEntrance(context: CanvasRenderingContext2D, turn: number, theme: Theme, palette: Palette) {
   const gate = toWorld(entrance);
   const gatePoint = (east: number, z = 0, south = 0): Point => project([gate[0] + east, gate[1] + south], turn, z);
   const arch = Array.from({ length: 15 }, (_, index) => {
@@ -902,19 +960,346 @@ function paintLandmarks(context: CanvasRenderingContext2D, turn: number, theme: 
   fill(context, [gatePoint(-1.85), gatePoint(1.85), gatePoint(1.85, 4.9), gatePoint(-1.85, 4.9)], palette.ochre);
   fill(context, [gatePoint(-2.1, 3), gatePoint(2.1, 3), gatePoint(2.1, 6.5), gatePoint(-2.1, 6.5)], palette.plaster);
   segment(context, [gatePoint(0, 4), gatePoint(0, 5.35)], '#416f91', 0.8);
-
-  paintBusLandmarks(context, turn, theme, palette);
-  const lamps = [gatePoint(-10, 4), gatePoint(10, 4)];
-  if (plaza) {
-    const [east, south] = plaza.center;
-    lamps.push(project([east + 10.6, south - 0.6], turn, 4), project([east - 10.6, south + 0.6], turn, 4));
-  }
   if (theme === 'night') {
-    for (const lamp of lamps) {
-      ellipse(context, lamp[0], lamp[1], 3, 2, '#f4c98345');
-      ellipse(context, lamp[0], lamp[1], 0.8, 0.6, palette.lamp);
+    paintLamp(context, gatePoint(-10, 4), palette);
+    paintLamp(context, gatePoint(10, 4), palette);
+  }
+}
+
+export type DepthItem = {
+  id: string;
+  base: readonly Point[];
+  screenBox: readonly [number, number, number, number];
+  depth: number;
+};
+
+type Box = readonly [number, number, number, number];
+
+function boxOf(points: readonly Point[], pad = 0): Box {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of points) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return [minX - pad, maxX + pad, minY - pad, maxY + pad];
+}
+
+function modelFootprint(world: Point, model: Model, scale: number, turn: number, tangent: Point): { base: Point[]; screenBox: Box; depth: number } {
+  const [tx, ty] = tangent;
+  const [u0, u1] = model.footprint.u;
+  const [v0, v1] = model.footprint.v;
+  const at = (u: number, v: number, z = 0): Point => project([
+    world[0] + (u * tx - v * ty) * scale,
+    world[1] + (u * ty + v * tx) * scale,
+  ], turn, z * scale);
+  const maxZ = model.blocks.reduce((high, block) => Math.max(high, block.z[1]), 0);
+  const base = [at(u1, v1), at(u1, v0), at(u0, v0), at(u0, v1)];
+  const top = [at(u1, v1, maxZ), at(u1, v0, maxZ), at(u0, v0, maxZ), at(u0, v1, maxZ)];
+  return { base, screenBox: boxOf([...base, ...top], 0.5), depth: project(world, turn)[1] };
+}
+
+function treeDepthItem(id: string, tree: ReturnType<typeof projectTrees>[number]): DepthItem {
+  const points: Point[] = [[tree.x - 0.5, tree.y], [tree.x + 0.5, tree.y - tree.rise]];
+  for (const leaf of tree.canopy) {
+    const reach = Math.max(leaf.rx, leaf.ry);
+    points.push([leaf.x - reach, leaf.y - reach], [leaf.x + reach, leaf.y + reach]);
+  }
+  return { id, base: [[tree.x, tree.y]], screenBox: boxOf(points), depth: tree.y };
+}
+
+function yRangeAtX(base: readonly Point[], x: number): readonly [number, number] | null {
+  if (base.length === 1) return Math.abs(base[0][0] - x) <= 1e-6 ? [base[0][1], base[0][1]] : null;
+  let minY = Infinity, maxY = -Infinity;
+  const edges = base.length === 2 ? 1 : base.length;
+  for (let index = 0; index < edges; index++) {
+    const a = base[index];
+    const b = base[(index + 1) % base.length];
+    if ((a[0] <= x && b[0] >= x) || (b[0] <= x && a[0] >= x)) {
+      if (Math.abs(b[0] - a[0]) <= 1e-9) {
+        if (a[1] < minY) minY = a[1];
+        if (b[1] < minY) minY = b[1];
+        if (a[1] > maxY) maxY = a[1];
+        if (b[1] > maxY) maxY = b[1];
+      } else {
+        const y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
     }
   }
+  return minY <= maxY ? [minY, maxY] : null;
+}
+
+function closestPointOnBase(point: Point, base: readonly Point[]): Point {
+  if (base.length === 1) return base[0];
+  let best = base[0];
+  let bestDist = Infinity;
+  const edges = base.length === 2 ? 1 : base.length;
+  for (let index = 0; index < edges; index++) {
+    const near = closestPointOnSegment(point, base[index], base[(index + 1) % base.length]);
+    const dist = (near[0] - point[0]) ** 2 + (near[1] - point[1]) ** 2;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = near;
+    }
+  }
+  return best;
+}
+
+/**
+ * Ordena todos los volúmenes 3D (edificios, estructuras deportivas, árboles y mobiliario)
+ * de atrás hacia adelante comparando sus bases proyectadas cuando sus cajas de pantalla se cruzan.
+ */
+export function orderSceneItems<T extends DepthItem>(items: readonly T[]): T[] {
+  const count = items.length;
+  if (count <= 1) return [...items];
+  const eps = 1e-4;
+  const baseBoxes = items.map((item) => boxOf(item.base));
+  const byMinX = Array.from({ length: count }, (_, index) => index)
+    .sort((a, b) => items[a].screenBox[0] - items[b].screenBox[0]);
+
+  const comparePair = (i: number, j: number): -1 | 0 | 1 => {
+    const a = items[i];
+    const b = items[j];
+    const ba = baseBoxes[i];
+    const bb = baseBoxes[j];
+    const x0 = Math.max(ba[0], bb[0]);
+    const x1 = Math.min(ba[1], bb[1]);
+    if (x0 <= x1 + eps) {
+      const samples: number[] = [];
+      if (a.base.length === 1) samples.push(a.base[0][0]);
+      else if (b.base.length === 1) samples.push(b.base[0][0]);
+      else if (x1 - x0 <= eps) samples.push((x0 + x1) / 2);
+      else {
+        const breaks = [x0, x1];
+        for (const [x] of a.base) if (x > x0 + eps && x < x1 - eps) breaks.push(x);
+        for (const [x] of b.base) if (x > x0 + eps && x < x1 - eps) breaks.push(x);
+        breaks.sort((p, q) => p - q);
+        for (let k = 1; k < breaks.length; k++) {
+          if (breaks[k] - breaks[k - 1] > eps) samples.push((breaks[k - 1] + breaks[k]) / 2);
+        }
+      }
+      let aBehind = false;
+      let bBehind = false;
+      for (const x of samples) {
+        const ra = yRangeAtX(a.base, x);
+        const rb = yRangeAtX(b.base, x);
+        if (!ra || !rb) continue;
+        if (ra[1] < rb[0] - eps) aBehind = true;
+        else if (rb[1] < ra[0] - eps) bBehind = true;
+      }
+      if (aBehind && !bBehind) return -1;
+      if (bBehind && !aBehind) return 1;
+      return 0;
+    }
+    if (a.base.length === 1 && b.base.length === 1) {
+      if (a.base[0][1] < b.base[0][1] - eps) return -1;
+      if (a.base[0][1] > b.base[0][1] + eps) return 1;
+      return 0;
+    }
+    if (a.base.length === 1) {
+      const near = closestPointOnBase(a.base[0], b.base);
+      if (a.base[0][1] < near[1] - eps) return -1;
+      if (a.base[0][1] > near[1] + eps) return 1;
+      return 0;
+    }
+    if (b.base.length === 1) {
+      const near = closestPointOnBase(b.base[0], a.base);
+      if (near[1] < b.base[0][1] - eps) return -1;
+      if (near[1] > b.base[0][1] + eps) return 1;
+      return 0;
+    }
+    let bestDist = Infinity;
+    let ay = a.depth;
+    let by = b.depth;
+    for (const point of a.base) {
+      const near = closestPointOnBase(point, b.base);
+      const dist = (near[0] - point[0]) ** 2 + (near[1] - point[1]) ** 2;
+      if (dist < bestDist) {
+        bestDist = dist;
+        ay = point[1];
+        by = near[1];
+      }
+    }
+    for (const point of b.base) {
+      const near = closestPointOnBase(point, a.base);
+      const dist = (near[0] - point[0]) ** 2 + (near[1] - point[1]) ** 2;
+      if (dist < bestDist) {
+        bestDist = dist;
+        ay = near[1];
+        by = point[1];
+      }
+    }
+    if (ay < by - eps) return -1;
+    if (ay > by + eps) return 1;
+    return 0;
+  };
+
+  const outgoing: number[][] = Array.from({ length: count }, () => []);
+  const indegree = new Int32Array(count);
+  for (let p = 0; p < count; p++) {
+    const i = byMinX[p];
+    const boxI = items[i].screenBox;
+    for (let q = p + 1; q < count; q++) {
+      const j = byMinX[q];
+      const boxJ = items[j].screenBox;
+      if (boxJ[0] > boxI[1]) break;
+      if (boxI[3] < boxJ[2] || boxJ[3] < boxI[2]) continue;
+      const relation = comparePair(i, j);
+      if (relation < 0) {
+        outgoing[i].push(j);
+        indegree[j]++;
+      } else if (relation > 0) {
+        outgoing[j].push(i);
+        indegree[i]++;
+      }
+    }
+  }
+
+  const emitted = new Uint8Array(count);
+  const result: T[] = [];
+  for (let step = 0; step < count; step++) {
+    let pick = -1;
+    for (let i = 0; i < count; i++) {
+      if (emitted[i] || indegree[i] !== 0) continue;
+      if (pick < 0 || items[i].depth < items[pick].depth - 1e-6
+        || (Math.abs(items[i].depth - items[pick].depth) <= 1e-6 && i < pick)) {
+        pick = i;
+      }
+    }
+    if (pick < 0) {
+      for (let i = 0; i < count; i++) {
+        if (emitted[i]) continue;
+        if (pick < 0 || items[i].depth < items[pick].depth - 1e-6
+          || (Math.abs(items[i].depth - items[pick].depth) <= 1e-6 && i < pick)) {
+          pick = i;
+        }
+      }
+    }
+    emitted[pick] = 1;
+    result.push(items[pick]);
+    for (const next of outgoing[pick]) indegree[next]--;
+  }
+  return result;
+}
+
+type PaintItem = DepthItem & { paint: (context: CanvasRenderingContext2D) => void };
+
+function collectSceneItems(
+  scene: Scene, turn: number, theme: Theme, detailed: boolean, trees: ReturnType<typeof projectTrees>,
+): PaintItem[] {
+  const palette = colors[theme];
+  const items: PaintItem[] = [];
+  const addModel = (
+    id: string, world: Point, model: Model, scale: number, tangent: Point, extra?: (context: CanvasRenderingContext2D) => void,
+  ) => {
+    const [x, y] = project(world, turn);
+    items.push({
+      id,
+      ...modelFootprint(world, model, scale, turn, tangent),
+      paint: (context) => {
+        drawModel(context, model, { x, y, scale, turn, tangent }, { shadow: palette.shadow });
+        extra?.(context);
+      },
+    });
+  };
+  const addGate = (
+    id: string,
+    gate: { position: LonLat; tangent: readonly [number, number] },
+    model: Model,
+    lamps: readonly [number, number, number][],
+  ) => {
+    const world = toWorld(gate.position);
+    const [tx, ty] = gate.tangent;
+    addModel(id, world, model, 1, gate.tangent, theme === 'night' ? (context) => {
+      for (const [u, v, z] of lamps) {
+        paintLamp(context, project([world[0] + u * tx - v * ty, world[1] + u * ty + v * tx], turn, z), palette, 2.8);
+      }
+    } : undefined);
+  };
+
+  for (const area of scene.areas) {
+    if (area.kind !== 'building' || !isDrawn(area, scene)) continue;
+    const base = area.ring.map((point) => project(point, turn));
+    const top = area.ring.map((point) => project(point, turn, area.height));
+    const pad = buildingArt[area.id]?.plan === 'z' ? 4 : 0;
+    items.push({
+      id: area.id, base, screenBox: boxOf([...base, ...top], pad), depth: project(center(area.ring), turn)[1],
+      paint: (context) => paintBuilding(context, area, turn, palette, detailed),
+    });
+  }
+  trees.forEach((tree, index) => items.push({
+    ...treeDepthItem(`tree:${index}`, tree),
+    paint: (context) => paintTrees(context, [tree], palette),
+  }));
+  projectTrees(scene.walkway, turn).forEach((tree, index) => items.push({
+    ...treeDepthItem(`walkway:${index}`, tree),
+    paint: (context) => paintTrees(context, [tree], palette),
+  }));
+  if (scene.coliseum && scene.coliseum.width > 8 && scene.coliseum.length > 14) {
+    const model = coliseumModel(scene.coliseum, theme === 'night');
+    const tangent = southward(scene.coliseum.along);
+    const [x, y] = project(scene.coliseum.center, turn);
+    const polygons = modelPolygons(model, { x, y, scale: 1, turn, tangent });
+    items.push({
+      id: 'coliseum',
+      ...modelFootprint(scene.coliseum.center, model, 1, turn, tangent),
+      paint: (context) => { for (const { points, color } of polygons) fill(context, points, color); },
+    });
+  }
+  if (scene.volleyball && scene.volleyball.width > 4) {
+    const model = practiceWallModel(scene.volleyball, theme === 'night');
+    const tangent = southward(scene.volleyball.along);
+    const [x, y] = project(scene.volleyball.center, turn);
+    const polygons = modelPolygons(model, { x, y, scale: 1, turn, tangent });
+    items.push({
+      id: 'practice-wall',
+      ...modelFootprint(scene.volleyball.center, model, 1, turn, tangent),
+      paint: (context) => { for (const { points, color } of polygons) fill(context, points, color); },
+    });
+  }
+  if (scene.plaza) addModel('monument', scene.plaza.center, monumentModel(palette), 1.3, [1, 0]);
+  addModel('virgin-shrine', toWorld(virginShrine.position), shrineModel(palette), 1.7, virginShrine.tangent);
+  addModel('drinking-fountain', toWorld(drinkingFountain.position), fountainModel(palette), 1.4, drinkingFountain.tangent);
+  addModel('bus-stop', toWorld(busStop), busStopModel(palette), 1.25, [0.334, 0.942]);
+  addModel('closed-kiosk', toWorld(closedKiosk.position), closedKioskModel(theme, palette), 1.2, closedKiosk.tangent);
+  addModel('walkway-kiosk', toWorld(walkwayKiosk.position), closedKioskModel(theme, palette), walkwayKiosk.scale, walkwayKiosk.tangent);
+  addGate('posgrado-gate', posgradoGate, posgradoGateModel(theme), [[0.5, 6.3, 4.4], [0.5, -6.05, 4.4]]);
+  addGate('bus-gate', busGate, busGateModel(theme), [[0.35, 4.6, 5.1], [0.35, -4.9, 5.1]]);
+  const gate = toWorld(entrance);
+  const entranceBase: Point[] = [project([gate[0] - 11.55, gate[1]], turn), project([gate[0] + 11.55, gate[1]], turn)];
+  const entranceTop: Point[] = [project([gate[0] - 11.55, gate[1]], turn, 7.2), project([gate[0] + 11.55, gate[1]], turn, 7.2)];
+  items.push({
+    id: 'entrance', base: entranceBase, screenBox: boxOf([...entranceBase, ...entranceTop], 1.2), depth: project(gate, turn)[1],
+    paint: (context) => paintMainEntrance(context, turn, theme, palette),
+  });
+  if (theme === 'night' && scene.plaza) {
+    const [east, south] = scene.plaza.center;
+    for (const [index, lampWorld] of ([[east + 10.6, south - 0.6], [east - 10.6, south + 0.6]] as Point[]).entries()) {
+      const ground = project(lampWorld, turn);
+      const glow = project(lampWorld, turn, 4);
+      items.push({
+        id: `plaza-lamp:${index}`,
+        base: [ground],
+        screenBox: [glow[0] - 3, glow[0] + 3, glow[1] - 2, ground[1]],
+        depth: ground[1],
+        paint: (context) => paintLamp(context, glow, palette),
+      });
+    }
+  }
+  return items;
+}
+
+/**
+ * Devuelve todos los elementos 3D de la escena en su orden exacto de pintado (atrás hacia adelante)
+ * para un giro y tema dados; usado por `renderBase` y las pruebas de regresión.
+ */
+export function sceneDrawOrder(
+  scene: Scene, turn: number, theme: Theme = 'day', trees = projectTrees(scene.trees, turn),
+): DepthItem[] {
+  return orderSceneItems(collectSceneItems(scene, turn, theme, false, trees));
 }
 
 export function renderBase(
@@ -1011,100 +1396,34 @@ export function renderBase(
   paintStreets(context, [...scene.mapStreets, ...scene.passages], turn, routePalette, scene.patches);
   context.restore();
   context.restore();
-  // El recorrido y los árboles se dibujan antes de las fachadas.
+  // El recorrido se dibuja en el suelo, antes de todos los volúmenes.
   if (route && route.length > 1) {
     const points = route.map((point) => project(point, turn));
     segment(context, points, theme === 'night' ? '#1d2a32' : '#fff1cb', 3.8);
     segment(context, points, theme === 'night' ? '#90e3d2' : '#176b61', 2.4);
   }
-  if (mode !== 'layers') {
-    // Monumentos pequeños entre los árboles, ordenados por profundidad con ellos.
-    const ground = (position: Point, model: Model, scale: number, tangent: Point) => {
-      const [x, y] = project(position, turn);
-      return { y, paint: () => drawModel(context, model, { x, y, scale, turn, tangent }, { shadow: palette.shadow }) };
-    };
-    const items = [
-      ...trees.map((tree) => ({ y: tree.y, paint: () => paintTrees(context, [tree], palette) })),
-      ...(scene.plaza ? [ground(scene.plaza.center, monumentModel(palette), 1.3, [1, 0])] : []),
-      ground(toWorld(virginShrine.position), shrineModel(palette), 1.7, virginShrine.tangent),
-      ground(toWorld(drinkingFountain.position), fountainModel(palette), 1.4, drinkingFountain.tangent),
-    ].sort((a, b) => a.y - b.y);
-    for (const item of items) item.paint();
-  }
 
-  const buildings = scene.areas.filter((area) => area.kind === 'building' && isDrawn(area, scene))
-    .sort((a, b) => project(center(a.ring), turn)[1] - project(center(b.ring), turn)[1]);
+  const buildings = scene.areas.filter((area) => area.kind === 'building' && isDrawn(area, scene));
   if (mode === 'layers') {
     for (const area of buildings) {
       const ring = area.ring.map((point) => project(point, turn));
       fill(context, ring, buildingArt[area.id] ? palette.ochre : palette.stone);
       segment(context, [...ring, ring[0]], palette.border, 0.45);
     }
-  } else {
-    for (const area of buildings) {
-      fill(context, area.ring.map((point) => {
-        const [x, y] = project(point, turn);
-        return [x + area.height * 0.55, y + area.height * 0.3];
-      }), palette.shadow);
-    }
-    // Los arbustos de los senderos, el quiosco vecino y las portadas perimetrales quedan cerca de fachadas:
-    // cada uno se pinta después de los edificios que tiene detrás, sin depender del centroide del edificio.
-    const gateProp = (
-      gate: { position: LonLat; tangent: readonly [number, number] },
-      model: Model,
-      lamps: readonly [number, number, number][],
-    ) => {
-      const world = toWorld(gate.position);
-      const [x, y] = project(world, turn);
-      const [tx, ty] = gate.tangent;
-      const [v0, v1] = model.footprint.v;
-      const [leftX] = project([world[0] - v0 * ty, world[1] + v0 * tx], turn);
-      const [rightX] = project([world[0] - v1 * ty, world[1] + v1 * tx], turn);
-      const radius = Math.max(2, Math.abs(rightX - leftX) / 2);
-      return {
-        x, y, radius,
-        paint: () => {
-          drawModel(context, model, { x, y, scale: 1, turn, tangent: gate.tangent }, { shadow: palette.shadow });
-          if (theme === 'night') {
-            for (const [u, v, z] of lamps) {
-              const [lx, ly] = project([world[0] + u * tx - v * ty, world[1] + u * ty + v * tx], turn, z);
-              ellipse(context, lx, ly, 2.8, 1.8, '#f4c98345');
-              ellipse(context, lx, ly, 0.75, 0.55, palette.lamp);
-            }
-          }
-        },
-      };
-    };
-    const kioskPoint = project(toWorld(walkwayKiosk.position), turn);
-    const props = [
-      ...projectTrees(scene.walkway, turn).map((tree) => ({
-        x: tree.x, y: tree.y, radius: tree.radius, paint: () => paintTrees(context, [tree], palette),
-      })),
-      {
-        x: kioskPoint[0], y: kioskPoint[1], radius: 2.6 * walkwayKiosk.scale,
-        paint: () => drawModel(context, closedKioskModel(theme, palette), {
-          x: kioskPoint[0], y: kioskPoint[1], scale: walkwayKiosk.scale, turn, tangent: walkwayKiosk.tangent,
-        }, { shadow: palette.shadow }),
-      },
-      gateProp(posgradoGate, posgradoGateModel(theme), [[0.5, 6.3, 4.4], [0.5, -6.05, 4.4]]),
-      gateProp(busGate, busGateModel(theme), [[0.35, 4.6, 5.1], [0.35, -4.9, 5.1]]),
-    ];
-    const slots = propSlots(buildings.map(({ ring }) => ring.map((point) => project(point, turn))), props);
-    const ordered = props.map((prop, index) => ({ prop, slot: slots[index] }))
-      .sort((a, b) => a.slot - b.slot || a.prop.y - b.prop.y);
-    let next = 0;
-    buildings.forEach((area, index) => {
-      while (next < ordered.length && ordered[next].slot <= index) ordered[next++].prop.paint();
-      paintBuilding(context, area, turn, palette, detailed);
-    });
-    while (next < ordered.length) ordered[next++].prop.paint();
+    return { bitmap, left, top, unitsPerPixel: 1 / resolution };
   }
 
-  if (mode !== 'layers') {
-    for (const polygons of sportsPolygons(scene, turn, theme)) {
-      for (const { points, color } of polygons) fill(context, points, color);
-    }
-    paintLandmarks(context, turn, theme, palette, scene.plaza);
+  for (const area of buildings) {
+    fill(context, area.ring.map((point) => {
+      const [x, y] = project(point, turn);
+      return [x + area.height * 0.55, y + area.height * 0.3];
+    }), palette.shadow);
+  }
+
+  // Todos los volúmenes 3D (edificios, árboles, estructuras deportivas, quioscos y portadas)
+  // se intercalan en un solo pase de profundidad para conservar la perspectiva en los ocho giros.
+  for (const item of orderSceneItems(collectSceneItems(scene, turn, theme, detailed, trees))) {
+    item.paint(context);
   }
   return { bitmap, left, top, unitsPerPixel: 1 / resolution };
 }

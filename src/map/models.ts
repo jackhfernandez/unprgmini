@@ -198,29 +198,123 @@ function decalCorners(block: Block, decal: Decal, corners: readonly Vec3[]): Vec
   return [point(s0, t0), point(s0, t1), point(s1, t1), point(s1, t0)];
 }
 
+type PreparedBlock = {
+  block: Block;
+  index: number;
+  corners: Vec3[];
+  screen: Point[];
+  box: readonly [number, number, number, number];
+  depth: number;
+};
+
+/**
+ * Ordena los bloques de un modelo por capa y, dentro de cada capa, mediante separación por ejes
+ * locales (u, v, z) respecto a la dirección de la cámara para evitar solapamientos invertidos.
+ */
+export function orderModelBlocks(blocks: readonly Block[], pose: Pose): readonly Block[] {
+  return prepareOrderedBlocks(blocks, pose).map(({ block }) => block);
+}
+
+function prepareOrderedBlocks(blocks: readonly Block[], pose: Pose): PreparedBlock[] {
+  const viewer = towardViewer(pose.turn);
+  const [tx, ty] = pose.tangent;
+  const du = tx * viewer[0] + ty * viewer[1];
+  const dv = -ty * viewer[0] + tx * viewer[1];
+  const eps = 1e-4;
+  const behind = (a: Block, b: Block) =>
+    (du > 1e-6 && a.u[1] <= b.u[0] + eps)
+    || (du < -1e-6 && a.u[0] >= b.u[1] - eps)
+    || (dv > 1e-6 && a.v[1] <= b.v[0] + eps)
+    || (dv < -1e-6 && a.v[0] >= b.v[1] - eps)
+    || a.z[1] <= b.z[0] + eps;
+
+  const byLayer = new Map<number, PreparedBlock[]>();
+  blocks.forEach((block, index) => {
+    const corners = blockCorners(block, pose.tangent);
+    const screen = corners.map((corner) => toScreen(corner, pose));
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [x, y] of screen) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    const centerU = (block.u[0] + block.u[1]) / 2;
+    const centerV = (block.v[0] + block.v[1]) / 2;
+    const depth = viewDepth([centerU * tx - centerV * ty, centerU * ty + centerV * tx], pose.turn);
+    const item: PreparedBlock = { block, index, corners, screen, box: [minX, maxX, minY, maxY], depth };
+    const group = byLayer.get(block.layer);
+    if (group) group.push(item);
+    else byLayer.set(block.layer, [item]);
+  });
+
+  const result: PreparedBlock[] = [];
+  for (const layer of [...byLayer.keys()].sort((a, b) => a - b)) {
+    const group = byLayer.get(layer)!;
+    const count = group.length;
+    if (count <= 1) {
+      result.push(...group);
+      continue;
+    }
+    const outgoing: number[][] = Array.from({ length: count }, () => []);
+    const indegree = new Int32Array(count);
+    for (let i = 0; i < count; i++) {
+      const a = group[i];
+      for (let j = i + 1; j < count; j++) {
+        const b = group[j];
+        if (a.box[1] < b.box[0] || b.box[1] < a.box[0] || a.box[3] < b.box[2] || b.box[3] < a.box[2]) continue;
+        const aBeforeB = behind(a.block, b.block);
+        const bBeforeA = behind(b.block, a.block);
+        if (aBeforeB && !bBeforeA) {
+          outgoing[i].push(j);
+          indegree[j]++;
+        } else if (bBeforeA && !aBeforeB) {
+          outgoing[j].push(i);
+          indegree[i]++;
+        }
+      }
+    }
+    const emitted = new Uint8Array(count);
+    for (let step = 0; step < count; step++) {
+      let pick = -1;
+      for (let i = 0; i < count; i++) {
+        if (emitted[i] || indegree[i] !== 0) continue;
+        if (pick < 0 || group[i].depth < group[pick].depth - 1e-6
+          || (Math.abs(group[i].depth - group[pick].depth) <= 1e-6 && group[i].index < group[pick].index)) {
+          pick = i;
+        }
+      }
+      if (pick < 0) {
+        for (let i = 0; i < count; i++) {
+          if (emitted[i]) continue;
+          if (pick < 0 || group[i].depth < group[pick].depth - 1e-6
+            || (Math.abs(group[i].depth - group[pick].depth) <= 1e-6 && group[i].index < group[pick].index)) {
+            pick = i;
+          }
+        }
+      }
+      emitted[pick] = 1;
+      result.push(group[pick]);
+      for (const next of outgoing[pick]) indegree[next]--;
+    }
+  }
+  return result;
+}
+
 /** Convierte el modelo en polígonos de pantalla ya ordenados para pintar. */
 export function modelPolygons(model: Model, pose: Pose): Polygon[] {
   const light = lightDirection(pose.turn);
   const viewer = towardViewer(pose.turn);
-  const ordered = model.blocks
-    .map((block) => {
-      const centerU = (block.u[0] + block.u[1]) / 2;
-      const centerV = (block.v[0] + block.v[1]) / 2;
-      const [tx, ty] = pose.tangent;
-      const world: Point = [centerU * tx - centerV * ty, centerU * ty + centerV * tx];
-      return { block, depth: viewDepth(world, pose.turn) };
-    })
-    .sort((a, b) => a.block.layer - b.block.layer || a.depth - b.depth);
+  const ordered = prepareOrderedBlocks(model.blocks, pose);
 
   const polygons: Polygon[] = [];
-  for (const { block } of ordered) {
-    const corners = blockCorners(block, pose.tangent);
+  for (const { block, corners, screen } of ordered) {
     for (const face of Object.keys(FACE_INDICES) as Face[]) {
       const normal = faceNormal(corners, face);
       if (dot(normal, viewer) <= 1e-6) continue;
       const factor = brightness(normal, light);
       const base = block.faces?.[face] ?? block.color;
-      polygons.push({ points: FACE_INDICES[face].map((index) => toScreen(corners[index], pose)), color: shade(base, factor) });
+      polygons.push({ points: FACE_INDICES[face].map((index) => screen[index]), color: shade(base, factor) });
       for (const decal of block.decals ?? []) {
         if (decal.face !== face) continue;
         polygons.push({
