@@ -100,6 +100,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Hacer que Caminar y Bicicleta sigan los senderos al ritmo de los peatones, y habilitar el cuadrángulo junto al Coliseo como espacio transitable y futuro paradero de llegada.
 - [x] Animar básquet en el Coliseo, rotar el uso de las cinco canchas con dos o tres partidos por turno y hacer que los mismos jugadores sigan el recorrido anotado al paradero de recojo para esperar y subir uno a uno al bus celeste. Verificado con TypeScript, compilación, 30 pruebas unitarias y 22 ejecuciones Playwright: puntería a los aros, conexión del cuadrángulo, turnos, fila y embarque antes de la salida. Revisión con reloj simulado y capturas del Coliseo, la caminata, la fila y el embarque en escritorio y Pixel 7.
 - [x] Registrar en `AGENTS.md` la publicación en `main` mediante PR tras verificar el funcionamiento y las pruebas, y la eliminación de las ramas locales y remotas que ya estén integradas.
+- [x] Verificar la colocación exacta de Caminar y Bicicleta, el manejo con botones y teclado, la mayor velocidad de la bicicleta y el seguimiento de cámara. TypeScript, compilación, 32 pruebas unitarias y 22 ejecuciones Playwright; revisión visual en escritorio y Pixel 7.
 
 ### Próxima fase para agentes
 

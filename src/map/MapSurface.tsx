@@ -1,17 +1,18 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { MapPin } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, MapPin } from 'lucide-react';
 import type { Place, Point } from '../domain/campus.ts';
-import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, worldPoint, zoomAt } from './projection.ts';
+import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, unproject, worldPoint, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, projectTrees, renderBase } from './scene.ts';
 import type { MapMode, Scene, Theme } from './scene.ts';
 import { drawBusModel, drawCarModel, drawCyclist, drawPersonModel, walkPhase } from './models.ts';
-import { carPalette, personPalette, pickCarStyle, routeLength, samplePath, sampleRoute, shuttleSample } from './sprites.ts';
+import { carPalette, personPalette, pickCarStyle, sampleRoute, shuttleSample, type RouteSample } from './sprites.ts';
 import { courtBall, courtPlayersAt, type CourtPlayerPose } from './sports.ts';
-import { explorationNetwork, explorationRoute, explorationStart, type TravelMode } from './route.ts';
-import { campusTraffic, walkingDuration, walkingSpeed, walkingStepMs } from './traffic.ts';
+import type { TravelMode } from './route.ts';
+import { campusTraffic, walkingStepMs } from './traffic.ts';
 import { prepareSportsPickup, sportsFrame } from './sportsPickup.ts';
+import { followExplorer, stepExplorer } from './explorer.ts';
 
 type Props = {
   camera: Camera;
@@ -43,15 +44,12 @@ function distance(a: Point, b: Point): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
-type Trip = { points: readonly Point[]; start: number; duration: number };
-
-function explorerPose(trip: Trip, time: number) {
-  return samplePath(trip.points, trip.duration ? (time - trip.start) / 1000 * walkingSpeed : Infinity);
-}
-
-const exploreKeys: Readonly<Record<string, Point>> = {
-  ArrowUp: [0, -27], ArrowDown: [0, 27], ArrowLeft: [-27, 0], ArrowRight: [27, 0],
-};
+const exploreKeys = [
+  { key: 'ArrowUp', label: 'Mover arriba', direction: [0, -1], icon: ArrowUp },
+  { key: 'ArrowLeft', label: 'Mover a la izquierda', direction: [-1, 0], icon: ArrowLeft },
+  { key: 'ArrowDown', label: 'Mover abajo', direction: [0, 1], icon: ArrowDown },
+  { key: 'ArrowRight', label: 'Mover a la derecha', direction: [1, 0], icon: ArrowRight },
+] as const;
 
 function overlaps(a: DOMRect, b: DOMRect): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -67,7 +65,10 @@ export function MapSurface({
   const press = useRef<{ point: Point; moved: boolean } | null>(null);
   const labelLayer = useRef<HTMLDivElement>(null);
   const ambientElapsed = useRef(0);
-  const [trip, setTrip] = useState<Trip>();
+  const explorerRef = useRef<RouteSample>(undefined);
+  const [explorer, setExplorer] = useState<RouteSample>();
+  const heldDirections = useRef(new Map<string, Point>());
+  const [steering, setSteering] = useState<Point>();
   const scale = baseScale(view) * camera.zoom;
   const [centerX, centerY] = project(camera.center, camera.turn);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -77,8 +78,8 @@ export function MapSurface({
   const base = useMemo(() => renderBase(scene, camera.turn, theme, density, mode, trees, route),
     [scene, camera.turn, theme, density, mode, trees, route]);
   const silhouettes = useMemo(() => buildingSilhouettes(scene, camera.turn), [scene, camera.turn]);
-  const exploring = Boolean(explorerMode);
-  const network = useMemo(() => exploring ? explorationNetwork(scene) : [], [exploring, scene]);
+  const obstacles = useMemo(() => scene.areas.filter((area) => (area.kind === 'building' || area.kind === 'court') && isDrawn(area, scene))
+    .map(({ ring }) => ring), [scene]);
   const trafficActors = useMemo(() => campusTraffic(scene), [scene]);
   const pickup = useMemo(() => prepareSportsPickup(scene, trafficActors.bus), [scene, trafficActors.bus]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
@@ -113,7 +114,7 @@ export function MapSurface({
     const bounds = layer.getBoundingClientRect();
     const pins = [...layer.querySelectorAll<HTMLElement>('.map-pin:not([hidden])')];
     const taken = pins.flatMap((pin) => pin.querySelector('svg')?.getBoundingClientRect() ?? []);
-    const controls = layer.closest('.viewer')?.querySelectorAll('.identity, .tools, .map-modes, .explore-tools, .explore-hint, .map-controls, .minimap, .place-panel, .search-panel:not([hidden])');
+    const controls = layer.closest('.viewer')?.querySelectorAll('.identity, .tools, .map-modes, .explore-tools, .explore-hint, .explore-pad, .map-controls, .minimap, .place-panel, .search-panel:not([hidden])');
     for (const control of controls ?? []) taken.push(control.getBoundingClientRect());
     const ordered = pins.filter((pin) => pin.getAttribute('aria-pressed') === 'true')
       .concat(pins.filter((pin) => pin.getAttribute('aria-pressed') !== 'true'));
@@ -159,7 +160,6 @@ export function MapSurface({
       }),
     ]));
     const explorerPalette = { ...personPalette(theme, 'explorador'), shirt: '#ffcf77', shirtDark: '#a85c2b' };
-    const spawn = explorerMode && !trip ? explorationStart(network, camera.center, scene.arrivalArea) : undefined;
     const offsetX = view.width / 2 - centerX * scale;
     const offsetY = view.height / 2 - centerY * scale;
     const treeForeground = [...trees, ...walkway].map((tree) => {
@@ -200,9 +200,8 @@ export function MapSurface({
     const started = performance.now();
     function draw(time: number) {
       const elapsed = ambientElapsed.current + (ambient ? Math.max(0, time - started) : 0);
-      const moving = Boolean(explorerMode && trip && animation && time < trip.start + trip.duration);
-      if (ambient || moving) frame = requestAnimationFrame(draw);
-      if ((ambient || moving) && time - last < 42) return;
+      if (ambient) frame = requestAnimationFrame(draw);
+      if (ambient && time - last < 42) return;
       last = time;
       context.clearRect(0, 0, view.width, view.height);
 
@@ -274,17 +273,16 @@ export function MapSurface({
           addPlayer(player.courtId, player.pose, player.index, ambient && player.moving ? walkPhase(elapsed, walkingStepMs) : 0);
         }
       }
-      const explorer = trip ? explorerPose(trip, animation ? time : Infinity) : spawn && { position: spawn, tangent: [1, 0] as Point };
-      if (explorerMode && explorer) {
-        addActor(explorer.position, (x, y) => {
-          const pose = { x, y, scale, turn: camera.turn, tangent: explorer.tangent };
-          const phase = moving && trip ? walkPhase(time - trip.start, walkingStepMs) : 0;
-          if (explorerMode === 'walking') drawPersonModel(context, pose, phase, explorerPalette);
-          else drawCyclist(context, pose, phase, explorerPalette);
-        });
-      }
       queue.sort((a, b) => a.y - b.y);
       for (const item of queue) item.render();
+      // El personaje controlado sigue visible incluso al colocarlo sobre una fachada o bajo una copa.
+      if (explorerMode && explorer) {
+        const [x, y] = screenPoint(explorer.position, camera, view);
+        const pose = { x, y, scale, turn: camera.turn, tangent: explorer.tangent };
+        const phase = animation && steering ? walkPhase(time, explorerMode === 'cycling' ? 115 : walkingStepMs) : 0;
+        if (explorerMode === 'walking') drawPersonModel(context, pose, phase, explorerPalette);
+        else drawCyclist(context, pose, phase, explorerPalette);
+      }
     }
     draw(started);
     return () => {
@@ -292,28 +290,91 @@ export function MapSurface({
       cancelAnimationFrame(frame);
       context.clearRect(0, 0, view.width, view.height);
     };
-  }, [animation, camera, centerX, centerY, dpr, explorerMode, mode, network, pickup, scale, scene.arrivalArea, silhouettes, theme, trafficActors, trees, trip, view, walkway]);
+  }, [animation, camera, centerX, centerY, dpr, explorer, explorerMode, mode, pickup, scale, silhouettes, steering, theme, trafficActors, trees, view, walkway]);
 
   useEffect(() => {
     if (explorerMode) surface.current?.focus({ preventScroll: true });
+    else {
+      explorerRef.current = undefined;
+      setExplorer(undefined);
+    }
+    heldDirections.current.clear();
+    setSteering(undefined);
   }, [explorerMode]);
 
-  useEffect(() => {
-    if (!animation) {
-      setTrip((current) => current?.duration ? { points: current.points, start: 0, duration: 0 } : current);
-    }
-  }, [animation]);
+  const moveExplorer = useCallback((direction: Point, seconds: number) => {
+    const current = explorerRef.current;
+    if (!current || !explorerMode) return;
+    const next = stepExplorer(current.position, direction, seconds, camera.turn, explorerMode, obstacles);
+    if (next.position !== current.position) {
+      onCamera((mapCamera) => followExplorer(mapCamera, current.position, next.position, view));
+    } else if (next.tangent[0] === current.tangent[0] && next.tangent[1] === current.tangent[1]) return;
+    explorerRef.current = next;
+    setExplorer(next);
+  }, [camera.turn, explorerMode, obstacles, onCamera, view]);
 
-  function exploreTo(target: Point) {
-    if (!explorerMode) return;
-    const start = performance.now();
-    const from = trip ? explorerPose(trip, animation ? start : Infinity)?.position : explorationStart(network, camera.center, scene.arrivalArea);
-    if (!from) return;
-    const points = explorationRoute(network, from, target, scene.arrivalArea);
-    if (!points) return;
-    const duration = walkingDuration(routeLength(points));
-    if (duration > 0) setTrip({ points, start, duration: animation ? duration : 0 });
+  useEffect(() => {
+    if (!steering) return;
+    const direction = steering;
+    let last = performance.now();
+    let frame: number;
+    function tick(now: number) {
+      frame = requestAnimationFrame(tick);
+      if (now - last < 30) return;
+      moveExplorer(direction, Math.min(now - last, 60) / 1000);
+      last = now;
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [moveExplorer, steering]);
+
+  function positionExplorer(position: Point) {
+    stopExploringInput();
+    const pose: RouteSample = { position, tangent: unproject([1, 0], camera.turn) };
+    explorerRef.current = pose;
+    setExplorer(pose);
+    surface.current?.focus({ preventScroll: true });
   }
+
+  function stopExploringInput() {
+    heldDirections.current.clear();
+    setSteering(undefined);
+  }
+
+  useEffect(() => {
+    window.addEventListener('blur', stopExploringInput);
+    return () => window.removeEventListener('blur', stopExploringInput);
+  }, []);
+
+  const holdDirection = useCallback((source: string, direction?: Point) => {
+    const inputs = heldDirections.current;
+    if (direction) {
+      if (!explorerRef.current || inputs.has(source)) return;
+      inputs.set(source, direction);
+    } else if (!inputs.delete(source)) return;
+    const [x, y] = [...inputs.values()].reduce<Point>(([x, y], [dx, dy]) => [x + dx, y + dy], [0, 0]);
+    const next: Point | undefined = x || y ? [Math.sign(x), Math.sign(y)] : undefined;
+    if (direction && next) moveExplorer(next, 0.15);
+    setSteering(next);
+  }, [moveExplorer]);
+
+  useEffect(() => {
+    if (!explorerMode) return;
+    function keyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      const direction = exploreKeys.find(({ key }) => key === event.key)?.direction;
+      if (!direction || (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable], dialog'))) return;
+      event.preventDefault();
+      holdDirection(event.key, direction);
+    }
+    const keyUp = (event: KeyboardEvent) => holdDirection(event.key);
+    window.addEventListener('keydown', keyDown);
+    window.addEventListener('keyup', keyUp);
+    return () => {
+      window.removeEventListener('keydown', keyDown);
+      window.removeEventListener('keyup', keyUp);
+    };
+  }, [explorerMode, holdDirection]);
 
   useEffect(() => {
     const element = surface.current;
@@ -363,8 +424,7 @@ export function MapSurface({
     if (!canceled && press.current && !press.current.moved) {
       const point = relativePoint(event, event.currentTarget);
       if (explorerMode) {
-        exploreTo(worldPoint(point, camera, view));
-        event.currentTarget.focus({ preventScroll: true });
+        positionExplorer(worldPoint(point, camera, view));
         press.current = null;
         return;
       }
@@ -403,15 +463,12 @@ export function MapSurface({
       data-exploring={explorerMode}
       tabIndex={explorerMode ? 0 : undefined}
       onKeyDown={(event) => {
-        if (!explorerMode || event.target !== event.currentTarget) return;
-        const delta = exploreKeys[event.key];
-        if (!delta) return;
-        event.preventDefault();
-        const current = trip?.points.at(-1) ?? explorationStart(network, camera.center, scene.arrivalArea);
-        if (!current) return;
-        const [x, y] = screenPoint(current, camera, view);
-        exploreTo(worldPoint([x + delta[0], y + delta[1]], camera, view));
+        if (explorerMode && event.key === 'Enter' && event.target === event.currentTarget && !explorerRef.current) {
+          event.preventDefault();
+          positionExplorer(camera.center);
+        }
       }}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) stopExploringInput(); }}
       onPointerDown={startPointer}
       onPointerMove={movePointer}
       onPointerUp={finishPointer}
@@ -446,7 +503,11 @@ export function MapSurface({
               key={place.id}
               style={{ left, top }}
               hidden={!visible}
-              onClick={() => explorerMode ? exploreTo(position) : onSelect(place)}
+              onClick={(event) => {
+                if (!explorerMode) onSelect(place);
+                else if (event.detail && surface.current) positionExplorer(worldPoint(relativePoint(event, surface.current), camera, view));
+                else positionExplorer(position);
+              }}
             >
               <MapPin size={18} aria-hidden="true" />
               <span>{place.name}</span>
@@ -454,6 +515,30 @@ export function MapSurface({
           );
         })}
       </div>
+      {explorerMode && explorer && (
+        <div className="explore-pad" role="group" aria-label="Mover personaje">
+          {exploreKeys.map(({ key, label, direction, icon: Arrow }) => (
+            <button
+              key={key}
+              type="button"
+              aria-label={label}
+              className="icon-button"
+              data-held={(direction[0] ? steering?.[0] === direction[0] : steering?.[1] === direction[1]) || undefined}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                holdDirection(`${key}:${event.pointerId}`, direction);
+              }}
+              onPointerUp={(event) => holdDirection(`${key}:${event.pointerId}`)}
+              onLostPointerCapture={(event) => holdDirection(`${key}:${event.pointerId}`)}
+              onClick={(event) => { if (event.detail === 0) moveExplorer(direction, 0.15); }}
+            >
+              <Arrow size={18} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

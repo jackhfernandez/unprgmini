@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
 import {
-  buildingPassages, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths, pickupWalk,
+  buildingPassages, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
   removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
-import { campusRoute, explorationNetwork, explorationRoute } from '../src/map/route.ts';
+import { campusRoute } from '../src/map/route.ts';
 import { createScene, isDrawn, projectTrees, propSlots } from '../src/map/scene.ts';
 import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
@@ -118,7 +118,7 @@ test('los jugadores y la pelota permanecen dentro de las cinco canchas', () => {
   }
 });
 
-test('el recorrido deportivo evita las huellas y conecta la explanada de llegada con el recojo', () => {
+test('el recorrido deportivo y la explanada de llegada dejan libres las huellas', () => {
   const obstacleRings = scene.areas.filter(({ kind }) => kind === 'building' || kind === 'court').map(({ ring }) => ring);
   for (const line of sportsWalks) {
     const path = line.map(toWorld);
@@ -128,14 +128,10 @@ test('el recorrido deportivo evita las huellas y conecta la explanada de llegada
     }
   }
   const area = scene.arrivalArea;
-  const destination = area.reduce<Point>(([x, y], point) => [x + point[0] / 4, y + point[1] / 4], [0, 0]);
-  const other: Point = [(destination[0] + area[0][0]) / 2, (destination[1] + area[0][1]) / 2];
-  const network = explorationNetwork(scene);
-  const path = explorationRoute(network, toWorld(pickupWalk.at(-1)!), destination, area);
-  assert.ok(path && path.length > 2);
-  assert.deepEqual(path.at(-1), destination);
-  assert.deepEqual(explorationRoute(network, destination, other, area), [destination, other]);
-  assert.ok(explorationRoute(network, other, toWorld(pickupWalk.at(-1)!), area));
+  const center = area.reduce<Point>(([x, y], point) => [x + point[0] / 4, y + point[1] / 4], [0, 0]);
+  assert.ok(pointInRing(center, scene.coverage));
+  assert.ok(!obstacleRings.some((ring) => pointInRing(center, ring)));
+  assert.ok(scene.passages.some(({ points }) => points.filter(([east, south]) => area.some(([x, y]) => x === east && y === south)).length >= 2));
 });
 
 test('las cinco canchas rotan y los mismos equipos terminan de subir durante la parada', () => {

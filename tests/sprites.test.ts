@@ -100,7 +100,7 @@ test('el bus entra, frena hasta el paradero, espera y sale antes de la siguiente
   assert.equal(shuttleDistance(plan, 60000), 0);
 });
 
-test('el explorador y los jugadores terminan su recorrido sin reiniciarlo', async () => {
+test('los jugadores terminan su recorrido sin reiniciarlo', async () => {
   const { samplePath } = await import('../src/map/sprites.ts');
   const path: Point[] = [[0, 0], [10, 0], [10, 20]];
   assert.deepEqual(samplePath(path, -10), { position: [0, 0], tangent: [1, 0] });

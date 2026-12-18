@@ -138,6 +138,7 @@ export function App() {
       if ((event.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
       const key = event.key.toLowerCase();
       if (arrows[event.key]) {
+        if (explorerMode) return;
         if (view.width && view.height) setCamera((current) => panCamera(current, arrows[event.key], view));
       } else {
         switch (key) {
@@ -285,7 +286,7 @@ export function App() {
         <button className="tool-button" type="button" aria-pressed={explorerMode === 'cycling'} onClick={() => setExplorerMode((current) => current === 'cycling' ? undefined : 'cycling')}>
           <Bike size={17} aria-hidden="true" /> Bicicleta
         </button>
-        {explorerMode && <p id="explore-hint" className="explore-hint" role="status">Toca el mapa o usa las flechas para seguir los senderos.</p>}
+        {explorerMode && <p id="explore-hint" className="explore-hint" role="status">Toca el mapa para colocarte. Usa las flechas o los botones para moverte.</p>}
       </nav>
 
       <MiniMap scene={scene} camera={camera} view={view} route={route?.points} focus={(center) => setCamera((current) => ({ ...current, center }))} />
@@ -344,7 +345,7 @@ export function App() {
         </div>
         <dl>
           <dt>Mover el mapa</dt><dd>Arrastra o usa las flechas.</dd>
-          <dt>Explorar la maqueta</dt><dd>Elige Caminar o Bicicleta y toca el mapa para moverte por los senderos. También puedes usar las flechas con la maqueta enfocada.</dd>
+          <dt>Explorar la maqueta</dt><dd>Elige Caminar o Bicicleta y toca el mapa para colocar al personaje (<kbd>Intro</kbd> lo coloca en el centro). Muévete con las flechas o los botones de dirección; la cámara te acompaña.</dd>
           <dt>Acercar y alejar</dt><dd>Rueda, pellizco o <kbd>+</kbd> <kbd>−</kbd>.</dd>
           <dt>Girar la vista</dt><dd>Botones de giro o <kbd>Q</kbd> <kbd>E</kbd>.</dd>
           <dt>Buscar y volver</dt><dd><kbd>/</kbd> para buscar, <kbd>H</kbd> para volver.</dd>
