@@ -2,50 +2,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { MapPin } from 'lucide-react';
 import type { Place, Point } from '../domain/campus.ts';
-import { baseScale, closestPointOnSegment, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, worldPoint, zoomAt } from './projection.ts';
+import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, worldPoint, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, projectTrees, renderBase } from './scene.ts';
 import type { MapMode, Scene, Theme } from './scene.ts';
-import { busStop, volleyballCourtId } from '../data/landmarks.ts';
 import { drawBusModel, drawCarModel, drawCyclist, drawPersonModel, walkPhase } from './models.ts';
-import { carPalette, distanceAlong, personPalette, pickCarStyle, sampleRoute, shuttleQueue, shuttleSample } from './sprites.ts';
-import type { ShuttlePlan } from './sprites.ts';
-import type { CarVariant } from './sprites.ts';
-import { courtBall, courtPlay, courtPlayersAt } from './sports.ts';
-import type { TravelMode } from './route.ts';
-
-type VehicleSpec = {
-  id: string;
-  route: readonly Point[] | undefined;
-  duration: number;
-  offset: number;
-  reverse?: boolean;
-  roundTrip?: boolean;
-  laneOffset: number;
-  variant?: CarVariant;
-};
-
-type PedestrianSpec = {
-  id: string;
-  route: readonly Point[] | undefined;
-  duration: number;
-  offset: number;
-  reverse?: boolean;
-  roundTrip?: boolean;
-  laneOffset: number;
-  stepMs: number;
-};
-
-function joinRoutes(...segments: (readonly Point[] | undefined)[]): Point[] | undefined {
-  const merged: Point[] = [];
-  for (const segment of segments) {
-    if (!segment || segment.length < 2) return undefined;
-    const end = merged.at(-1);
-    if (end && distance(end, segment[0]) > 0.01) return undefined;
-    merged.push(...(end ? segment.slice(1) : segment));
-  }
-  return merged;
-}
+import { carPalette, personPalette, pickCarStyle, routeLength, samplePath, sampleRoute, shuttleSample } from './sprites.ts';
+import { courtBall, courtPlayersAt, type CourtPlayerPose } from './sports.ts';
+import { explorationNetwork, explorationRoute, explorationStart, type TravelMode } from './route.ts';
+import { campusTraffic, walkingDuration, walkingSpeed, walkingStepMs } from './traffic.ts';
+import { prepareSportsPickup, sportsFrame } from './sportsPickup.ts';
 
 type Props = {
   camera: Camera;
@@ -77,31 +43,10 @@ function distance(a: Point, b: Point): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
-type Trip = { from: Point; to: Point; start: number; duration: number };
+type Trip = { points: readonly Point[]; start: number; duration: number };
 
-function tripPosition(trip: Trip, time: number): Point {
-  const fraction = trip.duration ? Math.min(1, Math.max(0, (time - trip.start) / trip.duration)) : 1;
-  return [
-    trip.from[0] + (trip.to[0] - trip.from[0]) * fraction,
-    trip.from[1] + (trip.to[1] - trip.from[1]) * fraction,
-  ];
-}
-
-function groundPosition(point: Point, buildings: readonly (readonly Point[])[]): Point {
-  const footprint = buildings.find((ring) => pointInRing(point, ring));
-  if (!footprint) return point;
-  let best = point;
-  let gap = Infinity;
-  for (const [index, a] of footprint.entries()) {
-    const edge = closestPointOnSegment(point, a, footprint[(index + 1) % footprint.length]);
-    const length = distance(point, edge);
-    if (length >= gap || !length) continue;
-    const candidate: Point = [edge[0] + (edge[0] - point[0]) / length * 2, edge[1] + (edge[1] - point[1]) / length * 2];
-    if (buildings.some((ring) => pointInRing(candidate, ring))) continue;
-    best = candidate;
-    gap = length;
-  }
-  return best;
+function explorerPose(trip: Trip, time: number) {
+  return samplePath(trip.points, trip.duration ? (time - trip.start) / 1000 * walkingSpeed : Infinity);
 }
 
 const exploreKeys: Readonly<Record<string, Point>> = {
@@ -121,6 +66,7 @@ export function MapSurface({
   const pointers = useRef(new Map<number, Point>());
   const press = useRef<{ point: Point; moved: boolean } | null>(null);
   const labelLayer = useRef<HTMLDivElement>(null);
+  const ambientElapsed = useRef(0);
   const [trip, setTrip] = useState<Trip>();
   const scale = baseScale(view) * camera.zoom;
   const [centerX, centerY] = project(camera.center, camera.turn);
@@ -131,88 +77,10 @@ export function MapSurface({
   const base = useMemo(() => renderBase(scene, camera.turn, theme, density, mode, trees, route),
     [scene, camera.turn, theme, density, mode, trees, route]);
   const silhouettes = useMemo(() => buildingSilhouettes(scene, camera.turn), [scene, camera.turn]);
-  const footprints = useMemo(() => scene.areas.filter((area) => area.kind === 'building' && isDrawn(area, scene))
-    .map(({ ring }) => ring), [scene]);
-  const trafficActors = useMemo(() => {
-    const way = (id: string) => scene.streets.find((street) => street.id === id)?.points;
-    const huamachuco = way('osm-way-91235612');
-    const juan = way('osm-way-89025813');
-    const julioSouth = way('osm-way-642337441')?.slice().reverse();
-    const julioNorth = way('osm-way-1181199109')?.slice(0, 4);
-    const mayo = way('osm-way-91116267');
-    const emiliano = way('osm-way-91235667');
-    const oval = scene.plaza?.path;
-
-    const corridor = joinRoutes(huamachuco, juan, julioSouth, julioNorth);
-    const mayoToJuan = joinRoutes(mayo, juan?.slice(5), julioSouth, julioNorth);
-    const plazaApproach = joinRoutes(
-      way('osm-way-1209870953'),
-      oval && [...oval.slice(14), ...oval.slice(1, 5)],
-      way('osm-way-1209870951'),
-    );
-
-    const vehicles: VehicleSpec[] = [
-      { id: 'vehiculo-juan-1', route: corridor, duration: 44000, offset: 22000, laneOffset: 2.2, variant: 'sedan' },
-      { id: 'vehiculo-juan-2', route: corridor, duration: 48000, offset: 17500, laneOffset: 2.2, variant: 'combi' },
-      { id: 'vehiculo-juan-3', route: corridor, duration: 46000, offset: 18000, reverse: true, laneOffset: 2.2, variant: 'mototaxi' },
-      { id: 'vehiculo-juan-4', route: corridor, duration: 42000, offset: 31000, reverse: true, laneOffset: 2.2, variant: 'sedan' },
-      { id: 'vehiculo-mayo-1', route: mayoToJuan, duration: 38000, offset: 12000, laneOffset: 2.2, variant: 'mototaxi' },
-      { id: 'vehiculo-emiliano-1', route: emiliano, duration: 36000, offset: 6000, roundTrip: true, laneOffset: 2.0 },
-    ];
-    const pedestrians: PedestrianSpec[] = [
-      { id: 'peaton-ovalo-1', route: oval, duration: 42000, offset: 0, laneOffset: 0.45, stepMs: 185 },
-      { id: 'peaton-ovalo-2', route: oval, duration: 45000, offset: 15000, laneOffset: 0.45, stepMs: 195 },
-      { id: 'peaton-ovalo-3', route: oval, duration: 47000, offset: 28000, reverse: true, laneOffset: 0.45, stepMs: 205 },
-      { id: 'peaton-pabellon-1', route: way('osm-way-1209870948')?.slice(4), duration: 64000, offset: 12000, roundTrip: true, laneOffset: 0.45, stepMs: 180 },
-      { id: 'peaton-pabellon-2', route: way('osm-way-1209870948')?.slice(3), duration: 84000, offset: 48000, roundTrip: true, laneOffset: 0.45, stepMs: 200 },
-      { id: 'peaton-parque-1', route: way('osm-way-1209870939'), duration: 72000, offset: 16000, roundTrip: true, laneOffset: 0.4, stepMs: 190 },
-      { id: 'peaton-plaza-1', route: plazaApproach, duration: 44000, offset: 8000, roundTrip: true, laneOffset: 0.4, stepMs: 185 },
-      { id: 'peaton-virgencita-1', route: way('osm-way-1582400544'), duration: 42000, offset: 19000, roundTrip: true, laneOffset: 0.4, stepMs: 195 },
-      { id: 'peaton-oeste-1', route: way('osm-way-1209870877'), duration: 96000, offset: 22000, roundTrip: true, laneOffset: 0.45, stepMs: 195 },
-    ];
-    // Bus universitario: entra por Av. Huamachuco, rodea las losas, para en el paradero y sale por donde entró.
-    const reversed = (points: readonly Point[] | undefined) => points?.slice().reverse();
-    const huamachucoSouth = way('osm-way-642336421');
-    const gateSpur = way('osm-way-1188723895');
-    const busService = way('osm-way-877805989');
-    const busLink = way('osm-way-1192777256');
-    const eastService = way('osm-way-369938623');
-    const southService = way('osm-way-1384061310');
-    const northService = way('osm-way-551192021');
-    const inbound = joinRoutes(reversed(huamachucoSouth), huamachuco?.slice(0, 4), reversed(gateSpur), reversed(busService)?.slice(0, 7), busLink);
-    const loop = joinRoutes(
-      eastService?.slice(9, 12),
-      way('osm-way-1384061309'),
-      reversed(southService?.slice(6, 9)),
-      way('osm-way-1582400542'),
-      way('osm-way-1209870964'),
-      reversed(way('osm-way-1209870973')),
-      northService?.slice(2),
-      eastService?.slice(6, 10),
-    );
-    const outbound = joinRoutes(reversed(busLink), busService?.slice(2), gateSpur, reversed(huamachuco?.slice(0, 4)), huamachucoSouth);
-    const busRoute = joinRoutes(inbound, loop, outbound);
-    const bus: ShuttlePlan = {
-      route: busRoute,
-      stopAt: distanceAlong(busRoute, toWorld(busStop)),
-      speed: 7.5,
-      brake: 16,
-      dwell: 14000,
-      // Ilustrativo: un bus cada tres minutos. No representa un horario real.
-      period: 180000,
-      offset: 25000,
-      laneOffset: 1.7,
-    };
-    return { vehicles, pedestrians, bus };
-  }, [scene.plaza, scene.streets]);
-  const games = useMemo(() => places
-    .filter((place) => place.id.startsWith('losa-'))
-    .flatMap((place, index) => {
-      const court = scene.areas.find(({ id, kind }) => id === place.featureId && kind === 'court');
-      if (!court || !isDrawn(court, scene)) return [];
-      const play = courtPlay(court.ring, court.id === volleyballCourtId ? 'voley' : 'fulbito', index);
-      return play ? [{ ...play, id: court.id }] : [];
-    }), [places, scene]);
+  const exploring = Boolean(explorerMode);
+  const network = useMemo(() => exploring ? explorationNetwork(scene) : [], [exploring, scene]);
+  const trafficActors = useMemo(() => campusTraffic(scene), [scene]);
+  const pickup = useMemo(() => prepareSportsPickup(scene, trafficActors.bus), [scene, trafficActors.bus]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
   const pixelHeight = Math.max(1, Math.round(view.height * dpr));
 
@@ -282,25 +150,16 @@ export function MapSurface({
       ...person,
       palette: personPalette(theme, person.id),
     }));
-    const busStopWorld = toWorld(busStop);
-    const queuePalettes = new Map<string, ReturnType<typeof personPalette>>();
-    const queuePalette = (id: string) => {
-      let palette = queuePalettes.get(id);
-      if (!palette) {
-        palette = personPalette(theme, id);
-        queuePalettes.set(id, palette);
-      }
-      return palette;
-    };
-    const preparedGames = games.map((game) => ({
-      game,
-      palettes: game.roster.map((player) => {
-        const base = personPalette(theme, `${game.id}-equipo-${player.team}-jugador-${player.index}`);
+    const sportsPalettes = new Map(pickup?.courts.map(({ id, game }) => [
+      id,
+      game.roster.map((player) => {
+        const base = personPalette(theme, `${id}-equipo-${player.team}-jugador-${player.index}`);
         const [shirt, shirtDark] = game.teams[player.team][theme];
         return { ...base, shirt, shirtDark };
       }),
-    }));
+    ]));
     const explorerPalette = { ...personPalette(theme, 'explorador'), shirt: '#ffcf77', shirtDark: '#a85c2b' };
+    const spawn = explorerMode && !trip ? explorationStart(network, camera.center, scene.arrivalArea) : undefined;
     const offsetX = view.width / 2 - centerX * scale;
     const offsetY = view.height / 2 - centerY * scale;
     const treeForeground = [...trees, ...walkway].map((tree) => {
@@ -338,7 +197,9 @@ export function MapSurface({
 
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.imageSmoothingEnabled = false;
+    const started = performance.now();
     function draw(time: number) {
+      const elapsed = ambientElapsed.current + (ambient ? Math.max(0, time - started) : 0);
       const moving = Boolean(explorerMode && trip && animation && time < trip.start + trip.duration);
       if (ambient || moving) frame = requestAnimationFrame(draw);
       if ((ambient || moving) && time - last < 42) return;
@@ -352,8 +213,15 @@ export function MapSurface({
         if (isOccludedByBuildings(position, camera.turn, silhouettes)) return;
         queue.push({ y, render: () => behindTrees(context, x, y, () => render(x, y)) });
       }
+      function addPlayer(id: string, player: CourtPlayerPose, index: number, phase: number) {
+        const palette = sportsPalettes.get(id)?.[index];
+        if (!palette) return;
+        addActor(player.position, (x, y) => {
+          drawPersonModel(context, { x, y, scale, turn: camera.turn, tangent: player.tangent }, phase, palette);
+        });
+      }
       for (const vehicle of ambient ? preparedVehicles : []) {
-        const sample = sampleRoute(vehicle.route, time + vehicle.offset, vehicle.duration, {
+        const sample = sampleRoute(vehicle.route, elapsed + vehicle.offset, vehicle.duration, {
           reverse: vehicle.reverse,
           roundTrip: vehicle.roundTrip,
           laneOffset: vehicle.laneOffset,
@@ -365,62 +233,52 @@ export function MapSurface({
         });
       }
       for (const person of ambient ? preparedPedestrians : []) {
-        const sample = sampleRoute(person.route, time + person.offset, person.duration, {
+        const sample = sampleRoute(person.route, elapsed + person.offset, person.duration, {
           reverse: person.reverse,
           roundTrip: person.roundTrip,
-          laneOffset: person.laneOffset,
         });
         if (!sample) continue;
         addActor(sample.position, (x, y) => {
           const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
-          drawPersonModel(context, pose, walkPhase(time + person.offset, person.stepMs), person.palette);
+          drawPersonModel(context, pose, walkPhase(elapsed + person.offset, walkingStepMs), person.palette);
         });
       }
-      const busSample = ambient ? shuttleSample(trafficActors.bus, time) : null;
+      const busSample = mode !== 'layers' && pickup && (ambient || elapsed > 0)
+        ? shuttleSample(trafficActors.bus, pickup.busClockStart + elapsed) : null;
       if (busSample) {
         addActor(busSample.position, (x, y) => {
           const pose = { x, y, scale, turn: camera.turn, tangent: busSample.tangent };
           drawBusModel(context, pose, theme);
         });
       }
-      const queuePeople = mode === 'layers' ? [] : shuttleQueue(trafficActors.bus, busStopWorld, ambient ? time : 0);
-      for (const person of queuePeople) {
-        addActor(person.position, (x, y) => {
-          const pose = { x, y, scale, turn: camera.turn, tangent: person.tangent };
-          const phase = ambient && person.moving ? walkPhase(person.walkTime, 185) : 0;
-          drawPersonModel(context, pose, phase, queuePalette(person.id));
-        });
-      }
-      const playTime = ambient ? time : 900;
-      (mode === 'layers' ? [] : preparedGames).forEach(({ game, palettes }, index) => {
-        const gameTime = playTime + index * 600;
-        const ball = courtBall(game.ball, gameTime, game.sport);
-        const poses = courtPlayersAt(game, gameTime, ball.position);
-        poses.forEach((player, playerIndex) => {
-          addActor(player.position, (x, y) => {
-            const pose = { x, y, scale, turn: camera.turn, tangent: player.tangent };
-            const phase = ambient ? walkPhase(gameTime + playerIndex * 110, 165) : 0;
-            drawPersonModel(context, pose, phase, palettes[playerIndex]);
+      if (pickup && mode !== 'layers') {
+        const sports = sportsFrame(pickup, elapsed);
+        for (const { court: { id, game } } of sports.activeGames) {
+          const ball = courtBall(game.ball, sports.time, game.sport);
+          const poses = courtPlayersAt(game, sports.time, ball.position);
+          poses.forEach((player, index) => {
+            addPlayer(id, player, index, ambient ? walkPhase(sports.time + index * 110, 165) : 0);
           });
-        });
-        addActor(ball.position, (x, y) => {
-          context.beginPath();
-          context.ellipse(x, y, 0.34 * scale, 0.18 * scale, 0, 0, Math.PI * 2);
-          context.fillStyle = '#2c352b55';
-          context.fill();
-          context.beginPath();
-          context.arc(x, y - ball.height * scale, Math.max(1.2, 0.28 * scale), 0, Math.PI * 2);
-          context.fillStyle = theme === 'night' ? '#ffd9a0' : '#fff4d3';
-          context.fill();
-        });
-      });
-      if (explorerMode) {
-        const position = trip ? tripPosition(trip, animation ? time : Infinity) : groundPosition(camera.center, footprints);
-        const length = trip ? distance(trip.from, trip.to) : 0;
-        const tangent: Point = trip && length ? [(trip.to[0] - trip.from[0]) / length, (trip.to[1] - trip.from[1]) / length] : [1, 0];
-        addActor(position, (x, y) => {
-          const pose = { x, y, scale, turn: camera.turn, tangent };
-          const phase = moving ? walkPhase(time, explorerMode === 'cycling' ? 115 : 160) : 0;
+          addActor(ball.position, (x, y) => {
+            context.beginPath();
+            context.ellipse(x, y, 0.34 * scale, 0.18 * scale, 0, 0, Math.PI * 2);
+            context.fillStyle = '#2c352b55';
+            context.fill();
+            context.beginPath();
+            context.arc(x, y - ball.height * scale, Math.max(1.2, 0.28 * scale), 0, Math.PI * 2);
+            context.fillStyle = game.sport === 'basquet' ? '#ed874c' : theme === 'night' ? '#ffd9a0' : '#fff4d3';
+            context.fill();
+          });
+        }
+        for (const player of sports.walkers) {
+          addPlayer(player.courtId, player.pose, player.index, ambient && player.moving ? walkPhase(elapsed, walkingStepMs) : 0);
+        }
+      }
+      const explorer = trip ? explorerPose(trip, animation ? time : Infinity) : spawn && { position: spawn, tangent: [1, 0] as Point };
+      if (explorerMode && explorer) {
+        addActor(explorer.position, (x, y) => {
+          const pose = { x, y, scale, turn: camera.turn, tangent: explorer.tangent };
+          const phase = moving && trip ? walkPhase(time - trip.start, walkingStepMs) : 0;
           if (explorerMode === 'walking') drawPersonModel(context, pose, phase, explorerPalette);
           else drawCyclist(context, pose, phase, explorerPalette);
         });
@@ -428,25 +286,33 @@ export function MapSurface({
       queue.sort((a, b) => a.y - b.y);
       for (const item of queue) item.render();
     }
-    draw(performance.now());
+    draw(started);
     return () => {
+      if (ambient) ambientElapsed.current += performance.now() - started;
       cancelAnimationFrame(frame);
       context.clearRect(0, 0, view.width, view.height);
     };
-  }, [animation, camera, centerX, centerY, dpr, explorerMode, footprints, games, mode, scale, silhouettes, theme, trafficActors, trees, trip, view, walkway]);
+  }, [animation, camera, centerX, centerY, dpr, explorerMode, mode, network, pickup, scale, scene.arrivalArea, silhouettes, theme, trafficActors, trees, trip, view, walkway]);
 
   useEffect(() => {
     if (explorerMode) surface.current?.focus({ preventScroll: true });
   }, [explorerMode]);
 
+  useEffect(() => {
+    if (!animation) {
+      setTrip((current) => current?.duration ? { points: current.points, start: 0, duration: 0 } : current);
+    }
+  }, [animation]);
+
   function exploreTo(target: Point) {
     if (!explorerMode) return;
     const start = performance.now();
-    const from = trip ? tripPosition(trip, animation ? start : Infinity) : groundPosition(camera.center, footprints);
-    const to = groundPosition(target, footprints);
-    const speed = explorerMode === 'cycling' ? 87 : 42;
-    const duration = animation ? Math.min(2100, distance(from, to) / speed * 1000) : 0;
-    setTrip({ from, to, start, duration });
+    const from = trip ? explorerPose(trip, animation ? start : Infinity)?.position : explorationStart(network, camera.center, scene.arrivalArea);
+    if (!from) return;
+    const points = explorationRoute(network, from, target, scene.arrivalArea);
+    if (!points) return;
+    const duration = walkingDuration(routeLength(points));
+    if (duration > 0) setTrip({ points, start, duration: animation ? duration : 0 });
   }
 
   useEffect(() => {
@@ -541,7 +407,8 @@ export function MapSurface({
         const delta = exploreKeys[event.key];
         if (!delta) return;
         event.preventDefault();
-        const current = trip?.to ?? groundPosition(camera.center, footprints);
+        const current = trip?.points.at(-1) ?? explorationStart(network, camera.center, scene.arrivalArea);
+        if (!current) return;
         const [x, y] = screenPoint(current, camera, view);
         exploreTo(worldPoint([x + delta[0], y + delta[1]], camera, view));
       }}

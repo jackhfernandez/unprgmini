@@ -145,13 +145,22 @@ export function sampleRoute(
 
   const effectiveOffset = backward ? -laneOffset : laneOffset;
   const path = offsetPolyline(points, effectiveOffset);
+  const sample = samplePath(path, phase * routeLength(path));
+  return sample && backward
+    ? { ...sample, tangent: [-sample.tangent[0] || 0, -sample.tangent[1] || 0] }
+    : sample;
+}
+
+/** Muestreo de un viaje que termina en el último punto, sin reiniciar la ruta. */
+export function samplePath(path: readonly Point[], distance: number): RouteSample | null {
+  if (!path.length) return null;
   const lengths = cumulativeLengths(path);
   const total = lengths[lengths.length - 1];
   if (total <= 0) return { position: path[0], tangent: [1, 0] };
 
-  const distance = phase * total;
+  const progress = Math.min(total, Math.max(0, distance));
   let segment = 0;
-  while (segment < lengths.length - 2 && lengths[segment + 1] < distance) {
+  while (segment < lengths.length - 2 && lengths[segment + 1] < progress) {
     segment++;
   }
 
@@ -160,7 +169,7 @@ export function sampleRoute(
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const segLen = Math.hypot(dx, dy);
-  const fraction = segLen > 0 ? (distance - lengths[segment]) / segLen : 0;
+  const fraction = segLen > 0 ? (progress - lengths[segment]) / segLen : 0;
   const position: Point = [a[0] + dx * fraction, a[1] + dy * fraction];
 
   let tx = dx;
@@ -177,8 +186,7 @@ export function sampleRoute(
     }
   }
   const tLen = Math.hypot(tx, ty) || 1;
-  const sign = backward ? -1 : 1;
-  return { position, tangent: [(sign * tx / tLen) || 0, (sign * ty / tLen) || 0] };
+  return { position, tangent: [(tx / tLen) || 0, (ty / tLen) || 0] };
 }
 
 type PaintSwatch = {
@@ -376,162 +384,6 @@ export function shuttleSample(plan: ShuttlePlan, time: number): RouteSample | nu
   if (distance === null || !plan.route) return null;
   const total = routeLength(plan.route);
   return sampleRoute(plan.route, Math.min(distance / total, 0.99999), 1, { laneOffset: plan.laneOffset ?? 0 });
-}
-
-export type QueuePerson = {
-  id: string;
-  position: Point;
-  tangent: Point;
-  state: 'arriving' | 'waiting' | 'boarding';
-  moving: boolean;
-  /** Tiempo de caminata en milisegundos para la fase de zancada. */
-  walkTime: number;
-};
-
-function lerpPoint(a: Point, b: Point, t: number): Point {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-}
-
-function unitDirection(from: Point, to: Point, fallback: Point): Point {
-  const dx = to[0] - from[0];
-  const dy = to[1] - from[1];
-  const len = Math.hypot(dx, dy);
-  return len > 1e-6 ? [dx / len, dy / len] : fallback;
-}
-
-/**
- * Cola determinista en el paradero sincronizada con el reloj del bus universitario:
- * las personas esperan en la vereda mirando hacia la vía, suben una a una por la puerta
- * delantera derecha mientras el bus está detenido y la fila se vuelve a formar antes del
- * siguiente paso.
- */
-export function shuttleQueue(
-  plan: ShuttlePlan,
-  stop: Point,
-  time: number,
-  count = 6,
-): QueuePerson[] {
-  const timing = shuttleTiming(plan);
-  if (!timing || !plan.route || count <= 0 || plan.period <= 0) return [];
-  const stopSample = sampleRoute(plan.route, Math.min(plan.stopAt / timing.total, 0.99999), 1, {
-    laneOffset: plan.laneOffset ?? 0,
-  });
-  if (!stopSample) return [];
-
-  const [tx, ty] = stopSample.tangent;
-  const rx = -ty;
-  const ry = tx;
-  const towardRoad: Point = [ty, -tx];
-  const busPos = stopSample.position;
-  // Puerta delantera del lado derecho del bus (u ≈ 4.8, v ≈ 2.1 en busModel).
-  const busDoor: Point = [busPos[0] + 4.8 * tx + 2.1 * rx, busPos[1] + 4.8 * ty + 2.1 * ry];
-
-  // Coloca la fila sobre la vereda entre la caseta y el borde de la calzada, sin pisar la pista.
-  const stopToBus = (busPos[0] - stop[0]) * towardRoad[0] + (busPos[1] - stop[1]) * towardRoad[1];
-  const sidewalkShift = Math.min(3.0, Math.max(0, stopToBus - 4.8));
-  const base: Point = [stop[0] + towardRoad[0] * sidewalkShift, stop[1] + towardRoad[1] * sidewalkShift];
-  const spacing = 1.25;
-  const frontU = 3.6;
-  const slotAt = (u: number): Point => [base[0] + tx * u, base[1] + ty * u];
-  const slots: Point[] = Array.from({ length: count }, (_, index) => slotAt(frontU - index * spacing));
-  const approach = slotAt(frontU - (count + 1.8) * spacing);
-
-  const cycleMs = (((time + (plan.offset ?? 0)) % plan.period) + plan.period) % plan.period;
-  const { arriveMs, departMs } = timing;
-  const people: QueuePerson[] = [];
-
-  if (cycleMs >= arriveMs && cycleMs < departMs) {
-    const dwellElapsed = cycleMs - arriveMs;
-    const openDelay = Math.min(800, plan.dwell * 0.08);
-    const closeMargin = Math.min(800, plan.dwell * 0.08);
-    const boardWindow = Math.max(1, plan.dwell - openDelay - closeMargin);
-
-    if (dwellElapsed < openDelay) {
-      for (let index = 0; index < count; index++) {
-        people.push({
-          id: `paradero-persona-${index}`,
-          position: slots[index],
-          tangent: towardRoad,
-          state: 'waiting',
-          moving: false,
-          walkTime: 0,
-        });
-      }
-      return people;
-    }
-
-    if (dwellElapsed >= openDelay + boardWindow) return [];
-
-    const boardElapsed = dwellElapsed - openDelay;
-    const slotMs = boardWindow / count;
-    const active = Math.min(count - 1, Math.floor(boardElapsed / slotMs));
-    const local = boardElapsed - active * slotMs;
-    const walkMs = slotMs * 0.92;
-    const stepUpMs = Math.min(750, slotMs * 0.45);
-
-    if (local < walkMs) {
-      const frac = local / walkMs;
-      people.push({
-        id: `paradero-persona-${active}`,
-        position: lerpPoint(slots[0], busDoor, frac),
-        tangent: unitDirection(slots[0], busDoor, towardRoad),
-        state: 'boarding',
-        moving: true,
-        walkTime: local,
-      });
-    }
-
-    for (let index = active + 1; index < count; index++) {
-      const fromSlot = slots[index - active];
-      const toSlot = slots[index - active - 1];
-      const frac = stepUpMs > 0 ? Math.min(1, local / stepUpMs) : 1;
-      const moving = frac < 1;
-      people.push({
-        id: `paradero-persona-${index}`,
-        position: lerpPoint(fromSlot, toSlot, frac),
-        tangent: moving ? [tx, ty] : towardRoad,
-        state: 'waiting',
-        moving,
-        walkTime: moving ? local : 0,
-      });
-    }
-    return people;
-  }
-
-  // Fuera de la espera del bus: la fila se vuelve a formar gradualmente antes del siguiente paso.
-  const waitWindow = Math.max(1, plan.period - plan.dwell);
-  const sinceDepart = (((cycleMs - departMs) % plan.period) + plan.period) % plan.period;
-  const reformStart = Math.min(8000, waitWindow * 0.08);
-  const reformEnd = Math.min(waitWindow * 0.55, Math.max(reformStart + count * 4000, waitWindow * 0.48));
-  const walkInMs = Math.min(3500, Math.max(500, (reformEnd - reformStart) / (count + 1)));
-  const span = Math.max(1, reformEnd - reformStart - walkInMs);
-
-  for (let index = 0; index < count; index++) {
-    const arriveAt = reformStart + (count > 1 ? (index / (count - 1)) * span : 0);
-    if (sinceDepart < arriveAt) continue;
-    const elapsed = sinceDepart - arriveAt;
-    if (elapsed < walkInMs) {
-      const frac = elapsed / walkInMs;
-      people.push({
-        id: `paradero-persona-${index}`,
-        position: lerpPoint(approach, slots[index], frac),
-        tangent: [tx, ty],
-        state: 'arriving',
-        moving: true,
-        walkTime: elapsed,
-      });
-    } else {
-      people.push({
-        id: `paradero-persona-${index}`,
-        position: slots[index],
-        tangent: towardRoad,
-        state: 'waiting',
-        moving: false,
-        walkTime: 0,
-      });
-    }
-  }
-  return people;
 }
 
 /** Distancia a lo largo de la ruta hasta el punto de la ruta más cercano a `target`. */
