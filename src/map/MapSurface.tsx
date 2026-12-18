@@ -4,8 +4,10 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, MapPin } from 'lucide-react'
 import type { Place, Point } from '../domain/campus.ts';
 import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, unproject, worldPoint, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
-import { buildingSilhouettes, isDrawn, isOccludedByBuildings, projectTrees, renderBase } from './scene.ts';
+import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherBuildings, paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionOwnOccluders, projectTrees, renderBase } from './scene.ts';
 import type { MapMode, Scene, Theme } from './scene.ts';
+import { pavilionExposedWing, stairSize, toPlan } from './pavilion.ts';
+import { pavilionPeopleFrame, preparePavilionPeople } from './pavilionPeople.ts';
 import { drawBusModel, drawCarModel, drawCyclist, drawPersonModel, walkPhase } from './models.ts';
 import { carPalette, personPalette, pickCarStyle, sampleRoute, shuttleSample, type RouteSample } from './sprites.ts';
 import { courtBall, courtPlayersAt, type CourtPlayerPose } from './sports.ts';
@@ -65,6 +67,8 @@ export function MapSurface({
   const press = useRef<{ point: Point; moved: boolean } | null>(null);
   const labelLayer = useRef<HTMLDivElement>(null);
   const ambientElapsed = useRef(0);
+  const nightElapsed = useRef(0);
+  const previousTheme = useRef<Theme>(theme);
   const explorerRef = useRef<RouteSample>(undefined);
   const [explorer, setExplorer] = useState<RouteSample>();
   const heldDirections = useRef(new Map<string, Point>());
@@ -82,6 +86,8 @@ export function MapSurface({
     .map(({ ring }) => ring), [scene]);
   const trafficActors = useMemo(() => campusTraffic(scene), [scene]);
   const pickup = useMemo(() => prepareSportsPickup(scene, trafficActors.bus), [scene, trafficActors.bus]);
+  const pavilionEntries = useMemo(() => pavilionAreas(scene), [scene]);
+  const pavilionPlan = useMemo(() => preparePavilionPeople(scene), [scene]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
   const pixelHeight = Math.max(1, Math.round(view.height * dpr));
 
@@ -140,6 +146,11 @@ export function MapSurface({
     if (!trafficContext || !scale) return;
     const context = trafficContext;
     const ambient = animation && mode !== 'layers';
+    const detailed = density >= 2.4;
+    if (previousTheme.current !== theme) {
+      nightElapsed.current = 0;
+      previousTheme.current = theme;
+    }
     let frame = 0;
     let last = -Infinity;
     const margin = Math.max(48, 15 * scale);
@@ -151,6 +162,8 @@ export function MapSurface({
       ...person,
       palette: personPalette(theme, person.id),
     }));
+    const pavilionPalettes = new Map(pavilionPlan.actors.map((actor) => [actor.id, personPalette(theme, actor.id)]));
+    const pavilionById = new Map(pavilionEntries.map((entry) => [entry.id, entry]));
     const sportsPalettes = new Map(pickup?.courts.map(({ id, game }) => [
       id,
       game.roster.map((player) => {
@@ -173,7 +186,7 @@ export function MapSurface({
       };
     });
 
-    function behindTrees(context: CanvasRenderingContext2D, x: number, y: number, render: () => void) {
+    function behindTrees(context: CanvasRenderingContext2D, x: number, y: number, render: () => void, span = 0) {
       context.save();
       function excludeShape(shape: () => void) {
         context.beginPath();
@@ -182,7 +195,8 @@ export function MapSurface({
         context.clip('evenodd');
       }
       for (const tree of treeForeground) {
-        if (tree.y <= y || tree.y - tree.rise - tree.radius > y || Math.abs(x - tree.x) > tree.radius + Math.max(12, 8 * scale)) continue;
+        const reach = tree.radius + Math.max(12, 8 * scale) + span;
+        if (tree.y <= y || tree.y - tree.rise - tree.radius > y || Math.abs(x - tree.x) > reach) continue;
         if (!tree.shrub) excludeShape(() => context.rect(tree.x - 0.42 * scale, tree.y - tree.rise, 0.84 * scale, tree.rise));
         for (const { x, y, rx, ry, rotation } of tree.canopy) {
           excludeShape(() => {
@@ -199,7 +213,9 @@ export function MapSurface({
     context.imageSmoothingEnabled = false;
     const started = performance.now();
     function draw(time: number) {
-      const elapsed = ambientElapsed.current + (ambient ? Math.max(0, time - started) : 0);
+      const delta = ambient ? Math.max(0, time - started) : 0;
+      const elapsed = ambientElapsed.current + delta;
+      const currentNightElapsed = theme === 'night' ? nightElapsed.current + delta : 0;
       if (ambient) frame = requestAnimationFrame(draw);
       if (ambient && time - last < 42) return;
       last = time;
@@ -273,6 +289,114 @@ export function MapSurface({
           addPlayer(player.courtId, player.pose, player.index, ambient && player.moving ? walkPhase(elapsed, walkingStepMs) : 0);
         }
       }
+      if (mode !== 'layers') {
+        const pavilionFrame = pavilionPeopleFrame(pavilionPlan, elapsed, theme, currentNightElapsed);
+        const insideByPavilion = new Map<string, typeof pavilionFrame.people>();
+        for (const person of pavilionFrame.people) {
+          if (!person.inPavilion) {
+            const palette = pavilionPalettes.get(person.id);
+            if (!palette) continue;
+            addActor(person.point, (x, y) => {
+              drawPersonModel(context, { x, y, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+            });
+            continue;
+          }
+          let group = insideByPavilion.get(person.pavilionId);
+          if (!group) {
+            group = [];
+            insideByPavilion.set(person.pavilionId, group);
+          }
+          group.push(person);
+        }
+        for (const pavilion of pavilionPlan.pavilions) {
+          const entry = pavilionById.get(pavilion.id);
+          if (!entry) continue;
+          const ringScreen = entry.area.ring.map((point) => screenPoint(point, camera, view));
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          for (const [x, y] of ringScreen) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+          const roofPad = pavilion.height * scale;
+          if (maxX < -margin || minX > view.width + margin || maxY < -margin || minY - roofPad > view.height + margin) continue;
+          const exposedWing = pavilionExposedWing(pavilion.layout, camera.turn);
+          if (!exposedWing) continue;
+          const stair = exposedWing === 'north' ? pavilion.layout.stairs[0] : pavilion.layout.stairs[1];
+          const span = exposedWing === 'north' ? pavilion.spec.northSpan : pavilion.spec.southSpan;
+          const facadeV = exposedWing === 'north' ? pavilion.layout.neck.north : pavilion.layout.neck.south;
+          const outV = facadeV + stair.side * (stairSize.run + stairSize.landing);
+          const wingPoints = [
+            toPlan(pavilion.layout, span[0], facadeV),
+            toPlan(pavilion.layout, span[1], facadeV),
+            toPlan(pavilion.layout, stair.center - stair.side * 1.7, outV),
+            toPlan(pavilion.layout, stair.center + stair.side * 1.7, outV),
+          ].map((point) => screenPoint(point, camera, view));
+          const wingMinX = Math.min(...wingPoints.map(([x]) => x));
+          const wingMaxX = Math.max(...wingPoints.map(([x]) => x));
+          const wingCenterX = (wingMinX + wingMaxX) / 2;
+          const wingSpan = (wingMaxX - wingMinX) / 2;
+          const queueY = Math.max(...wingPoints.map(([, y]) => y));
+          const inside = (insideByPavilion.get(pavilion.id) ?? [])
+            .filter((person) => person.wing === exposedWing)
+            .map((person) => ({ person, screen: screenPoint(person.point, camera, view) }))
+            .filter(({ person }) => !isOccludedByOtherBuildings(person.point, camera.turn, silhouettes, pavilion.id, undefined, person.z));
+          const galleryPeople = inside.filter(({ person }) => person.stage !== 'stair').sort((a, b) => a.screen[1] - b.screen[1]);
+          const stairPeople = inside.filter(({ person }) => person.stage === 'stair').sort((a, b) => a.screen[1] - b.screen[1]);
+          const litBays = pavilionFrame.litNightBays.get(pavilion.id) ?? new Set<string>();
+          const ownOccluders = pavilionOwnOccluders(entry.area, pavilion.layout, exposedWing, camera.turn);
+
+          queue.push({
+            y: queueY,
+            render: () => behindTrees(context, wingCenterX, queueY, () => {
+              context.save();
+              for (const polygon of ownOccluders) {
+                if (polygon.length < 3) continue;
+                context.beginPath();
+                context.rect(0, 0, view.width, view.height);
+                polygon.forEach(([px, py], index) => {
+                  const sx = offsetX + px * scale;
+                  const sy = offsetY + py * scale;
+                  if (index === 0) context.moveTo(sx, sy);
+                  else context.lineTo(sx, sy);
+                });
+                context.closePath();
+                context.clip('evenodd');
+              }
+              if (theme === 'night') {
+                context.save();
+                context.translate(offsetX, offsetY);
+                context.scale(scale, scale);
+                paintPavilionBayOverlay(context, entry.area, pavilion.layout, pavilion.height, camera.turn, scale, litBays);
+                context.restore();
+              }
+              for (const { person, screen: [x, y] } of galleryPeople) {
+                const palette = pavilionPalettes.get(person.id);
+                if (!palette) continue;
+                drawPersonModel(context, { x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+              }
+              context.save();
+              context.translate(offsetX, offsetY);
+              context.scale(scale, scale);
+              paintPavilionForeground(context, entry.area, pavilion.layout, pavilion.height, camera.turn, scale, theme, detailed, 'gallery');
+              context.restore();
+              context.restore();
+
+              for (const { person, screen: [x, y] } of stairPeople) {
+                const palette = pavilionPalettes.get(person.id);
+                if (!palette) continue;
+                drawPersonModel(context, { x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+              }
+              context.save();
+              context.translate(offsetX, offsetY);
+              context.scale(scale, scale);
+              paintPavilionForeground(context, entry.area, pavilion.layout, pavilion.height, camera.turn, scale, theme, detailed, 'stairs');
+              context.restore();
+            }, wingSpan),
+          });
+        }
+      }
       queue.sort((a, b) => a.y - b.y);
       for (const item of queue) item.render();
       // El personaje controlado sigue visible incluso al colocarlo sobre una fachada o bajo una copa.
@@ -286,11 +410,15 @@ export function MapSurface({
     }
     draw(started);
     return () => {
-      if (ambient) ambientElapsed.current += performance.now() - started;
+      if (ambient) {
+        const delta = performance.now() - started;
+        ambientElapsed.current += delta;
+        if (theme === 'night') nightElapsed.current += delta;
+      }
       cancelAnimationFrame(frame);
       context.clearRect(0, 0, view.width, view.height);
     };
-  }, [animation, camera, centerX, centerY, dpr, explorer, explorerMode, mode, pickup, scale, silhouettes, steering, theme, trafficActors, trees, view, walkway]);
+  }, [animation, camera, centerX, centerY, density, dpr, explorer, explorerMode, mode, pavilionEntries, pavilionPlan, pickup, scale, silhouettes, steering, theme, trafficActors, trees, view, walkway]);
 
   useEffect(() => {
     if (explorerMode) surface.current?.focus({ preventScroll: true });
