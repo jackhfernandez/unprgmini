@@ -14,7 +14,7 @@ Antes de escribir cualquier línea de código, ejecuta `git fetch origin` e inte
 - `../fotos_unprg/` contiene el levantamiento propio y la hoja de coordenadas. Mantén el arte inspirado en campo en `src/data/landmarks.ts`, separado del GeoJSON. Si no se ha confirmado la huella de un lugar, permite una ficha sin pin; no le asignes la del vecino.
 - GitHub Pages sirve `/unprgmini/`. Mantén los enlaces directos en parámetros de URL y los recursos compatibles con esa ruta base. La API posterior vivirá aparte; primero deberán existir fuentes autorizadas para aulas y horarios.
 - Los recorridos desde la entrada son orientativos y terminan en el camino conectado más cercano a la ficha. No uses senderos peatonales como rutas ciclistas sin una indicación explícita ni presentes la geometría OSM como permiso de acceso al campus.
-- Caminar y Bicicleta exploran la maqueta por la red conectada que usan los peatones de la animación, con el mismo ritmo. Los partidos por turnos y el recojo en bus son ambientación; el cuadrángulo junto al Coliseo queda transitable y reservado como paradero de llegada hasta que se indique su recorrido.
+- Caminar y Bicicleta colocan al personaje donde se toca la maqueta. Las flechas y los botones de dirección lo mueven con la cámara; la bicicleta es más rápida. Los partidos por turnos y el recojo en bus son ambientación; el cuadrángulo junto al Coliseo queda transitable y reservado como paradero de llegada hasta que se indique su recorrido.
 
 ## Actualización automática de documentación
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/domain/campus.ts';
+import { followExplorer, stepExplorer } from '../src/map/explorer.ts';
 import { homeCamera, panCamera, project, rotateCamera, screenPoint, unproject, worldPoint, zoomAt } from '../src/map/projection.ts';
 
 const view = { width: 1200, height: 700 };
@@ -33,4 +34,29 @@ test('arrastrar desplaza el mapa en la misma dirección que el puntero', () => {
   const [startX, startY] = screenPoint(marker, homeCamera, view);
   const camera = panCamera(homeCamera, [25, -40], view);
   assertNear(screenPoint(marker, camera, view), [startX + 25, startY - 40]);
+});
+
+test('las flechas siguen la pantalla en todos los giros y la cámara acompaña al personaje', () => {
+  const start: Point = [33, -114];
+  for (let turn = 0; turn < 8; turn++) {
+    const camera = { ...homeCamera, turn };
+    const [x, y] = screenPoint(start, camera, view);
+    const onFoot = stepExplorer(start, [1, 0], 0.1, turn, 'walking', []);
+    const bike = stepExplorer(start, [1, 0], 0.1, turn, 'cycling', []);
+    const [walkingX, walkingY] = screenPoint(onFoot.position, camera, view);
+    const [cyclingX] = screenPoint(bike.position, camera, view);
+    assert.ok(cyclingX > walkingX && walkingX > x);
+    assert.ok(Math.abs(y - walkingY) < 1e-8);
+    const following = followExplorer(camera, start, bike.position, view);
+    assert.equal(following.turn, turn);
+    assertNear(screenPoint(bike.position, following, view), [x, y]);
+  }
+});
+
+test('el personaje puede salir del lugar donde apareció y no vuelve a atravesar la huella', () => {
+  const wall: Point[] = [[0, -1], [2, -1], [2, 1], [0, 1]];
+  const outside: Point = [-0.2, 0];
+  const inside: Point = [0.2, 0];
+  assert.equal(stepExplorer(outside, [1, 0], 0.1, 7, 'cycling', [wall]).position, outside);
+  assert.ok(stepExplorer(inside, [-1, 0], 0.1, 7, 'cycling', [wall]).position[0] < 0);
 });

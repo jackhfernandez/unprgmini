@@ -220,7 +220,7 @@ test('anima carros y personas en el canvas sin errores de consola', async ({ pag
   expect(errors).toEqual([]);
 });
 
-test('explora a pie o en bicicleta sin abrir una ficha', async ({ page }) => {
+test('coloca al personaje con un toque y lo dirige con teclado o botones', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   const walking = page.getByRole('button', { name: 'Caminar', exact: true });
@@ -228,23 +228,51 @@ test('explora a pie o en bicicleta sin abrir una ficha', async ({ page }) => {
   const map = page.getByRole('region', { name: 'Maqueta interactiva' });
   const layer = map.locator('canvas').nth(1);
   const picture = () => layer.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const basePicture = () => map.locator('canvas').first().evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const pad = page.getByRole('group', { name: 'Mover personaje' });
   await expect(walking).toBeVisible();
   await expect(cycling).toBeVisible();
   await walking.click();
   await expect(map).toHaveAttribute('data-exploring', 'walking');
   await expect(map).toBeFocused();
-  const walker = await picture();
+  await expect(pad).toHaveCount(0);
+  const beforePlacement = await picture();
   const box = await map.boundingBox();
   expect(box).not.toBeNull();
-  await map.click({ position: { x: box!.width * 0.56, y: box!.height * 0.57 } });
-  await expect.poll(picture).not.toBe(walker);
+  const position = { x: box!.width * 0.56, y: box!.height * 0.57 };
+  if (isMobile) await map.tap({ position });
+  else await map.click({ position });
+  await expect(pad).toBeVisible();
+  await expect.poll(picture).not.toBe(beforePlacement);
+  expect(await layer.evaluate((canvas: HTMLCanvasElement, { x, y }) => {
+    const scale = canvas.width / canvas.clientWidth;
+    const pixels = canvas.getContext('2d')!.getImageData((x - 5) * scale, (y - 8) * scale, 10 * scale, 12 * scale).data;
+    return pixels.some((value, index) => index % 4 === 3 && value > 100);
+  }, position)).toBe(true);
   await expect(page.locator('.place-panel')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Girar a la derecha' }).click();
+  const beforeMoving = await basePicture();
+  await page.keyboard.down('ArrowLeft');
+  await expect(pad.getByRole('button', { name: 'Mover a la izquierda' })).toHaveAttribute('data-held', 'true');
+  await expect.poll(basePicture).not.toBe(beforeMoving);
+  await page.keyboard.up('ArrowLeft');
   const moved = await picture();
   await cycling.click();
   await expect(map).toHaveAttribute('data-exploring', 'cycling');
   await expect.poll(picture).not.toBe(moved);
   await expect(cycling).toHaveAttribute('aria-pressed', 'true');
   await expect(walking).toHaveAttribute('aria-pressed', 'false');
+  const beforeCycling = await basePicture();
+  const direction = pad.getByRole('button', { name: 'Mover arriba' });
+  if (isMobile) await direction.tap();
+  else await direction.click();
+  await expect.poll(basePicture).not.toBe(beforeCycling);
+  await page.keyboard.press('Escape');
+  await expect(pad).toHaveCount(0);
+  await walking.click();
+  await expect(pad).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(pad).toBeVisible();
 });
 
 test('muestra los partidos del primer turno en el Coliseo y la losa 1 con el ambiente en pausa', async ({ page }) => {

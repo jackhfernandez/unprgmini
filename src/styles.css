@@ -152,7 +152,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: var(--muted); font-size: 0.72rem; }
 .search-toggle kbd { margin-inline-start: 3px; }
 
-.tools, .map-controls, .map-modes, .explore-tools {
+.tools, .map-controls, .map-modes, .explore-tools, .explore-pad {
   --paper: var(--chrome);
   --ink: var(--chrome-ink);
   --line: var(--chrome-line);
@@ -193,6 +193,22 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
   pointer-events: none;
 }
 .map-surface[data-exploring] { cursor: crosshair; }
+.explore-pad {
+  position: absolute;
+  bottom: calc(var(--edge) + 26px);
+  left: var(--edge);
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  gap: 3px;
+  touch-action: none;
+}
+.explore-pad .icon-button { min-height: 44px; }
+.explore-pad .icon-button:first-child { grid-column: 2; }
+.explore-pad .icon-button:nth-child(n+2) { grid-row: 2; }
+.explore-pad .icon-button[data-held] {
+  background: var(--chrome-active);
+  box-shadow: inset 0 -2px var(--signal);
+}
 .layer-key {
   position: absolute;
   top: 48px;
