@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
-import { buildingArt } from '../src/data/landmarks.ts';
+import { buildingArt, busGate, posgradoGate } from '../src/data/landmarks.ts';
 import { pavilionLayout, stairFootprint } from '../src/map/pavilion.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
 
@@ -88,4 +88,27 @@ test('el enlace directo preserva la ruta base y otros parámetros', () => {
   assert.equal(url.searchParams.get('lugar'), 'entrada-juan-xxiii');
   assert.equal(url.searchParams.get('tema'), 'noche');
   assert.equal(placeUrl(url.href).href, 'https://example.com/unprgmini/?tema=noche#campus');
+});
+
+test('las puertas de Posgrado y de buses tienen coordenadas válidas, tangentes unitarias y correspondencia con sus vías OSM', () => {
+  for (const gate of [posgradoGate, busGate]) {
+    assert.equal(gate.position.length, 2);
+    assert.ok(gate.position.every(Number.isFinite));
+    const norm = Math.hypot(gate.tangent[0], gate.tangent[1]);
+    assert.ok(Math.abs(norm - 1) < 1e-3, `tangente no unitaria: ${norm}`);
+  }
+  const posgradoSpur = features.find(({ id }) => id === 'osm-way-1188723895');
+  const busSpur = features.find(({ id }) => id === 'osm-way-1188723894');
+  assert.ok(posgradoSpur?.geometry.type === 'LineString');
+  assert.ok(busSpur?.geometry.type === 'LineString');
+  // Puerta de Posgrado queda en el retranqueo del cerco junto al acceso 1188723895 (~3 m al NNO del eje vehicular).
+  const posPos = toWorld(posgradoGate.position);
+  const posSpurEnd = toWorld(posgradoSpur.geometry.coordinates[0]);
+  assert.ok(Math.hypot(posPos[0] - posSpurEnd[0], posPos[1] - posSpurEnd[1]) < 4);
+  // Puerta sur de buses coincide con el ingreso 1188723894 sobre la Panamericana Norte (1N).
+  const busPos = toWorld(busGate.position);
+  const busSpurEnd = toWorld(busSpur.geometry.coordinates[0]);
+  assert.ok(Math.hypot(busPos[0] - busSpurEnd[0], busPos[1] - busSpurEnd[1]) < 0.5);
+  // Están separadas (no se confunde el acceso sur de buses con Puerta de Posgrado).
+  assert.ok(Math.hypot(posPos[0] - busPos[0], posPos[1] - busPos[1]) > 100);
 });

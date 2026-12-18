@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
 import {
-  buildingPassages, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
-  removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
+  buildingPassages, busGate, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
+  posgradoGate, removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
+import { modelPolygons } from '../src/map/models.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
 import { campusRoute } from '../src/map/route.ts';
-import { createScene, isDrawn, projectTrees, propSlots } from '../src/map/scene.ts';
+import { busGateModel, createScene, isDrawn, posgradoGateModel, projectTrees, propSlots } from '../src/map/scene.ts';
 import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
 import { routeLength, samplePath, shuttleSample } from '../src/map/sprites.ts';
@@ -331,4 +332,82 @@ test('el parque frente a la Biblioteca tiene caminos en cruz, el altar en el cru
   assert.ok(pointInRing(fountain, source.geometry.coordinates[0].map((point) => toWorld(point))));
   assert.ok(distance(fountain, paths[2].points) < 5);
   assert.ok(!scene.areas.some(({ kind, ring }) => kind === 'building' && pointInRing(fountain, ring)));
+});
+
+test('las portadas de Posgrado y del acceso sur de buses dejan libres sus calzadas y se proyectan en los ocho giros', () => {
+  const buildings = scene.areas.filter(({ kind }) => kind === 'building');
+  const drawnBuildings = buildings.filter((area) => isDrawn(area, scene));
+  const posgradoDay = posgradoGateModel('day');
+  const posgradoNight = posgradoGateModel('night');
+  const busDay = busGateModel('day');
+  const busNight = busGateModel('night');
+
+  // Ningún bloque de las portadas invade una huella de edificio.
+  for (const [gate, model] of [[posgradoGate, posgradoDay], [busGate, busDay]] as const) {
+    const [gx, gy] = toWorld(gate.position);
+    const [tx, ty] = gate.tangent;
+    for (const block of model.blocks) {
+      for (const u of block.u) {
+        for (const v of block.v) {
+          const corner: Point = [gx + u * tx - v * ty, gy + u * ty + v * tx];
+          assert.ok(!buildings.some(({ ring }) => pointInRing(corner, ring)), `colisión en (${u}, ${v})`);
+        }
+      }
+    }
+  }
+
+  // Puerta de Posgrado: pista vehicular libre en v ∈ [+0.25, +5.75] bajo z = 4.3, letrero frontal y remate ocre más alto.
+  assert.ok(posgradoDay.blocks.every((block) => block.v[1] <= 0.25 || block.v[0] >= 5.75 || block.z[0] >= 4.3));
+  assert.ok(posgradoDay.blocks.some((block) => block.layer === 2 && (block.decals?.filter(({ face }) => face === 'front').length ?? 0) >= 4));
+  assert.ok(posgradoDay.blocks.some((block) => block.layer === 3 && block.z[1] > 6));
+  assert.notEqual(JSON.stringify(posgradoDay), JSON.stringify(posgradoNight));
+
+  // Acceso sur de buses: paso libre en v ∈ [-4.0, +4.0] hasta al menos z = 4.5, torreón con escudo UNPRG y caseta en -v.
+  assert.ok(busDay.blocks.every((block) => block.v[1] <= -4.0 || block.v[0] >= 4.0 || block.z[0] >= 4.5));
+  assert.ok(busDay.blocks.some((block) => block.z[1] >= 7 && block.v[1] <= -4 && (block.decals?.some(({ face }) => face === 'front') ?? false)));
+  assert.ok(busDay.blocks.some((block) => block.v[1] <= -5.5 && block.z[1] < 3.5));
+  assert.notEqual(JSON.stringify(busDay), JSON.stringify(busNight));
+
+  // Ambos modelos proyectan polígonos válidos en día/noche y en los 8 giros de cámara.
+  for (const [gate, models] of [
+    [posgradoGate, [posgradoDay, posgradoNight]],
+    [busGate, [busDay, busNight]],
+  ] as const) {
+    const world = toWorld(gate.position);
+    for (const model of models) {
+      for (let turn = 0; turn < 8; turn++) {
+        const [x, y] = project(world, turn);
+        const polygons = modelPolygons(model, { x, y, scale: 1, turn, tangent: gate.tangent });
+        assert.ok(polygons.length > 20);
+        assert.ok(polygons.every(({ points }) => points.every(([px, py]) => Number.isFinite(px) && Number.isFinite(py))));
+      }
+    }
+  }
+
+  // Orden de pintado frente a los edificios inmediatos en giros opuestos (0 y 4).
+  const orderedAt = (turn: number) => drawnBuildings.slice().sort((a, b) => {
+    const ca = a.ring.reduce(([sx, sy], [px, py]) => [sx + px / a.ring.length, sy + py / a.ring.length], [0, 0]);
+    const cb = b.ring.reduce(([sx, sy], [px, py]) => [sx + px / b.ring.length, sy + py / b.ring.length], [0, 0]);
+    return project(ca, turn)[1] - project(cb, turn)[1];
+  });
+  const gateSlot = (gate: typeof posgradoGate, model: typeof posgradoDay, turn: number) => {
+    const ordered = orderedAt(turn);
+    const world = toWorld(gate.position);
+    const [x, y] = project(world, turn);
+    const [tx, ty] = gate.tangent;
+    const [lx] = project([world[0] - model.footprint.v[0] * ty, world[1] + model.footprint.v[0] * tx], turn);
+    const [rx] = project([world[0] - model.footprint.v[1] * ty, world[1] + model.footprint.v[1] * tx], turn);
+    const [slot] = propSlots(ordered.map(({ ring }) => ring.map((point) => project(point, turn))), [{ x, y, radius: Math.max(2, Math.abs(rx - lx) / 2) }]);
+    return { ordered, slot };
+  };
+  const posgrado0 = gateSlot(posgradoGate, posgradoDay, 0);
+  assert.ok(posgrado0.slot > posgrado0.ordered.findIndex(({ id }) => id === 'osm-way-708346947'));
+  assert.ok(posgrado0.slot <= posgrado0.ordered.findIndex(({ id }) => id === 'osm-way-708346953'));
+  const posgrado4 = gateSlot(posgradoGate, posgradoDay, 4);
+  assert.ok(posgrado4.slot <= posgrado4.ordered.findIndex(({ id }) => id === 'osm-way-708346947'));
+  assert.ok(posgrado4.slot > posgrado4.ordered.findIndex(({ id }) => id === 'osm-way-708346953'));
+  const bus0 = gateSlot(busGate, busDay, 0);
+  assert.ok(bus0.slot > bus0.ordered.findIndex(({ id }) => id === 'osm-way-708346952'));
+  const bus4 = gateSlot(busGate, busDay, 4);
+  assert.ok(bus4.slot <= bus4.ordered.findIndex(({ id }) => id === 'osm-way-708346952'));
 });

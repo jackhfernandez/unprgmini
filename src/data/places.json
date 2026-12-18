@@ -105,7 +105,7 @@
     "category": "Servicio",
     "aliases": ["bus", "buses", "movilidad", "transporte", "paradero"],
     "position": [-79.9049948, -6.7080585],
-    "description": "Paradero donde los buses de la universidad recogen a los estudiantes. Los buses entran por Av. Huamachuco, junto a una carpa azul, rodean las losas y salen por la misma entrada.",
+    "description": "Paradero donde los buses de la universidad recogen a los estudiantes. Los buses entran por el acceso sur de la Panamericana Norte (1N), rodean las losas y salen por la misma entrada.",
     "source": { "label": "Indicación local · falta confirmar en campo" }
   },
   {
