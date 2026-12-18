@@ -120,6 +120,13 @@ export function courtLayout(ring: readonly Point[]) {
 
 export type CourtLayout = NonNullable<ReturnType<typeof courtLayout>>;
 
+export function courtPoint({ center, along, across }: CourtLayout, u: number, v: number): Point {
+  return [center[0] + along[0] * u + across[0] * v, center[1] + along[1] * u + across[1] * v];
+}
+
+export const basketRimHeight = 3.05;
+export const basketRimPlacement = 0.28;
+
 export function courtPlay(
   ring: readonly Point[],
   sport: CourtSport = 'fulbito',
@@ -128,10 +135,9 @@ export function courtPlay(
   const layout = courtLayout(ring);
   if (!layout) return undefined;
   const { center, along, across, length, width } = layout;
-  const localPoint = (u: number, v: number): Point => [
-    center[0] + along[0] * u * length + across[0] * v * width,
-    center[1] + along[1] * u * length + across[1] * v * width,
-  ];
+  // Los límites pintados en el Coliseo dejan un pasillo libre junto a las gradas.
+  const inset = sport === 'basquet' ? 0.66 : 1;
+  const localPoint = (u: number, v: number) => courtPoint(layout, u * length * inset, v * width * inset);
 
   const slots = FORMATIONS[sport];
   const roster: CourtPlayerSpec[] = [];
@@ -174,6 +180,12 @@ export function courtPlay(
     t1[teamSize - 1].anchor,
     t0[teamSize - 2].anchor,
   ];
+  if (sport === 'basquet') {
+    ball.splice(0, ball.length,
+      t0[2].anchor, t0[4].anchor, courtPoint(layout, -length * basketRimPlacement, 0),
+      t1[2].anchor, t1[4].anchor, courtPoint(layout, length * basketRimPlacement, 0),
+    );
+  }
   const teams = TEAM_PAIRS[((pairIndex % TEAM_PAIRS.length) + TEAM_PAIRS.length) % TEAM_PAIRS.length];
   return { sport, center, along, across, teams, roster, players, ball };
 }
@@ -183,6 +195,25 @@ export function courtBall(path: readonly Point[], time: number, sport: CourtSpor
     const phase = time / 1800;
     const progress = (1 - Math.cos(phase * Math.PI)) / 2;
     return { position: interpolate(path[0], path[1] ?? path[0], progress), height: 0.3 + 0.95 * Math.abs(Math.sin(phase * Math.PI)) };
+  }
+  if (sport === 'basquet' && path.length === 6) {
+    const cycle = ((time % 7200) + 7200) % 7200;
+    const attack = Math.floor(cycle / 3600);
+    const [passer, shooter, rim] = path.slice(attack * 3, attack * 3 + 3);
+    const elapsed = (cycle % 3600) / 1000;
+    if (elapsed < 1) {
+      return { position: interpolate(passer, shooter, elapsed), height: 1.15 + 0.55 * Math.sin(elapsed * Math.PI) };
+    }
+    if (elapsed < 2.3) {
+      const t = (elapsed - 1) / 1.3;
+      return { position: interpolate(shooter, rim, t), height: 1.15 + (basketRimHeight - 1.15) * t + 2.3 * Math.sin(t * Math.PI) };
+    }
+    if (elapsed < 2.9) {
+      const t = (elapsed - 2.3) / 0.6;
+      return { position: rim, height: basketRimHeight - (basketRimHeight - 0.28) * t ** 2 };
+    }
+    const t = (elapsed - 2.9) / 0.7;
+    return { position: interpolate(rim, path[(1 - attack) * 3], t), height: 0.28 + 0.87 * t + 0.5 * Math.sin(t * Math.PI) };
   }
   const period = 3600;
   const cycle = (((time % period) + period) % period) / period;
@@ -200,7 +231,7 @@ export function courtBall(path: readonly Point[], time: number, sport: CourtSpor
 }
 
 export function courtPlayersAt(play: CourtPlay, time: number, ballPosition?: Point): CourtPlayerPose[] {
-  const target = ballPosition ?? courtBall(play.ball, time).position;
+  const target = ballPosition ?? courtBall(play.ball, time, play.sport).position;
   return play.roster.map((player) => {
     const fraction = (Math.sin((time / player.period) * Math.PI * 2 + player.phase) + 1) / 2;
     const position = interpolate(player.route[0], player.route[1], fraction);

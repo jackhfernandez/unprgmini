@@ -31,6 +31,41 @@ export const volleyballCourtId = 'osm-way-1582400540';
 export const busStop: LonLat = [-79.9049948, -6.7080585];
 export const busGate: LonLat = [-79.9040722, -6.7076812];
 
+// Trazado aproximado de la captura anotada por el usuario. El cuadrángulo es
+// transitable en la maqueta y reserva el paradero de llegada; falta la ruta del bus.
+const arrivalSouth: LonLat = [-79.905483, -6.707616];
+const arrivalGateSide: LonLat = [-79.905471, -6.707374];
+export const busArrivalArea: readonly LonLat[] = [
+  [-79.905749, -6.707626], [-79.905759, -6.707339], arrivalGateSide, arrivalSouth,
+];
+
+export const sportsJunction: LonLat = [-79.905285, -6.707687];
+const sportsWestFork: LonLat = [-79.905312, -6.707979];
+const sportsSouthFork: LonLat = [-79.905283, -6.708136];
+
+export const sportsCourtEntrances: Readonly<Record<string, LonLat>> = {
+  'osm-way-1582400539': [-79.905293, -6.708329],
+  'osm-way-1582400538': [-79.9052783, -6.7081248],
+  'osm-way-1209870943': [-79.905373, -6.708050],
+  [volleyballCourtId]: [-79.9052858, -6.7077097],
+  [coliseumCourtId]: arrivalGateSide,
+};
+
+export const pickupWalk: readonly LonLat[] = [
+  sportsJunction, [-79.9052315, -6.7077217], [-79.9051343, -6.7077706],
+  [-79.9050558, -6.7077895], [-79.9050253, -6.7078389], [-79.905000, -6.707879],
+  [-79.904963, -6.707968], [-79.904962, -6.708027], [-79.9049658, -6.7080637],
+];
+
+export const sportsWalks: readonly (readonly LonLat[])[] = [
+  pickupWalk,
+  [sportsJunction, [-79.9052864, -6.7078558], sportsWestFork, sportsSouthFork, [-79.9052748, -6.7082425], sportsCourtEntrances['osm-way-1582400539']],
+  [sportsWestFork, sportsCourtEntrances['osm-way-1209870943']],
+  [sportsSouthFork, sportsCourtEntrances['osm-way-1582400538']],
+  [sportsJunction, sportsCourtEntrances[volleyballCourtId]],
+  [sportsJunction, [-79.9053805, -6.7076861], arrivalSouth, arrivalGateSide],
+];
+
 export type LandmarkTree = {
   position: LonLat;
   radius: number;
@@ -74,8 +109,8 @@ export const splitBuildings: Readonly<Record<string, readonly (readonly LonLat[]
   ],
 };
 
-// Pasos pavimentados entre las mitades, dibujados como el sendero. Son solo dibujo: no están en
-// OSM ni entran en los recorridos. El de 708346936 llega hasta el sendero 1209870876.
+// Pasos pavimentados entre las mitades, dibujados como el sendero. Sirven para explorar
+// la maqueta; no están en OSM. El de 708346936 llega hasta el sendero 1209870876.
 export const buildingPassages: readonly (readonly LonLat[])[] = [
   [[-79.9091095, -6.7071458], [-79.9091095, -6.7074225]],
   [[-79.9091383, -6.7074234], [-79.9091383, -6.7076654]],
@@ -120,7 +155,7 @@ export const walkwayKiosk: { position: LonLat; tangent: readonly [number, number
 // indicación local (diciembre de 2026). Arte aproximado; falta confirmar en campo las medidas.
 
 // Caminos del parque: una cruz centrada en el altar y un tramo por el borde este que lleva al
-// bebedero y enlaza con el sendero 1209870965. Se dibujan como senderos, sin entrar en los recorridos.
+// bebedero y enlaza con el sendero 1209870965. Forman parte de la exploración de la maqueta.
 export const parkPaths: readonly (readonly LonLat[])[] = [
   [[-79.9059716, -6.7072644], [-79.9059924, -6.7075051]],
   [[-79.9057989, -6.7075033], [-79.9059924, -6.7075051], [-79.9061932, -6.7075033]],

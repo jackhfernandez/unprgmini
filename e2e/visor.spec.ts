@@ -247,14 +247,11 @@ test('explora a pie o en bicicleta sin abrir una ficha', async ({ page }) => {
   await expect(walking).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('muestra jugadores en las cuatro losas aunque el ambiente esté en pausa', async ({ page }) => {
+test('muestra los partidos del primer turno en el Coliseo y la losa 1 con el ambiente en pausa', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const court of ['losa-1', 'losa-2', 'losa-3', 'losa-voley']) {
+  for (const court of ['coliseo-deportivo', 'losa-1']) {
     await page.goto(`./?lugar=${court}`);
-    if (court === 'losa-voley') {
-      await expect(page.getByRole('heading', { name: 'Losa de vóley' })).toBeVisible();
-      await expect(page.locator('.map-highlight polygon')).toBeVisible();
-    }
+    await expect(page.locator('.map-highlight polygon')).toBeVisible();
     await page.getByRole('button', { name: 'Cerrar ficha' }).click();
     const courtLayer = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').nth(1);
     await expect(courtLayer).toHaveAttribute('data-ambient', 'still');

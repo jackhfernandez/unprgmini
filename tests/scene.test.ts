@@ -3,13 +3,16 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
 import {
-  buildingPassages, closedKiosk, drinkingFountain, entrance, landmarkTrees, parkPaths, removedBuildings, splitBuildings, virginShrine,
-  walkwayKiosk, walkwayPlants,
+  buildingPassages, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths, pickupWalk,
+  removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
-import { campusRoute } from '../src/map/route.ts';
+import { campusRoute, explorationNetwork, explorationRoute } from '../src/map/route.ts';
 import { createScene, isDrawn, projectTrees, propSlots } from '../src/map/scene.ts';
-import { courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
+import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
+import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
+import { routeLength, samplePath, shuttleSample } from '../src/map/sprites.ts';
+import { campusTraffic, walkingDuration } from '../src/map/traffic.ts';
 
 const { features }: { features: CampusFeature[] } = JSON.parse(
   readFileSync(new URL('../src/data/campus.geojson', import.meta.url), 'utf8'),
@@ -67,15 +70,16 @@ test('el recorrido conecta la entrada con la plaza y solo usa vías aptas para l
   assert.equal(campusRoute({ ...scene, streets: [oneWay] }, origin, destination, 'cycling'), undefined);
 });
 
-test('los jugadores y la pelota permanecen dentro de las cuatro losas del directorio', () => {
-  const courts = places.filter(({ id }) => id.startsWith('losa-'));
-  assert.equal(courts.length, 4);
+test('los jugadores y la pelota permanecen dentro de las cinco canchas', () => {
+  const courts = places.filter(({ id }) => id.startsWith('losa-') || id === 'coliseo-deportivo');
+  assert.equal(courts.length, 5);
   for (const [courtIndex, place] of courts.entries()) {
     const court = scene.areas.find(({ id }) => id === place.featureId);
     assert.ok(court);
     const volleyball = place.id === 'losa-voley';
     const teamSize = volleyball ? 6 : 5;
-    const play = courtPlay(court.ring, volleyball ? 'voley' : 'fulbito', courtIndex);
+    const basketball = court.id === coliseumCourtId;
+    const play = courtPlay(court.ring, basketball ? 'basquet' : volleyball ? 'voley' : 'fulbito', courtIndex);
     assert.ok(play);
     assert.equal(play.roster.length, 2 * teamSize);
     assert.equal(play.roster.filter(({ team }) => team === 0).length, teamSize);
@@ -86,7 +90,7 @@ test('los jugadores y la pelota permanecen dentro de las cuatro losas del direct
     for (let time = 0; time <= 3600; time += 225) {
       const ball = courtBall(play.ball, time, play.sport);
       assert.ok(pointInRing(ball.position, court.ring));
-      assert.ok(ball.height >= (volleyball ? 1.85 : 0.3));
+      assert.ok(ball.height >= (volleyball ? 1.85 : basketball ? 0.28 : 0.3));
       const poses = courtPlayersAt(play, time, ball.position);
       assert.equal(poses.length, 2 * teamSize);
       for (const pose of poses) {
@@ -103,17 +107,72 @@ test('los jugadores y la pelota permanecen dentro de las cuatro losas del direct
         }
       }
     }
-    assert.deepEqual(courtBall(play.ball, 0).position, courtBall(play.ball, 3600).position);
+    const period = basketball ? 7200 : 3600;
+    assert.deepEqual(courtBall(play.ball, 0, play.sport), courtBall(play.ball, period, play.sport));
     assert.deepEqual(courtPlayersAt(play, 1200), courtPlayersAt(play, 1200));
-
-    // También admite básquet (5 vs 5) y vóley (6 vs 6), cada equipo en su mitad.
-    const basket = courtPlay(court.ring, 'basquet', courtIndex);
-    const volley = courtPlay(court.ring, 'voley', courtIndex);
-    assert.equal(basket?.roster.length, 10);
-    assert.equal(volley?.roster.length, 12);
-    assert.ok(basket && courtPlayersAt(basket, 900).every(({ position }) => pointInRing(position, court.ring)));
-    assert.ok(volley && courtPlayersAt(volley, 900).every(({ position }) => pointInRing(position, court.ring)));
+    if (basketball) {
+      for (const [time, rim] of [[2300, play.ball[2]], [5900, play.ball[5]]] as const) {
+        assert.deepEqual(courtBall(play.ball, time, 'basquet'), { position: rim, height: basketRimHeight });
+      }
+    }
   }
+});
+
+test('el recorrido deportivo evita las huellas y conecta la explanada de llegada con el recojo', () => {
+  const obstacleRings = scene.areas.filter(({ kind }) => kind === 'building' || kind === 'court').map(({ ring }) => ring);
+  for (const line of sportsWalks) {
+    const path = line.map(toWorld);
+    for (let distance = 0; distance < routeLength(path); distance += 0.5) {
+      const position = samplePath(path, distance)!.position;
+      assert.ok(!obstacleRings.some((ring) => pointInRing(position, ring)), `${position}`);
+    }
+  }
+  const area = scene.arrivalArea;
+  const destination = area.reduce<Point>(([x, y], point) => [x + point[0] / 4, y + point[1] / 4], [0, 0]);
+  const other: Point = [(destination[0] + area[0][0]) / 2, (destination[1] + area[0][1]) / 2];
+  const network = explorationNetwork(scene);
+  const path = explorationRoute(network, toWorld(pickupWalk.at(-1)!), destination, area);
+  assert.ok(path && path.length > 2);
+  assert.deepEqual(path.at(-1), destination);
+  assert.deepEqual(explorationRoute(network, destination, other, area), [destination, other]);
+  assert.ok(explorationRoute(network, other, toWorld(pickupWalk.at(-1)!), area));
+});
+
+test('las cinco canchas rotan y los mismos equipos terminan de subir durante la parada', () => {
+  const { bus } = campusTraffic(scene);
+  const pickup = prepareSportsPickup(scene, bus);
+  assert.ok(pickup);
+  const used = new Set<string>();
+  const counts = new Set<number>();
+  const passengerId = ({ courtId, index }: { courtId: string; index: number }) => `${courtId}-${index}`;
+  for (const [index, { passengers }] of pickup.rounds.entries()) {
+    const round = index * bus.period;
+    const start = sportsFrame(pickup, round);
+    counts.add(start.activeGames.length);
+    start.activeGames.forEach(({ court }) => used.add(court.id));
+    assert.ok(sportsFrame(pickup, round + 55000).walkers.some(({ state }) => state === 'walking'));
+    const waiting = sportsFrame(pickup, round + pickup.arriveAt - 1);
+    assert.equal(waiting.activeGames.length, 0);
+    assert.equal(waiting.walkers.length, passengers.length);
+    assert.ok(waiting.walkers.every(({ state }) => state === 'waiting'));
+    assert.deepEqual(waiting.walkers.map(passengerId), passengers.map(({ court, index }) => passengerId({ courtId: court.id, index })));
+    const firstBoardsAt = pickup.boardAt + walkingDuration(pickup.boardingLength - passengers[0].slot);
+    const boarding = sportsFrame(pickup, round + firstBoardsAt + 1);
+    assert.deepEqual(boarding.walkers.map(passengerId), waiting.walkers.slice(1).map(passengerId));
+    assert.ok(boarding.walkers.every(({ state }) => state === 'boarding'));
+    assert.equal(sportsFrame(pickup, round + bus.period - 1).walkers.length, 0);
+    const stopped = shuttleSample(bus, pickup.busClockStart + round + pickup.arriveAt + 1);
+    const stillStopped = shuttleSample(bus, pickup.busClockStart + round + bus.period - 1);
+    assert.deepEqual(stopped, stillStopped);
+    assert.ok(stopped);
+    const door = pickup.boardingPath.at(-1)!;
+    const [tx, ty] = stopped.tangent;
+    const dx = door[0] - stopped.position[0];
+    const dy = door[1] - stopped.position[1];
+    assert.ok(dx * tx + dy * ty > 0 && dy * tx - dx * ty > 0, 'la fila termina en la puerta delantera derecha');
+  }
+  assert.deepEqual(counts, new Set([2, 3]));
+  assert.equal(used.size, 5);
 });
 
 test('los árboles aproximados y el quiosco cerrado quedan libres de vías, edificios y canchas', () => {
@@ -173,11 +232,12 @@ test('los arbustos del sendero y el quiosco pequeño no pisan edificios ni el se
     const near = closestPointOnSegment([x, y], footway.points[index], end);
     return Math.hypot(x - near[0], y - near[1]);
   }));
-  // Los pasos se pintan como senderos, pero no entran en las vías, el minimapa ni los recorridos.
-  assert.equal(scene.passages.length, buildingPassages.length + parkPaths.length);
+  // Los pasos se pintan como senderos, separados de las vías OSM y del minimapa.
+  const passages = scene.passages.filter(({ id }) => /^paso-\d+$/.test(id));
+  assert.equal(passages.length, buildingPassages.length + parkPaths.length);
   assert.ok(scene.passages.every((passage) => !scene.streets.includes(passage) && !scene.mapStreets.includes(passage)));
   assert.ok(scene.passages.every(({ id }) => !scene.streets.some((street) => street.id === id)));
-  const passageDistance = (point: Point) => Math.min(...scene.passages.map(({ points: [a, b] }) => {
+  const passageDistance = (point: Point) => Math.min(...passages.map(({ points: [a, b] }) => {
     const near = closestPointOnSegment(point, a, b);
     return Math.hypot(point[0] - near[0], point[1] - near[1]);
   }));
@@ -250,7 +310,7 @@ test('el parque frente a la Biblioteca tiene caminos en cruz, el altar en el cru
     const near = closestPointOnSegment(point, points[index], end);
     return Math.hypot(point[0] - near[0], point[1] - near[1]);
   }));
-  const paths = scene.passages.slice(buildingPassages.length);
+  const paths = scene.passages.filter(({ id }) => /^paso-\d+$/.test(id)).slice(buildingPassages.length);
   assert.equal(paths.length, 3);
   // Los caminos quedan dentro del parque (hasta 2 m fuera de su borde) y no entran en los recorridos.
   for (const { points } of paths) {

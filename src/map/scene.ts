@@ -1,8 +1,8 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
-  buildingArt, buildingPassages, busGate, busStop, closedKiosk, coliseumCourtId, drinkingFountain, entrance, hedgedFootways,
-  landmarkTrees, parkPaths, plazaDelSaber, removedBuildings, splitBuildings, virginShrine, volleyballCourtId, walkwayKiosk,
-  walkwayPlants,
+  buildingArt, buildingPassages, busArrivalArea, busGate, busStop, closedKiosk, coliseumCourtId, drinkingFountain, entrance,
+  hedgedFootways, landmarkTrees, parkPaths, plazaDelSaber, removedBuildings, splitBuildings, sportsCourtEntrances,
+  sportsWalks, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
@@ -10,7 +10,7 @@ import { sampleRoute } from './sprites.ts';
 import { drawModel, modelPolygons } from './models.ts';
 import type { Block, Decal, Model } from './models.ts';
 import { courtLayout, type CourtLayout } from './sports.ts';
-import { coliseumModel, practiceWallModel, southward, volleyballNetHeight, volleyballWidth } from './sportLandmarks.ts';
+import { coliseumExit, coliseumModel, practiceWallModel, southward, volleyballNetHeight, volleyballWidth } from './sportLandmarks.ts';
 
 type Area = { id: string; kind: AreaKind; ring: Point[]; height: number };
 type Street = { id: string; points: Point[] } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
@@ -54,17 +54,32 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     lineKeys.add(key);
     return true;
   });
+  const sportsCourt = (id: string) => {
+    const area = areas.find((area) => area.id === id && area.kind === 'court');
+    return area && pointInRing(center(area.ring), coverage) ? courtLayout(area.ring) : undefined;
+  };
+  const coliseum = sportsCourt(coliseumCourtId);
+  const volleyball = sportsCourt(volleyballCourtId);
+  const arrivalArea = busArrivalArea.map(toWorld);
   // Pasos y caminos dibujados que no están en OSM: se pintan como senderos, pero no entran en `streets`.
-  const passages: Street[] = [...buildingPassages, ...parkPaths].map((line, index) => ({
+  const passages: Street[] = [...buildingPassages, ...parkPaths].map((line, index): Street => ({
     id: `paso-${index + 1}`, kind: 'path', highway: 'footway', points: line.map(toWorld),
-  }));
+  })).concat(sportsWalks.map((line, index): Street => ({
+    id: `paso-deportivo-${index + 1}`, kind: 'path', highway: 'footway', points: line.map(toWorld),
+  })));
+  if (coliseum) {
+    passages.push({
+      id: 'paso-porton-coliseo', kind: 'path', highway: 'footway',
+      points: [coliseumExit(coliseum)[1], toWorld(sportsCourtEntrances[coliseumCourtId])],
+    });
+  }
   // Explanada redonda alrededor del altar, en el cruce de los caminos del parque.
   const shrine = toWorld(virginShrine.position);
   const patches: Point[][] = [Array.from({ length: 20 }, (_, index): Point => {
     const angle = index / 20 * Math.PI * 2;
     return [shrine[0] + Math.cos(angle) * 5.5, shrine[1] + Math.sin(angle) * 5.5];
   })];
-  const trees = plantTrees(areas, [...streets, ...passages], coverage, plaza?.perimeter, patches);
+  const trees = plantTrees(areas, [...streets, ...passages], coverage, plaza?.perimeter, [...patches, arrivalArea]);
   const walkway: Tree[] = [
     ...walkwayPlants.map(({ position, radius, rise }) => ({ position: toWorld(position), radius, rise, shrub: true })),
     ...hedgeFootways(areas, [...streets, ...passages]),
@@ -79,13 +94,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     }
   }
   const labels = Object.entries(streetLabels).map(([name, position]) => ({ name, position: toWorld(position) }));
-  const sportsCourt = (id: string) => {
-    const area = areas.find((area) => area.id === id && area.kind === 'court');
-    return area && pointInRing(center(area.ring), coverage) ? courtLayout(area.ring) : undefined;
-  };
-  const coliseum = sportsCourt(coliseumCourtId);
-  const volleyball = sportsCourt(volleyballCourtId);
-  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball };
+  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea };
 }
 
 export type Scene = ReturnType<typeof createScene>;

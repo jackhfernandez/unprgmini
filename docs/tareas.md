@@ -97,9 +97,13 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Confirmar en campo la posición del quiosco pequeño al sur de `708346938` y el tipo de vegetación de los senderos `1209870876` y `1209870877`.
 - [x] Según otra captura anotada: en el parque frente a la Biblioteca (área verde `1582400545`) dibujar caminos en cruz, una explanada redonda con el altar de la Virgen (vitrina sobre pedestal) en el cruce y un camino por el borde este hasta el bebedero. Dejar de dibujar la huella `1209870977`, que se detectó como edificio por un toldo que ya no existe, y poner en su extremo oeste un bebedero pequeño. Los árboles del parque dejan libres los caminos y un claro alrededor del altar. Verificado con TypeScript, compilación, 28 pruebas unitarias (una nueva para el parque) y 22 ejecuciones Playwright; capturas en cinco giros de día, de noche y en Pixel 7.
 - [ ] Confirmar en campo el trazado y el ancho de los caminos del parque de la Virgencita, el tamaño de la explanada del altar y la posición del bebedero.
+- [x] Hacer que Caminar y Bicicleta sigan los senderos al ritmo de los peatones, y habilitar el cuadrángulo junto al Coliseo como espacio transitable y futuro paradero de llegada.
+- [x] Animar básquet en el Coliseo, rotar el uso de las cinco canchas con dos o tres partidos por turno y hacer que los mismos jugadores sigan el recorrido anotado al paradero de recojo para esperar y subir uno a uno al bus celeste. Verificado con TypeScript, compilación, 30 pruebas unitarias y 22 ejecuciones Playwright: puntería a los aros, conexión del cuadrángulo, turnos, fila y embarque antes de la salida. Revisión con reloj simulado y capturas del Coliseo, la caminata, la fila y el embarque en escritorio y Pixel 7.
+- [x] Registrar en `AGENTS.md` la publicación en `main` mediante PR tras verificar el funcionamiento y las pruebas, y la eliminación de las ramas locales y remotas que ya estén integradas.
 
 ### Próxima fase para agentes
 
+- [ ] Incorporar el recorrido del bus hasta el paradero de llegada junto al Coliseo cuando el usuario indique el trazado.
 - [ ] Validar con la universidad y en campo un recorrido continuo en bicicleta desde la puerta: registrar tramos permitidos, sentido, cruces y fuente. Añadir un caso de navegador con recorrido ciclista cuando exista esa conexión.
 - [ ] Verificar entradas, rampas, escaleras y cruces de las rutas peatonales principales; registrar la fuente antes de ofrecer rutas accesibles o probar la guía «Primer día».
 - [ ] Probar búsqueda, zoom y pellizco en un teléfono físico, incluidos la plaza de noche y los recorridos con la ficha abierta. Registrar equipo, navegador y observaciones.
