@@ -7,10 +7,15 @@ import {
   posgradoGate, removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
 import { modelPolygons } from '../src/map/models.ts';
+import {
+  isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, stairFootprint, stairPointAt, toLocal, toPlan,
+} from '../src/map/pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
 import { campusRoute } from '../src/map/route.ts';
 import {
-  busGateModel, createScene, isDrawn, orderWallFaces, posgradoGateModel, projectTrees, propSlots, sceneDrawOrder,
+  buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
+  paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionOwnOccluders, posgradoGateModel,
+  projectTrees, propSlots, sceneDrawOrder,
 } from '../src/map/scene.ts';
 import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
@@ -509,5 +514,186 @@ test('el orden unificado de escena y fachadas cóncavas evita oclusiones inverti
       const orderIndex = ordered.findIndex(({ id }) => id === `tree:${treeIndex}`);
       assert.equal(orderIndex > warehouse, treesInFront, `árbol ${treeIndex} vs almacén giro ${turn}`);
     }
+  }
+});
+
+test('las galerías, vanos y escaleras de los cuatro pabellones en Z quedan alineados con los dos pisos reales', () => {
+  const pavilions = pavilionAreas(scene);
+  assert.deepEqual(
+    pavilions.map(({ id }) => id).sort(),
+    ['osm-way-708346927', 'osm-way-708346928', 'osm-way-708346929', 'osm-way-708346932'],
+  );
+
+  for (const { id, area, layout, height } of pavilions) {
+    assert.equal(height, 7.2, id);
+    const spec = pavilionGallerySpec(layout, height);
+    assert.equal(spec.floorZ, 3.6);
+    assert.equal(spec.slabThickness, 0.3);
+    assert.equal(spec.railHeight, 0.8);
+    assert.equal(spec.openingTop, 6.65);
+    assert.equal(spec.floor0OpeningTop, 3.05);
+    assert.equal(spec.corridorInset, 0.5);
+    assert.equal(spec.pierWidth, 0.34);
+    assert.equal(spec.pierSpacing, 4.4);
+    assert.ok(spec.northSpan[1] <= layout.neck.start + 0.05 && spec.northSpan[1] - spec.northSpan[0] > 30, id);
+    assert.ok(spec.southSpan[0] >= layout.neck.end - 0.05 && spec.southSpan[1] - spec.southSpan[0] > 29, id);
+
+    // `toLocal` es inversa exacta de `toPlan`.
+    for (const [u, v] of [[5, 4], [layout.neck.start / 2, layout.neck.north], [spec.southSpan[0] + 3, layout.neck.south + 1]] as const) {
+      const world = toPlan(layout, u, v);
+      const back = toLocal(layout, world);
+      assert.ok(Math.abs(back[0] - u) < 1e-6 && Math.abs(back[1] - v) < 1e-6, `${id}: (${u},${v})`);
+    }
+
+    const bays = pavilionBays(layout, height);
+    const ids = new Set(bays.map((bay) => bay.id));
+    assert.equal(ids.size, bays.length, id);
+    for (const wing of ['north', 'south'] as const) {
+      const span = wing === 'north' ? spec.northSpan : spec.southSpan;
+      const expectedPerFloor = Math.floor((span[1] - span[0]) / spec.pierSpacing);
+      for (const floor of [0, 1] as const) {
+        const group = bays.filter((bay) => bay.wing === wing && bay.floor === floor);
+        assert.equal(group.length, expectedPerFloor, `${id} ${wing} piso ${floor}`);
+        for (const [index, bay] of group.entries()) {
+          assert.equal(bay.id, `${wing}-${floor}-${index}`);
+          assert.equal(bay.outward, wing === 'north' ? 1 : -1);
+          assert.equal(bay.z, floor === 0 ? 0 : 3.6);
+          assert.ok(Math.abs(bay.walkV - (bay.facadeV - bay.outward * 0.5)) < 1e-9);
+          assert.ok(Math.abs(bay.doorV - (bay.facadeV - bay.outward * 0.9)) < 1e-9);
+          assert.ok(bay.u >= span[0] + 1 && bay.u <= span[1] - 1);
+          assert.ok(pointInRing(toPlan(layout, bay.u, bay.walkV), area.ring), `${id} walkV ${bay.id}`);
+          assert.ok(pointInRing(toPlan(layout, bay.u, bay.doorV), area.ring), `${id} doorV ${bay.id}`);
+        }
+      }
+    }
+
+    // Exposición de alas y escaleras en los 8 giros.
+    const westExposed: number[] = [];
+    const eastExposed: number[] = [];
+    for (let turn = 0; turn < 8; turn++) {
+      const wing = pavilionExposedWing(layout, turn);
+      if (isStairExposed(layout, layout.stairs[0], turn)) {
+        westExposed.push(turn);
+        assert.equal(wing, 'north', `${id} giro ${turn}`);
+      }
+      if (isStairExposed(layout, layout.stairs[1], turn)) {
+        eastExposed.push(turn);
+        assert.equal(wing, 'south', `${id} giro ${turn}`);
+      }
+    }
+    assert.deepEqual(westExposed, [0, 5, 6, 7], id);
+    assert.deepEqual(eastExposed, [1, 2, 3, 4], id);
+
+    // Trayectoria sobre cada escalera: continua, unitaria y contenida en su huella.
+    for (const stair of layout.stairs) {
+      const footprint = stairFootprint(layout, stair);
+      const start = stairPointAt(layout, stair, height, 0);
+      const mid = stairPointAt(layout, stair, height, 0.5);
+      const end = stairPointAt(layout, stair, height, 1);
+      assert.equal(start.segment, 'low');
+      assert.equal(start.z, 0);
+      assert.equal(mid.segment, 'rest');
+      assert.ok(Math.abs(mid.z - 1.8) < 1e-6);
+      assert.equal(end.segment, 'high');
+      assert.ok(Math.abs(end.z - 3.6) < 1e-6);
+      let prevZ = -1;
+      for (let step = 0; step <= 40; step++) {
+        const sample = stairPointAt(layout, stair, height, step / 40);
+        assert.ok(sample.z >= prevZ - 1e-9, `${id}: z regresó en ${step}`);
+        prevZ = sample.z;
+        const norm = Math.hypot(sample.tangent[0], sample.tangent[1]);
+        assert.ok(Math.abs(norm - 1) < 1e-6, `${id}: tangente no unitaria ${norm}`);
+        const distToEdge = Math.min(...footprint.map((edgeEnd, edgeIndex) => {
+          const near = closestPointOnSegment(sample.point, footprint.at(edgeIndex - 1)!, edgeEnd);
+          return Math.hypot(sample.point[0] - near[0], sample.point[1] - near[1]);
+        }));
+        assert.ok(pointInRing(sample.point, footprint) || distToEdge < 1e-4, `${id}: punto fuera de escalera`);
+      }
+    }
+  }
+});
+
+test('oclusión de otros edificios y capas frontales de pabellón funcionan en los ocho giros', () => {
+  const pavilions = pavilionAreas(scene);
+  const p1 = pavilions.find(({ id }) => id === 'osm-way-708346927')!;
+  const p2 = pavilions.find(({ id }) => id === 'osm-way-708346929')!;
+  const p1Bay = pavilionBays(p1.layout, p1.height).find((bay) => bay.wing === 'north' && bay.floor === 1)!;
+  const p1Walk = toPlan(p1.layout, p1Bay.u, p1Bay.walkV);
+  const silhouettes0 = buildingSilhouettes(scene, 0);
+  // El propio pabellón nunca ocluye a una persona dentro de su galería.
+  assert.equal(isOccludedByOtherBuildings(p1Walk, 0, silhouettes0, p1.id, project(p1Walk, 0)[1], p1Bay.z), false);
+  // En giro 1 (cámara al este mirando al oeste), Pabellón 1 está delante de Pabellón 2.
+  const silhouettes1 = buildingSilhouettes(scene, 1);
+  const p2Center = p2.area.ring.reduce<Point>(([sx, sy], [px, py]) => [sx + px / p2.area.ring.length, sy + py / p2.area.ring.length], [0, 0]);
+  const p1Entry = silhouettes1.find((item) => item.id === p1.id)!;
+  const p2Entry = silhouettes1.find((item) => item.id === p2.id)!;
+  assert.ok(p1Entry.maxBaseY > p2Entry.depth);
+  // Un edificio estrictamente detrás no debe ocultar al edificio delantero aunque su techo sea más alto.
+  assert.equal(isOccludedByOtherBuildings(p1Walk, 1, [p2Entry], p1.id, project(p1Walk, 1)[1], p1Bay.z), false);
+  // Una persona detrás de P2 queda ocluida por P2; delante de su base más cercana, no.
+  const otherP2 = { ...p2Entry, id: 'otro' };
+  assert.equal(isOccludedByOtherBuildings(p2Center, 1, [otherP2], p1.id, p2Entry.depth - 50, 0), true);
+  assert.equal(isOccludedByOtherBuildings(p2Center, 1, [otherP2], p1.id, p2Entry.maxBaseY + 10, 0), false);
+
+  const mockContext = () => {
+    const coords: number[] = [];
+    const strokesColors: string[] = [];
+    let fills = 0;
+    let strokes = 0;
+    const ctx = {
+      fillStyle: '', strokeStyle: '', lineWidth: 0, lineCap: 'round',
+      save() {}, restore() {},
+      beginPath() {}, closePath() {},
+      moveTo(x: number, y: number) { coords.push(x, y); },
+      lineTo(x: number, y: number) { coords.push(x, y); },
+      fill() { fills++; },
+      stroke() { strokes++; strokesColors.push(this.strokeStyle); },
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, coords, strokesColors, fills: () => fills, strokes: () => strokes };
+  };
+
+  // `pavilionOwnOccluders` cubre exactamente los vanos tapados por el cuello/techo del propio pabellón.
+  const p1Bays = pavilionBays(p1.layout, p1.height);
+  for (const [turn, wing, blocked, clear] of [
+    [0, 'north', ['north-0-5', 'north-0-6', 'north-1-6'], ['north-0-0', 'north-0-4', 'north-1-0', 'north-1-5']],
+    [4, 'south', ['south-0-0', 'south-0-1', 'south-1-0'], ['south-0-2', 'south-0-6', 'south-1-1', 'south-1-6']],
+  ] as const) {
+    const occluders = pavilionOwnOccluders(p1.area, p1.layout, wing, turn);
+    assert.ok(occluders.length >= 2);
+    const covered = (bayId: string) => {
+      const bay = p1Bays.find((item) => item.id === bayId)!;
+      const world = toPlan(p1.layout, bay.u, bay.facadeV);
+      const foot = project(world, turn, bay.z);
+      const head = project(world, turn, bay.z + 1.75);
+      return occluders.some((polygon) => pointInRing(foot, polygon) || pointInRing(head, polygon));
+    };
+    for (const id of blocked) assert.equal(covered(id), true, `p1 giro ${turn} ${id} debe quedar recortado`);
+    for (const id of clear) assert.equal(covered(id), false, `p1 giro ${turn} ${id} debe quedar visible`);
+  }
+
+  const p4 = pavilions.find(({ id }) => id === 'osm-way-708346932')!;
+  const p4Bays = pavilionBays(p4.layout, p4.height);
+  for (let turn = 0; turn < 8; turn++) {
+    for (const theme of ['day', 'night'] as const) {
+      const fg = mockContext();
+      paintPavilionForeground(fg.ctx, p4.area, p4.layout, p4.height, turn, 2.5, theme, true);
+      assert.ok(fg.fills() > 0 && fg.strokes() > 0, `foreground ${theme} giro ${turn}`);
+      assert.ok(fg.coords.every(Number.isFinite));
+      const gallery = mockContext();
+      paintPavilionForeground(gallery.ctx, p4.area, p4.layout, p4.height, turn, 2.5, theme, true, 'gallery');
+      assert.ok(gallery.fills() > 0 && gallery.strokes() > 0);
+      const stairs = mockContext();
+      paintPavilionForeground(stairs.ctx, p4.area, p4.layout, p4.height, turn, 2.5, theme, true, 'stairs');
+      assert.equal(stairs.fills(), 0);
+      assert.ok(stairs.strokes() > 0);
+      // Los pasamanos de escalera no brillan en ámbar de ventana por la noche.
+      if (theme === 'night') assert.ok(stairs.strokesColors.every((color) => color !== '#dfaa69'));
+    }
+    const allLit = mockContext();
+    const noneLit = mockContext();
+    paintPavilionBayOverlay(allLit.ctx, p4.area, p4.layout, p4.height, turn, 2.5, new Set(p4Bays.map((bay) => bay.id)));
+    paintPavilionBayOverlay(noneLit.ctx, p4.area, p4.layout, p4.height, turn, 2.5, new Set());
+    assert.ok(allLit.fills() > 0 && noneLit.fills() > 0);
+    assert.ok(allLit.coords.every(Number.isFinite) && noneLit.coords.every(Number.isFinite));
   }
 });

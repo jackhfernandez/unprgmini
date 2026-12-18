@@ -4,7 +4,10 @@ import {
   hedgedFootways, landmarkTrees, parkPaths, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
-import { pavilionLayout, stairSize, toPlan, type PavilionLayout, type Stair } from './pavilion.ts';
+import {
+  isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairSize, toLocal, toPlan,
+  type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
+} from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
 import { sampleRoute } from './sprites.ts';
 import { drawModel, modelPolygons } from './models.ts';
@@ -12,7 +15,7 @@ import type { Block, Decal, Model } from './models.ts';
 import { courtLayout, type CourtLayout } from './sports.ts';
 import { coliseumExit, coliseumModel, practiceWallModel, southward, volleyballNetHeight, volleyballWidth } from './sportLandmarks.ts';
 
-type Area = { id: string; kind: AreaKind; ring: Point[]; height: number };
+export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number };
 type Street = { id: string; points: Point[] } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
 type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean };
 const plazaPathId = 'osm-way-1209870952';
@@ -118,6 +121,7 @@ const colors = {
     window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374',
     ochre: '#b68a50', facadeOchre: '#c49346', ochreShade: '#a47639', plaster: '#e2dac9', plasterShade: '#bdb4a4',
     slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
+    galleryBack: '#636b68', galleryDark: '#3f4a4d', galleryGlow: 'rgba(255,232,175,0)',
   },
   night: {
     campus: '#324750', sand: '#5b6055', shade: '#1d2a32', border: '#263941',
@@ -130,6 +134,7 @@ const colors = {
     window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66',
     ochre: '#8e6948', facadeOchre: '#8e6948', ochreShade: '#6e533c', plaster: '#817c75', plasterShade: '#645e59',
     slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
+    galleryBack: '#303b42', galleryDark: '#263139', galleryGlow: 'rgba(223,170,105,0.22)',
   },
 };
 
@@ -171,6 +176,18 @@ function seed(id: string) {
 
 type Solid = { faces: { points: [number, number, number][]; normal: [number, number, number] }[]; rail?: [number, number, number][] };
 
+function stairFrame(layout: PavilionLayout, stair: Stair, turn: number) {
+  const angle = (turn + 1) * Math.PI / 4;
+  const toScreen = ([a, b, z]: [number, number, number]) =>
+    project(toPlan(layout, stair.center + stair.side * a, stair.facade + stair.side * b), turn, z);
+  const facing = ([na, nb, nz]: [number, number, number]) => {
+    const east = stair.side * (na * layout.along[0] + nb * layout.across[0]);
+    const south = stair.side * (na * layout.along[1] + nb * layout.across[1]);
+    return { toward: east * Math.sin(angle) + south * Math.cos(angle) + nz * tilt, right: east * Math.cos(angle) - south * Math.sin(angle) };
+  };
+  return { toScreen, facing };
+}
+
 // Escalera de ida y vuelta: tramo bajo de espaldas al pabellón, descanso a media altura y tramo alto de regreso.
 function paintStair(context: CanvasRenderingContext2D, layout: PavilionLayout, stair: Stair, height: number, turn: number, palette: Palette, detailed: boolean) {
   const { flight, gap, run, landing } = stairSize;
@@ -180,14 +197,7 @@ function paintStair(context: CanvasRenderingContext2D, layout: PavilionLayout, s
   const mid = floor / 2;
   const slab = 0.35;
   const rail = 0.9;
-  const angle = (turn + 1) * Math.PI / 4;
-  const toScreen = ([a, b, z]: [number, number, number]) =>
-    project(toPlan(layout, stair.center + stair.side * a, stair.facade + stair.side * b), turn, z);
-  const facing = ([na, nb, nz]: [number, number, number]) => {
-    const east = stair.side * (na * layout.along[0] + nb * layout.across[0]);
-    const south = stair.side * (na * layout.along[1] + nb * layout.across[1]);
-    return { toward: east * Math.sin(angle) + south * Math.cos(angle) + nz * tilt, right: east * Math.cos(angle) - south * Math.sin(angle) };
-  };
+  const { toScreen, facing } = stairFrame(layout, stair, turn);
   const box = (a0: number, a1: number, b0: number, b1: number, z0: number, z1: number, top = true): Solid => ({
     faces: [
       ...(top ? [{ points: [[a0, b0, z1], [a1, b0, z1], [a1, b1, z1], [a0, b1, z1]], normal: [0, 0, 1] }] : []),
@@ -237,7 +247,7 @@ function paintStair(context: CanvasRenderingContext2D, layout: PavilionLayout, s
         }
       }
     }
-    if (solid.rail) segment(context, solid.rail.map(toScreen), palette.window, detailed ? 0.2 : 0.32);
+    if (solid.rail) segment(context, solid.rail.map(toScreen), palette.slate, detailed ? 0.2 : 0.32);
   }
 }
 
@@ -310,11 +320,8 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
   const art = buildingArt[area.id];
   const facade = art?.facade;
   const layout = art?.plan === 'z' ? pavilionLayout(area.ring) : undefined;
-  const angle = (turn + 1) * Math.PI / 4;
   // Una escalera queda delante si la fachada que la recibe mira a la cámara; si no, el pabellón la tapa.
-  const exposed = (stair: Stair) => layout
-    ? stair.side * (layout.across[0] * Math.sin(angle) + layout.across[1] * Math.cos(angle)) > 0
-    : false;
+  const exposed = (stair: Stair) => layout ? isStairExposed(layout, stair, turn) : false;
   for (const stair of layout?.stairs.filter((stair) => !exposed(stair)) ?? []) {
     if (layout) paintStair(context, layout, stair, area.height, turn, palette, detailed);
   }
@@ -357,20 +364,25 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
       const facesPatio = layout && [layout.neck.north, layout.neck.south].some((side) =>
         Math.abs(v0 - side) < 1 && Math.abs(v1 - side) < 1);
       if (lengthwise) {
-        strip(inset, 1 - inset, h * 0.22, h * 0.39, palette.window);
-        strip(inset, 1 - inset, h * 0.64, h * 0.92, palette.window);
-        if (facesPatio) {
-          strip(inset, 1 - inset, h * 0.47, h * 0.65, ochre);
-          if (detailed) segment(context, [at(inset, h * 0.68), at(1 - inset, h * 0.68)], palette.slate, 0.22);
+        if (facesPatio && layout) {
+          const wing: PavilionWing = Math.abs(v0 - layout.neck.north) < 1 && Math.abs(v1 - layout.neck.north) < 1 ? 'north' : 'south';
+          const spec = pavilionGallerySpec(layout, h);
+          const edge = patioEdgeForWing(area, layout, wing, turn);
+          if (edge) {
+            paintGalleryRecess(context, edge.at, edge.worldLength, spec, ochre, palette);
+            paintGalleryForeground(context, edge.at, edge.worldLength, spec, ochre, palette.slate, detailed, 0);
+          }
         } else {
+          strip(inset, 1 - inset, h * 0.22, h * 0.39, palette.window);
+          strip(inset, 1 - inset, h * 0.64, h * 0.92, palette.window);
           strip(inset, 1 - inset, h * 0.48, h * 0.64, palette.slate);
           strip(inset, 1 - inset, h * 0.39, h * 0.48, ochre);
-        }
-        const bays = Math.floor(length / 4.4);
-        for (let column = 1; column < bays; column++) {
-          const fraction = column / bays;
-          const half = 0.17 / length;
-          strip(fraction - half, fraction + half, 0, h, ochre);
+          const bays = Math.floor(length / 4.4);
+          for (let column = 1; column < bays; column++) {
+            const fraction = column / bays;
+            const half = 0.17 / length;
+            strip(fraction - half, fraction + half, 0, h, ochre);
+          }
         }
       } else {
         strip(inset, 1 - inset, h * 0.42, h * 0.53, ochre);
@@ -434,10 +446,263 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
   }
 }
 
-function toLocal(layout: PavilionLayout, [x, y]: Point): Point {
-  const dx = x - layout.origin[0];
-  const dy = y - layout.origin[1];
-  return [dx * layout.along[0] + dy * layout.along[1], dx * layout.across[0] + dy * layout.across[1]];
+type GalleryEdge = {
+  index: number;
+  at: (along: number, z: number) => Point;
+  worldLength: number;
+  lit: boolean;
+  inset: number;
+  bayCount: number;
+  bayRange: (index: number) => readonly [number, number];
+};
+
+function patioEdgeForWing(area: Area, layout: PavilionLayout, wing: PavilionWing, turn: number): GalleryEdge | null {
+  const targetV = wing === 'north' ? layout.neck.north : layout.neck.south;
+  const spec = pavilionGallerySpec(layout, area.height);
+  for (let index = 0; index < area.ring.length; index++) {
+    const next = (index + 1) % area.ring.length;
+    const [u0, v0] = toLocal(layout, area.ring[index]);
+    const [u1, v1] = toLocal(layout, area.ring[next]);
+    if (Math.abs(v0 - targetV) >= 1 || Math.abs(v1 - targetV) >= 1 || Math.abs(u1 - u0) <= 7) continue;
+    const minU = Math.min(u0, u1);
+    const maxU = Math.max(u0, u1);
+    if (wing === 'north' && maxU > layout.neck.start + 1) continue;
+    if (wing === 'south' && minU < layout.neck.end - 1) continue;
+    const pStart = u0 <= u1 ? area.ring[index] : area.ring[next];
+    const pEnd = u0 <= u1 ? area.ring[next] : area.ring[index];
+    const projA = project(area.ring[index], turn);
+    const projB = project(area.ring[next], turn);
+    const lit = projB[1] - projA[1] > 0;
+    const [sx, sy] = project(pStart, turn);
+    const [ex, ey] = project(pEnd, turn);
+    const dx = ex - sx;
+    const dy = ey - sy;
+    const worldLength = Math.max(1, Math.hypot(pEnd[0] - pStart[0], pEnd[1] - pStart[1]));
+    const inset = Math.min(0.25, 0.8 / worldLength);
+    const bayCount = Math.max(1, Math.floor(worldLength / spec.pierSpacing));
+    const bayWidth = worldLength / bayCount;
+    const margin = Math.min(0.8, Math.max(0.45, spec.pierWidth * 1.4));
+    const at = (along: number, z: number): Point => [sx + dx * along, sy + dy * along - z];
+    const bayRange = (bayIndex: number): readonly [number, number] => {
+      const lo = Math.max(inset, (bayIndex * bayWidth + margin) / worldLength);
+      const hi = Math.min(1 - inset, ((bayIndex + 1) * bayWidth - margin) / worldLength);
+      return [lo, hi];
+    };
+    return { index, at, worldLength, lit, inset, bayCount, bayRange };
+  }
+  return null;
+}
+
+function paintGalleryRecess(
+  context: CanvasRenderingContext2D,
+  at: (along: number, z: number) => Point,
+  worldLength: number,
+  spec: PavilionGallerySpec,
+  ochre: string,
+  palette: Palette,
+) {
+  const strip = (start: number, end: number, low: number, high: number, color: string) =>
+    fill(context, [at(start, low), at(end, low), at(end, high), at(start, high)], color);
+  const inset = Math.min(0.25, 0.8 / worldLength);
+  const bayCount = Math.max(1, Math.floor(worldLength / spec.pierSpacing));
+  const bayWidth = worldLength / bayCount;
+  const margin = Math.min(0.8, Math.max(0.45, spec.pierWidth * 1.4));
+  // Galerías abiertas alineadas a z = 0 (planta baja) y z = floorZ (segundo piso).
+  strip(inset, 1 - inset, 0, spec.floor0OpeningTop, palette.galleryBack);
+  strip(inset, 1 - inset, 0, 0.1, palette.stone);
+  strip(inset, 1 - inset, spec.floorZ, spec.openingTop, palette.galleryBack);
+  strip(inset, 1 - inset, spec.floorZ, spec.floorZ + 0.08, palette.stone);
+  for (let bay = 0; bay < bayCount; bay++) {
+    const s0 = Math.max(inset, (bay * bayWidth + margin) / worldLength);
+    const s1 = Math.min(1 - inset, ((bay + 1) * bayWidth - margin) / worldLength);
+    if (s1 <= s0) continue;
+    strip(s0, s1, 0.06, Math.min(2.72, spec.floor0OpeningTop - 0.15), palette.window);
+    strip(s0, s1, spec.floorZ + 0.06, Math.min(spec.floorZ + 2.72, spec.openingTop - 0.15), palette.window);
+  }
+  strip(0, 1, spec.floorZ - spec.slabThickness, spec.floorZ, ochre);
+}
+
+function paintGalleryForeground(
+  context: CanvasRenderingContext2D,
+  at: (along: number, z: number) => Point,
+  worldLength: number,
+  spec: PavilionGallerySpec,
+  ochre: string,
+  railColor: string,
+  detailed: boolean,
+  minRailWidth: number,
+) {
+  const strip = (start: number, end: number, low: number, high: number, color: string) =>
+    fill(context, [at(start, low), at(end, low), at(end, high), at(start, high)], color);
+  const inset = Math.min(0.25, 0.8 / worldLength);
+  const bayCount = Math.max(1, Math.floor(worldLength / spec.pierSpacing));
+  const parapetTop = spec.floorZ + 0.48;
+  const railZ = spec.floorZ + spec.railHeight;
+  strip(inset, 1 - inset, spec.floorZ, parapetTop, ochre);
+  context.save();
+  context.lineCap = 'butt';
+  if (detailed) {
+    const pickets = Math.max(2, Math.floor((worldLength * (1 - 2 * inset)) / 1.1));
+    for (let index = 1; index < pickets; index++) {
+      const s = inset + (1 - 2 * inset) * (index / pickets);
+      segment(context, [at(s, parapetTop), at(s, railZ)], railColor, Math.max(0.1, minRailWidth * 0.55));
+    }
+  }
+  segment(context, [at(inset, railZ), at(1 - inset, railZ)], railColor, Math.max(detailed ? 0.2 : 0.26, minRailWidth));
+  context.restore();
+  const half = spec.pierWidth / (2 * worldLength);
+  for (let column = 1; column < bayCount; column++) {
+    const fraction = column / bayCount;
+    strip(fraction - half, fraction + half, 0, spec.height, ochre);
+  }
+}
+
+function paintStairForegroundRails(
+  context: CanvasRenderingContext2D,
+  layout: PavilionLayout,
+  stair: Stair,
+  height: number,
+  turn: number,
+  palette: Palette,
+  detailed: boolean,
+  scale: number,
+) {
+  const { flight, gap, run, landing } = stairSize;
+  const half = flight + gap / 2;
+  const floor = height / 2;
+  const mid = floor / 2;
+  const rail = 0.9;
+  const width = Math.max(detailed ? 0.2 : 0.32, 0.55 / Math.max(0.7, scale));
+  const { toScreen, facing } = stairFrame(layout, stair, turn);
+  const rails: readonly { normal: [number, number, number]; points: [number, number, number][] }[] = [
+    { normal: [-1, 0, 0], points: [[-half, 0, rail], [-half, run, mid + rail]] },
+    { normal: [-1, 0, 0], points: [[-half, run, mid + rail], [-half, run + landing, mid + rail]] },
+    { normal: [0, 1, 0], points: [[-half, run + landing, mid + rail], [half, run + landing, mid + rail]] },
+    { normal: [1, 0, 0], points: [[half, run + landing, mid + rail], [half, run, mid + rail]] },
+    { normal: [1, 0, 0], points: [[half, run, mid + rail], [half, 0, floor + rail]] },
+  ];
+  for (const item of rails) {
+    if (facing(item.normal).toward <= 0) continue;
+    segment(context, item.points.map(toScreen), palette.slate, width);
+  }
+}
+
+/**
+ * Polígonos proyectados del propio pabellón (techo y muros exteriores pintados por delante de la
+ * galería expuesta) para recortar el overlay nocturno, los estudiantes de galería y los pilares.
+ */
+export function pavilionOwnOccluders(
+  area: Area,
+  layout: PavilionLayout,
+  wing: PavilionWing,
+  turn: number,
+): Point[][] {
+  const base = area.ring.map((point) => project(point, turn));
+  const top = area.ring.map((point) => project(point, turn, area.height));
+  const signedArea = base.reduce((sum, [x, y], index) => {
+    const [nextX, nextY] = base[(index + 1) % base.length];
+    return sum + x * nextY - y * nextX;
+  }, 0);
+  const edge = patioEdgeForWing(area, layout, wing, turn);
+  const ordered = orderWallFaces(base, signedArea);
+  const pos = edge ? ordered.indexOf(edge.index) : -1;
+  const frontWalls = pos >= 0
+    ? ordered.slice(pos + 1).map((index) => {
+        const next = (index + 1) % base.length;
+        return [base[index], base[next], top[next], top[index]];
+      })
+    : [];
+  return [top, ...frontWalls];
+}
+
+export type PavilionEntry = {
+  id: string;
+  area: Area;
+  layout: PavilionLayout;
+  height: number;
+};
+
+/** Pabellones en Z visibles con su plano geométrico y altura de dibujo compartidos. */
+export function pavilionAreas(scene: Scene): PavilionEntry[] {
+  return scene.areas
+    .filter((area) => area.kind === 'building' && buildingArt[area.id]?.plan === 'z' && isDrawn(area, scene))
+    .map((area) => ({ id: area.id, area, layout: pavilionLayout(area.ring), height: area.height }));
+}
+
+/**
+ * Ajusta en modo noche la iluminación interior de los vanos de la galería expuesta antes de dibujar
+ * a los estudiantes: atenúa las aulas ya evacuadas y proyecta un resplandor cálido en las ocupadas.
+ * Espera `context` en coordenadas de mundo proyectadas (`translate(offsetX, offsetY); scale(scale, scale)`).
+ */
+export function paintPavilionBayOverlay(
+  context: CanvasRenderingContext2D,
+  area: Area,
+  layout: PavilionLayout,
+  height: number,
+  turn: number,
+  scale: number,
+  litNightBays: ReadonlySet<string>,
+) {
+  void scale;
+  const wing = pavilionExposedWing(layout, turn);
+  if (!wing) return;
+  const edge = patioEdgeForWing(area, layout, wing, turn);
+  if (!edge) return;
+  const palette = colors.night;
+  const spec = pavilionGallerySpec(layout, height);
+  const bays = pavilionBays(layout, height).filter((bay) => bay.wing === wing);
+  const strip = (start: number, end: number, low: number, high: number, color: string) =>
+    fill(context, [edge.at(start, low), edge.at(end, low), edge.at(end, high), edge.at(start, high)], color);
+  for (const bay of bays) {
+    const index = Number(bay.id.split('-').at(-1));
+    const [s0, s1] = edge.bayRange(index);
+    if (s1 <= s0) continue;
+    const baseZ = bay.floor === 0 ? 0 : spec.floorZ;
+    const topZ = bay.floor === 0 ? Math.min(2.72, spec.floor0OpeningTop - 0.15) : Math.min(spec.floorZ + 2.72, spec.openingTop - 0.15);
+    if (litNightBays.has(bay.id)) {
+      strip(s0, s1, baseZ, baseZ + 0.34, palette.galleryGlow);
+    } else {
+      strip(s0, s1, baseZ + 0.06, topZ, palette.galleryDark);
+    }
+  }
+}
+
+/**
+ * Pinta únicamente los elementos frontales del pabellón en Z que ocluyen parcialmente a las personas
+ * dentro de la galería expuesta o subiendo la escalera expuesta (antepecho, baranda, pilares y pasamanos).
+ * Espera `context` en coordenadas de mundo proyectadas (`translate(offsetX, offsetY); scale(scale, scale)`).
+ */
+export function paintPavilionForeground(
+  context: CanvasRenderingContext2D,
+  area: Area,
+  layout: PavilionLayout,
+  height: number,
+  turn: number,
+  scale: number,
+  theme: Theme,
+  detailed: boolean,
+  part: 'all' | 'gallery' | 'stairs' = 'all',
+) {
+  const palette = colors[theme];
+  if (part !== 'stairs') {
+    const wing = pavilionExposedWing(layout, turn);
+    if (wing) {
+      const edge = patioEdgeForWing(area, layout, wing, turn);
+      if (edge) {
+        const spec = pavilionGallerySpec(layout, height);
+        const ochre = edge.lit ? palette.facadeOchre : palette.ochreShade;
+        const minRailWidth = 0.55 / Math.max(0.7, scale);
+        paintGalleryForeground(context, edge.at, edge.worldLength, spec, ochre, palette.slate, detailed, minRailWidth);
+      }
+    }
+  }
+  if (part !== 'gallery') {
+    for (const stair of layout.stairs) {
+      if (isStairExposed(layout, stair, turn)) {
+        paintStairForegroundRails(context, layout, stair, height, turn, palette, detailed, scale);
+      }
+    }
+  }
 }
 
 function streetStyle(street: Street) {
@@ -1453,6 +1718,9 @@ export function animatedPosition(points: readonly Point[] | undefined, time: num
 }
 
 export type BuildingSilhouette = {
+  id: string;
+  depth: number;
+  maxBaseY: number;
   polygons: readonly (readonly Point[])[];
   minX: number;
   maxX: number;
@@ -1460,11 +1728,11 @@ export type BuildingSilhouette = {
   maxY: number;
 };
 
-function silhouette(polygons: readonly (readonly Point[])[]): BuildingSilhouette {
+function silhouette(id: string, depth: number, maxBaseY: number, polygons: readonly (readonly Point[])[]): BuildingSilhouette {
   const points = polygons.flat();
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
-  return { polygons, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  return { id, depth, maxBaseY, polygons, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
 }
 
 /**
@@ -1487,11 +1755,21 @@ export function buildingSilhouettes(scene: Scene, turn: number): BuildingSilhoue
         polygons.push([base[index], base[next], top[next], top[index]]);
       }
     }
-    result.push(silhouette(polygons));
+    const maxBaseY = Math.max(...base.map(([, y]) => y));
+    result.push(silhouette(area.id, project(center(area.ring), turn)[1], maxBaseY, polygons));
   }
-  for (const polygons of sportsPolygons(scene, turn, 'day')) {
-    if (polygons.length) result.push(silhouette(polygons.map(({ points }) => points)));
-  }
+  const sports = [
+    scene.coliseum ? { id: 'coliseum', world: scene.coliseum.center } : null,
+    scene.volleyball ? { id: 'practice-wall', world: scene.volleyball.center } : null,
+  ];
+  const models = sportsPolygons(scene, turn, 'day');
+  models.forEach((polygons, index) => {
+    const meta = sports[index];
+    if (!polygons.length || !meta) return;
+    const all = polygons.flatMap(({ points }) => points);
+    const depth = project(meta.world, turn)[1];
+    result.push(silhouette(meta.id, depth, Math.max(...all.map(([, y]) => y)), polygons.map(({ points }) => points)));
+  });
   return result;
 }
 
@@ -1499,6 +1777,30 @@ export function isOccludedByBuildings(worldPos: Point, turn: number, silhouettes
   const projected = project(worldPos, turn);
   const [px, py] = projected;
   for (const building of silhouettes) {
+    if (px < building.minX || px > building.maxX || py < building.minY || py > building.maxY) continue;
+    if (building.polygons.some((polygon) => pointInRing(projected, polygon))) return true;
+  }
+  return false;
+}
+
+/**
+ * Igual que `isOccludedByBuildings`, pero ignora el edificio propio (`excludeId`) y cualquier volumen
+ * cuya base proyectada quede por detrás de `pointDepth` para no ocultar personas en galerías o pisos altos.
+ */
+export function isOccludedByOtherBuildings(
+  point: Point,
+  turn: number,
+  silhouettes: readonly BuildingSilhouette[],
+  excludeId: string,
+  pointDepth?: number,
+  z = 0,
+): boolean {
+  const projected = project(point, turn, z);
+  const [px, py] = projected;
+  const depth = pointDepth ?? project(point, turn)[1];
+  for (const building of silhouettes) {
+    if (building.id === excludeId) continue;
+    if (building.maxBaseY <= depth + 1e-4) continue;
     if (px < building.minX || px > building.maxX || py < building.minY || py > building.maxY) continue;
     if (building.polygons.some((polygon) => pointInRing(projected, polygon))) return true;
   }

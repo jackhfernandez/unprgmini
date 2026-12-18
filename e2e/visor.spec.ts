@@ -294,3 +294,49 @@ test('muestra los partidos del primer turno en el Coliseo y la losa 1 con el amb
     })).toBeGreaterThan(12);
   }
 });
+
+test('anima estudiantes en los pabellones y evacúa las aulas en modo nocturno', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('./?lugar=pabellon-1');
+  await expect(page.getByRole('heading', { name: 'Pabellón 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar ficha' }).click();
+  const dynamic = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').nth(1);
+  await expect(dynamic).toBeVisible();
+
+  const snapshot = () => dynamic.evaluate((element: HTMLCanvasElement) => {
+    const image = element.getContext('2d')?.getImageData(0, 0, element.width, element.height);
+    if (!image) return '';
+    let nonZero = 0;
+    let hash = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if (image.data[i + 3] > 0) {
+        nonZero++;
+        hash = (hash * 31 + i + image.data[i] + image.data[i + 1] + image.data[i + 2]) >>> 0;
+      }
+    }
+    return `${nonZero}:${hash}`;
+  });
+
+  await expect.poll(async () => Number((await snapshot()).split(':')[0])).toBeGreaterThan(50);
+  const firstDay = await snapshot();
+  await expect.poll(snapshot).not.toBe(firstDay);
+
+  await page.getByRole('button', { name: 'Animación' }).click();
+  await expect(dynamic).toHaveAttribute('data-ambient', 'still');
+  await page.getByRole('button', { name: 'Radiografía' }).click();
+  await expect(dynamic).toHaveCount(0);
+  await page.getByRole('button', { name: 'Radiografía' }).click();
+  await page.getByRole('button', { name: 'Animación' }).click();
+
+  await page.getByRole('button', { name: 'Modo nocturno' }).click();
+  await expect(page.getByRole('button', { name: 'Modo nocturno' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dynamic).toBeVisible();
+  await expect.poll(async () => Number((await snapshot()).split(':')[0])).toBeGreaterThan(50);
+  const firstNight = await snapshot();
+  await expect.poll(snapshot).not.toBe(firstNight);
+  expect(errors).toEqual([]);
+});
