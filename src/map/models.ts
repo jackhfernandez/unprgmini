@@ -640,8 +640,11 @@ export function drawPersonModel(context: CanvasRenderingContext2D, pose: Pose, p
 
 export const PERSON_SPRITE_DIRECTIONS = 16;
 export const PERSON_SPRITE_PHASES = 8;
-/** Suficiente para las ocho fases de todos los peatones visibles sin expulsar sprites en uso. */
-export const PERSON_SPRITE_CACHE_LIMIT = 2048;
+/**
+ * Presupuesto de píxeles de dispositivo de la caché. A la escala inicial en móvil caben todas las
+ * paletas en todos los rumbos (unos 0,9 Mpx); solo con mucho zoom se descartan tiras poco usadas.
+ */
+export const PERSON_SPRITE_PIXEL_BUDGET = 6_000_000;
 
 const PERSON_DIRECTION_STEP = Math.PI * 2 / PERSON_SPRITE_DIRECTIONS;
 const PERSON_PHASE_STEP = Math.PI * 2 / PERSON_SPRITE_PHASES;
@@ -705,87 +708,119 @@ export function personSpriteKey(pose: Pose, phase: number, palette: PersonPalett
   ].join('|');
 }
 
-type PersonSprite = {
+// Una tira por paleta y rumbo con las ocho posturas en celdas contiguas. Cada postura se rasteriza
+// la primera vez que se usa, así que descubrir una paleta cuesta un modelo y no ocho.
+type PersonStrip = {
   canvas: HTMLCanvasElement;
-  width: number;
+  context: CanvasRenderingContext2D;
+  filled: number;
+  cellWidth: number;
   height: number;
   originX: number;
   originY: number;
+  pixels: number;
 };
 
-const personSpriteCache = new Map<string, PersonSprite>();
+const personStripCache = new Map<string, PersonStrip>();
+let personStripPixels = 0;
 let personSpriteCacheSignature = '';
 
 export function clearPersonSpriteCache() {
-  personSpriteCache.clear();
+  personStripCache.clear();
+  personStripPixels = 0;
   personSpriteCacheSignature = '';
 }
 
+/** Tiras y píxeles retenidos por la caché, para pruebas y diagnóstico. */
+export function personSpriteCacheStats() {
+  return { strips: personStripCache.size, pixels: personStripPixels };
+}
+
+function personStripKey(pose: Pose, palette: PersonPalette): string {
+  return `${paletteSignature(palette)}|${personDirectionSector(pose.tangent)}`;
+}
+
+function createPersonStrip(scale: number, dpr: number): PersonStrip | null {
+  const spriteScale = scale * dpr;
+  const cellWidth = Math.max(1, Math.ceil((PERSON_SPRITE_RIGHT - PERSON_SPRITE_LEFT) * spriteScale) + 2);
+  const height = Math.max(1, Math.ceil((PERSON_SPRITE_BOTTOM - PERSON_SPRITE_TOP) * spriteScale) + 2);
+  const canvas = document.createElement('canvas');
+  canvas.width = cellWidth * PERSON_SPRITE_PHASES;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  return {
+    canvas, context, filled: 0, cellWidth, height,
+    originX: Math.ceil(-PERSON_SPRITE_LEFT * spriteScale) + 1,
+    originY: Math.ceil(-PERSON_SPRITE_TOP * spriteScale) + 1,
+    pixels: canvas.width * height,
+  };
+}
+
 /**
- * Dibuja un peatón desde una caché de sprites rasterizados a resolución de
- * dispositivo. Si cambia la escala, el giro, el tema o el dpr, se vacía la caché.
+ * Dibuja un peatón desde una caché de sprites rasterizados a resolución de dispositivo.
+ * `rasterScale` es la escala de la caché: durante un gesto de zoom se pasa la última escala estable
+ * y el sprite se estira hasta `pose.scale`, en vez de vaciar la caché o volver al modelo 3D.
+ * Si cambia la escala de la caché, el giro, el tema o el dpr, se vacía la caché.
  */
-export function drawPersonSprite(context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette) {
+export function drawPersonSprite(
+  context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette, rasterScale = pose.scale,
+) {
   if (typeof document === 'undefined') {
     drawPersonModel(context, pose, phase, palette);
     return;
   }
   const dpr = contextDpr(context);
   const turn = normalizePersonTurn(pose.turn);
-  const scale = quantizePersonScale(pose.scale);
+  const scale = quantizePersonScale(rasterScale);
   const signature = `${palette.theme}|${turn}|${Math.round(scale * 100)}|${Math.round(dpr * 1000)}`;
   if (signature !== personSpriteCacheSignature) {
-    personSpriteCache.clear();
+    clearPersonSpriteCache();
     personSpriteCacheSignature = signature;
   }
-  const key = personSpriteKey(pose, phase, palette, dpr);
-  let sprite = personSpriteCache.get(key);
-  if (sprite) {
-    // Marcador de uso reciente: al salir del Map, el primero es el menos usado.
-    personSpriteCache.delete(key);
-    personSpriteCache.set(key, sprite);
+  const key = personStripKey(pose, palette);
+  let strip = personStripCache.get(key);
+  if (strip) {
+    // Marcador de uso reciente: al salir del Map, la primera tira es la menos usada.
+    personStripCache.delete(key);
   } else {
-    const tangent = quantizePersonTangent(pose.tangent);
-    const spriteScale = scale * dpr;
-    const width = Math.max(1, Math.ceil((PERSON_SPRITE_RIGHT - PERSON_SPRITE_LEFT) * spriteScale) + 2);
-    const height = Math.max(1, Math.ceil((PERSON_SPRITE_BOTTOM - PERSON_SPRITE_TOP) * spriteScale) + 2);
-    const originX = Math.ceil(-PERSON_SPRITE_LEFT * spriteScale) + 1;
-    const originY = Math.ceil(-PERSON_SPRITE_TOP * spriteScale) + 1;
-    // Al descubrir una paleta y rumbo se rasterizan las ocho posturas seguidas:
-    // el coste se concentra una vez y no en cada cuadro de la caminata.
-    for (let index = 0; index < PERSON_SPRITE_PHASES; index++) {
-      const framePhase = index * PERSON_PHASE_STEP;
-      const frameKey = personSpriteKey({ ...pose, tangent }, framePhase, palette, dpr);
-      if (personSpriteCache.has(frameKey)) continue;
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const spriteContext = canvas.getContext('2d');
-      if (!spriteContext) {
-        drawPersonModel(context, pose, phase, palette);
-        return;
-      }
-      drawPersonModel(spriteContext, { x: originX + 0.5, y: originY + 0.5, scale: spriteScale, turn, tangent }, framePhase, palette);
-      personSpriteCache.set(frameKey, { canvas, width, height, originX, originY });
-      if (personSpriteCache.size > PERSON_SPRITE_CACHE_LIMIT) {
-        const oldest = personSpriteCache.keys().next().value;
-        if (oldest !== undefined) personSpriteCache.delete(oldest);
-      }
-    }
-    sprite = personSpriteCache.get(key);
-    if (!sprite) {
+    strip = createPersonStrip(scale, dpr) ?? undefined;
+    if (!strip) {
       drawPersonModel(context, pose, phase, palette);
       return;
     }
-    personSpriteCache.delete(key);
-    personSpriteCache.set(key, sprite);
+    personStripPixels += strip.pixels;
+    while (personStripPixels > PERSON_SPRITE_PIXEL_BUDGET && personStripCache.size) {
+      const [oldestKey, oldest] = personStripCache.entries().next().value!;
+      personStripCache.delete(oldestKey);
+      personStripPixels -= oldest.pixels;
+    }
   }
-  const destinationX = Math.round(pose.x * dpr - sprite.originX);
-  const destinationY = Math.round(pose.y * dpr - sprite.originY);
+  personStripCache.set(key, strip);
+  const index = personPhaseIndex(phase);
+  const bit = 1 << index;
+  const cellLeft = index * strip.cellWidth;
+  if (!(strip.filled & bit)) {
+    const cell = strip.context;
+    cell.save();
+    cell.beginPath();
+    cell.rect(cellLeft, 0, strip.cellWidth, strip.height);
+    cell.clip();
+    drawPersonModel(cell, {
+      x: cellLeft + strip.originX + 0.5, y: strip.originY + 0.5, scale: scale * dpr, turn, tangent: quantizePersonTangent(pose.tangent),
+    }, index * PERSON_PHASE_STEP, palette);
+    cell.restore();
+    strip.filled |= bit;
+  }
+  const stretch = pose.scale / scale;
+  const width = strip.cellWidth * stretch;
+  const height = strip.height * stretch;
+  const destinationX = Math.round(pose.x * dpr - strip.originX * stretch);
+  const destinationY = Math.round(pose.y * dpr - strip.originY * stretch);
   context.imageSmoothingEnabled = false;
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
-  context.drawImage(sprite.canvas, destinationX, destinationY);
+  context.drawImage(strip.canvas, cellLeft, 0, strip.cellWidth, strip.height, destinationX, destinationY, width, height);
   context.restore();
 }
 

@@ -58,6 +58,7 @@ function overlaps(a: DOMRect, b: DOMRect): boolean {
 }
 
 type BaseBitmap = NonNullable<ReturnType<typeof renderBase>> & { requestedDensity: number };
+type CameraFrame = { camera: Camera; scale: number; centerX: number; centerY: number };
 
 export function MapSurface({
   camera, onCamera, onResize, view, scene, theme, mode, labels, animation, route, explorerMode, places, selected, onSelect,
@@ -86,7 +87,6 @@ export function MapSurface({
     const timer = window.setTimeout(() => setSpriteScale(scale), 150);
     return () => window.clearTimeout(timer);
   }, [scale, spriteScale]);
-  const usePersonSprites = spriteScale === scale;
   const ready = view.width > 0 && view.height > 0;
   const trees = useMemo(() => projectTrees(scene.trees, camera.turn), [scene.trees, camera.turn]);
   const walkway = useMemo(() => projectTrees(scene.walkway, camera.turn), [scene.walkway, camera.turn]);
@@ -140,6 +140,11 @@ export function MapSurface({
   const explorerPalette = useMemo(() => ({ ...personPalette(theme, 'explorador'), shirt: '#ffcf77', shirtDark: '#a85c2b' }), [theme]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
   const pixelHeight = Math.max(1, Math.round(view.height * dpr));
+  // Cámara vigente y cámara con la que se pintó la capa animada. Un arrastre o pellizco no reinicia
+  // el bucle de animación: la capa se desplaza con una transformación CSS hasta el siguiente cuadro.
+  const liveCamera = useRef<CameraFrame>({ camera, scale, centerX, centerY });
+  const drawnCamera = useRef<CameraFrame | null>(null);
+  const requestTrafficDraw = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
     const element = surface.current;
@@ -193,21 +198,55 @@ export function MapSurface({
   });
 
   useLayoutEffect(() => {
-    const trafficContext = traffic.current?.getContext('2d');
-    if (!trafficContext || !scale) return;
+    liveCamera.current = { camera, scale, centerX, centerY };
+    const element = traffic.current;
+    const drawn = drawnCamera.current;
+    if (!element || !drawn) return;
+    // Un giro cambia árboles y siluetas, así que el efecto de la capa animada se repite entero.
+    if (drawn.camera.turn !== camera.turn || !drawn.scale) return;
+    const factor = scale / drawn.scale;
+    const translateX = view.width / 2 * (1 - factor) + (drawn.centerX - centerX) * scale;
+    const translateY = view.height / 2 * (1 - factor) + (drawn.centerY - centerY) * scale;
+    element.style.transformOrigin = '0 0';
+    element.style.transform = factor === 1 && !translateX && !translateY ? '' : `translate(${translateX}px, ${translateY}px) scale(${factor})`;
+    requestTrafficDraw.current?.();
+  }, [camera, centerX, centerY, scale, view]);
+
+  useLayoutEffect(() => {
+    const trafficCanvas = traffic.current;
+    const trafficContext = trafficCanvas?.getContext('2d');
+    if (!trafficCanvas || !trafficContext || !ready) return;
     const context = trafficContext;
     const ambient = animation && mode !== 'layers';
-    const drawPerson = usePersonSprites ? drawPersonSprite : drawPersonModel;
+    // Durante el gesto de zoom los sprites de la última escala estable se estiran a la escala actual.
+    const drawPerson: typeof drawPersonModel = (target, pose, phase, palette) => drawPersonSprite(target, pose, phase, palette, spriteScale);
     if (previousTheme.current !== theme) {
       nightElapsed.current = 0;
       previousTheme.current = theme;
     }
     let frame = 0;
+    let pending = 0;
     let last = -Infinity;
-    const margin = Math.max(48, 15 * scale);
-    const offsetX = view.width / 2 - centerX * scale;
-    const offsetY = view.height / 2 - centerY * scale;
-    const treeForeground = [...trees, ...walkway].map((tree) => {
+    let camera = liveCamera.current.camera;
+    let scale = 0;
+    let margin = 0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let treeForeground: ReturnType<typeof screenTrees> = [];
+    let current: CameraFrame | null = null;
+    function syncCamera() {
+      const next = liveCamera.current;
+      if (next === current) return;
+      current = next;
+      camera = next.camera;
+      scale = next.scale;
+      margin = Math.max(48, 15 * scale);
+      offsetX = view.width / 2 - next.centerX * scale;
+      offsetY = view.height / 2 - next.centerY * scale;
+      treeForeground = screenTrees();
+    }
+    function screenTrees() {
+      return [...trees, ...walkway].map((tree) => {
       const x = offsetX + tree.x * scale;
       const y = offsetY + tree.y * scale;
       return {
@@ -227,10 +266,19 @@ export function MapSurface({
           };
         }),
       };
-    });
+      });
+    }
 
     function overlapsBox(box: readonly [number, number, number, number], left: number, top: number, right: number, bottom: number) {
       return box[0] < right && box[1] > left && box[2] < bottom && box[3] > top;
+    }
+
+    // Caja que contiene todo lo que dibuja un actor; sin caja propia se cubre el bus con sus faros.
+    function clipRegion(x: number, y: number, bounds?: readonly [number, number, number, number]): readonly [number, number, number, number] {
+      const pad = Math.max(8, 2 * scale);
+      if (bounds) return [bounds[0] - pad, bounds[1] + pad, bounds[2] - pad, bounds[3] + pad];
+      const reach = 16 * scale + pad;
+      return [x - reach, x + reach, y - reach, y + reach];
     }
 
     function behindTrees(
@@ -238,13 +286,16 @@ export function MapSurface({
       bounds?: readonly [number, number, number, number],
     ) {
       let clipped = false;
+      // El recorte se limita a la caja del actor: con la pantalla entera, cada recorte cubría
+      // millones de píxeles de dispositivo y en móvil era el mayor coste del cuadro.
+      const region = clipRegion(x, y, bounds);
       function excludeShape(shape: () => void) {
         if (!clipped) {
           context.save();
           clipped = true;
         }
         context.beginPath();
-        context.rect(0, 0, view.width, view.height);
+        context.rect(region[0], region[2], region[1] - region[0], region[3] - region[2]);
         shape();
         context.clip('evenodd');
       }
@@ -280,6 +331,7 @@ export function MapSurface({
       if (ambient) frame = requestAnimationFrame(draw);
       if (ambient && time - last < 42) return;
       last = time;
+      syncCamera();
       context.clearRect(0, 0, view.width, view.height);
 
       const queue: { y: number; render: () => void }[] = [];
@@ -422,8 +474,9 @@ export function MapSurface({
               context.save();
               const occluderShapes = ownOccluders.filter((polygon) => polygon.length >= 3);
               if (occluderShapes.length) {
+                const [left, right, top, bottom] = clipRegion(wingCenterX, queueY, wingBounds);
                 context.beginPath();
-                context.rect(0, 0, view.width, view.height);
+                context.rect(left, top, right - left, bottom - top);
                 for (const polygon of occluderShapes) {
                   polygon.forEach(([px, py], index) => {
                     const sx = offsetX + px * scale;
@@ -478,9 +531,20 @@ export function MapSurface({
         if (explorerMode === 'walking') drawPersonModel(context, pose, phase, explorerPalette);
         else drawCyclist(context, pose, phase, explorerPalette);
       }
+      drawnCamera.current = current;
+      trafficCanvas!.style.transform = '';
     }
+    // Sin animación no hay bucle: un cambio de cámara pide un solo cuadro nuevo.
+    requestTrafficDraw.current = ambient ? null : () => {
+      if (!pending) pending = requestAnimationFrame((time) => {
+        pending = 0;
+        draw(time);
+      });
+    };
     draw(started);
     return () => {
+      requestTrafficDraw.current = null;
+      cancelAnimationFrame(pending);
       if (ambient) {
         const delta = performance.now() - started;
         ambientElapsed.current += delta;
@@ -490,9 +554,10 @@ export function MapSurface({
       context.clearRect(0, 0, view.width, view.height);
     };
   }, [
-    animation, camera, centerX, centerY, detailed, dpr, explorer, explorerMode, explorerPalette, mode,
+    animation, detailed, dpr, explorer, explorerMode, explorerPalette, mode,
     pavilionById, pavilionPalettes, pavilionPlan, pickup, preparedPedestrians, preparedVehicles,
-    scale, silhouettes, sportsPalettes, steering, theme, trafficActors, trees, usePersonSprites, view, walkway,
+    silhouettes, spriteScale, sportsPalettes, steering, theme, trafficActors, trees, view, walkway,
+    ready,
   ]);
 
   useEffect(() => {
