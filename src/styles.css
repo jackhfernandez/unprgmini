@@ -84,6 +84,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 }
 
 .map-surface:active { cursor: grabbing; }
+/* La capa animada se desplaza con la cámara entre cuadros (ver `syncTraffic` en MapSurface.tsx). */
+.map-surface canvas[data-ambient] { transform-origin: 0 0; }
 .map-surface canvas, .map-labels, .map-highlight { pointer-events: none; }
 .map-highlight { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-highlight polygon, .map-highlight circle { fill: #c5e9d54d; stroke: #e0fff0; stroke-width: 2; }

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/domain/campus.ts';
-import { carModel, drawCarModel, drawPersonModel, modelPolygons, orderModelBlocks, personModel, personSpriteKey, quantizePersonPhase, quantizePersonTangent, visibleFaces, walkPhase } from '../src/map/models.ts';
+import {
+  carModel, clearSpriteCaches, drawCarModel, drawCarSprite, drawPersonModel, drawPersonSprite, modelPolygons, orderModelBlocks,
+  personModel, personSpriteCacheStats, personSpriteKey, quantizePersonPhase, quantizePersonTangent, quantizeVehicleTangent,
+  rasterizePendingSprites, visibleFaces, walkPhase,
+} from '../src/map/models.ts';
 import type { Block } from '../src/map/models.ts';
 import { project } from '../src/map/projection.ts';
 import { coliseumModel, southward } from '../src/map/sportLandmarks.ts';
@@ -183,4 +187,94 @@ test('la clave del sprite coincide en el mismo sector y fase y cambia con la cam
   assert.notEqual(same, personSpriteKey(pose, phaseStep * 5.2, { ...palette, shirtDark: '#654321' }));
   assert.notEqual(same, personSpriteKey({ ...pose, tangent: [Math.cos(directionStep * 6), Math.sin(directionStep * 6)] }, phaseStep * 5.2, palette));
   assert.notEqual(same, personSpriteKey(pose, phaseStep * 6.2, palette));
+});
+
+/** Lienzo mínimo para las cachés de sprites: cuenta lienzos creados, estampados y polígonos. */
+function withFakeCanvas(run: (counts: { canvases: number; drawImage: number; fill: number }, target: CanvasRenderingContext2D) => void) {
+  const counts = { canvases: 0, drawImage: 0, fill: 0 };
+  const context = () => ({
+    fillStyle: '', imageSmoothingEnabled: true,
+    save() {}, restore() {}, beginPath() {}, closePath() {}, rect() {}, clip() {}, moveTo() {}, lineTo() {}, clearRect() {},
+    fill() { counts.fill++; },
+    drawImage() { counts.drawImage++; },
+    getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 }),
+    setTransform() {},
+  }) as unknown as CanvasRenderingContext2D;
+  const scope = globalThis as { document?: unknown };
+  const previous = scope.document;
+  scope.document = {
+    createElement: () => {
+      counts.canvases++;
+      return { width: 0, height: 0, getContext: context };
+    },
+  };
+  clearSpriteCaches();
+  try {
+    run(counts, context());
+  } finally {
+    scope.document = previous;
+    clearSpriteCaches();
+  }
+}
+
+test('el atlas de peatones difiere el rasterizado al cuadro siguiente y no crea lienzos tras calentarse', () => {
+  withFakeCanvas((counts, target) => {
+    const pose = { x: 40, y: 60, scale: 1.1, turn: 2, tangent: [1, 0] as Point };
+    const palettes = Array.from({ length: 60 }, (_, index) => personPalette('day', `atlas-${index}`));
+    const distinct = new Set(palettes.map((palette) => personSpriteKey(pose, 0, palette))).size;
+    // Primer cuadro: no hay posturas listas, se dibuja el modelo y se piden las celdas.
+    for (const palette of palettes) drawPersonSprite(target, pose, 0, palette);
+    assert.equal(counts.drawImage, 0);
+    assert.ok(counts.fill > 0);
+    rasterizePendingSprites();
+    counts.fill = 0;
+    for (const palette of palettes) drawPersonSprite(target, pose, 0, palette);
+    assert.equal(counts.drawImage, palettes.length);
+    assert.equal(counts.fill, 0);
+    assert.deepEqual(personSpriteCacheStats().sheets, distinct);
+    assert.equal(personSpriteCacheStats().pages, 1);
+    // Muchos cuadros con todos los rumbos y posturas: el atlas no crea más lienzos.
+    const canvases = counts.canvases;
+    for (let frame = 0; frame < 40; frame++) {
+      rasterizePendingSprites();
+      const angle = frame * Math.PI / 8;
+      for (const palette of palettes) drawPersonSprite(target, { ...pose, tangent: [Math.cos(angle), Math.sin(angle)] }, frame, palette);
+    }
+    assert.equal(counts.canvases, canvases);
+    assert.equal(personSpriteCacheStats().pages, 1);
+  });
+});
+
+test('el atlas de peatones respeta su presupuesto de píxeles reciclando la paleta menos usada', () => {
+  withFakeCanvas((counts, target) => {
+    // Con mucho zoom cada hoja es grande y solo caben dos páginas de tres hojas.
+    const pose = { x: 40, y: 60, scale: 20, turn: 0, tangent: [0, 1] as Point };
+    for (let index = 0; index < 12; index++) {
+      drawPersonSprite(target, pose, 0, personPalette('night', `grande-${index}`));
+      rasterizePendingSprites();
+    }
+    const stats = personSpriteCacheStats();
+    assert.ok(stats.pixels <= 8_000_000, `pixels=${stats.pixels}`);
+    assert.equal(stats.pages, 2);
+    assert.ok(stats.sheets <= 6, `sheets=${stats.sheets}`);
+    assert.equal(counts.canvases, 2);
+  });
+});
+
+test('los vehículos estampan su volumen desde 64 rumbos y conservan la sombra y los faros en vector', () => {
+  withFakeCanvas((counts, target) => {
+    const palette = carPalette('night', 1, 'sedan');
+    const pose = { x: 80, y: 80, scale: 1.4, turn: 1, tangent: [0.6, 0.8] as Point };
+    drawCarSprite(target, pose, 'sedan', palette);
+    // Sombra y dos haces de luz en vector; el volumen sale de la hoja.
+    assert.equal(counts.drawImage, 1);
+    counts.fill = 0;
+    drawCarSprite(target, { ...pose, x: 120 }, 'sedan', palette);
+    assert.equal(counts.fill, 3);
+    assert.equal(counts.drawImage, 2);
+    assert.equal(counts.canvases, 1);
+  });
+  const snapped = quantizeVehicleTangent([Math.cos(0.04), Math.sin(0.04)]);
+  assert.ok(Math.abs(snapped[0] - 1) < 1e-9 && Math.abs(snapped[1]) < 1e-9);
+  assert.ok(Math.abs(Math.hypot(...quantizeVehicleTangent([0.3, -0.7])) - 1) < 1e-9);
 });

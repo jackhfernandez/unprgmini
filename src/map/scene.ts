@@ -5,7 +5,7 @@ import {
   sportsWalks, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import {
-  isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairSize, toLocal, toPlan,
+  isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairFootprint, stairSize, toLocal, toPlan,
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
 } from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
@@ -665,6 +665,29 @@ export function paintPavilionBayOverlay(
       strip(s0, s1, baseZ + 0.06, topZ, palette.galleryDark);
     }
   }
+}
+
+/**
+ * Caja en coordenadas de mundo proyectadas que contiene todo lo que pinta `paintPavilionForeground`:
+ * la huella y las escaleras desde el suelo hasta el techo, con margen para el grosor de los trazos.
+ * Permite rasterizar esos primeros planos una vez por giro y escala en lugar de repintarlos en cada cuadro.
+ */
+export function pavilionForegroundBounds(area: Area, layout: PavilionLayout, height: number, turn: number) {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const point of [...area.ring, ...layout.stairs.flatMap((stair) => stairFootprint(layout, stair))]) {
+    for (const z of [0, height + 1]) {
+      const [x, y] = project(point, turn, z);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  const pad = 2;
+  return { left: left - pad, top: top - pad, right: right + pad, bottom: bottom + pad };
 }
 
 /**

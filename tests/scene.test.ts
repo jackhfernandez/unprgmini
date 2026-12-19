@@ -14,7 +14,7 @@ import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map
 import { campusRoute } from '../src/map/route.ts';
 import {
   buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
-  paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionOwnOccluders, posgradoGateModel,
+  paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, posgradoGateModel,
   projectTrees, propSlots, sceneDrawOrder,
 } from '../src/map/scene.ts';
 import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
@@ -688,6 +688,17 @@ test('oclusión de otros edificios y capas frontales de pabellón funcionan en l
       assert.ok(stairs.strokes() > 0);
       // Los pasamanos de escalera no brillan en ámbar de ventana por la noche.
       if (theme === 'night') assert.ok(stairs.strokesColors.every((color) => color !== '#dfaa69'));
+    }
+    // La caja de `pavilionForegroundBounds` contiene todo el primer plano rasterizado en caché.
+    for (const pavilion of pavilions) {
+      const bounds = pavilionForegroundBounds(pavilion.area, pavilion.layout, pavilion.height, turn);
+      const all = mockContext();
+      paintPavilionForeground(all.ctx, pavilion.area, pavilion.layout, pavilion.height, turn, 2.5, 'day', true);
+      for (let index = 0; index < all.coords.length; index += 2) {
+        const [x, y] = [all.coords[index], all.coords[index + 1]];
+        assert.ok(x - 1 >= bounds.left && x + 1 <= bounds.right && y - 1 >= bounds.top && y + 1 <= bounds.bottom,
+          `${pavilion.id} giro ${turn}: (${x}, ${y}) fuera de la caja`);
+      }
     }
     const allLit = mockContext();
     const noneLit = mockContext();
