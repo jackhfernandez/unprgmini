@@ -20,19 +20,24 @@ export function toWorld([lon, lat]: LonLat): Point {
   return [(lon - origin[0]) * longitudeScale, (origin[1] - lat) * metersPerDegree];
 }
 
-export function project([east, south]: Point, turn: number, height = 0): Point {
+const turnTrig = Array.from({ length: orientationCount }, (_, turn) => {
   const angle = (turn + 1) * Math.PI / 4;
+  return { cos: Math.cos(angle), sin: Math.sin(angle) };
+});
+
+export function project([east, south]: Point, turn: number, height = 0): Point {
+  const { cos, sin } = turnTrig[turn];
   return [
-    east * Math.cos(angle) - south * Math.sin(angle),
-    (east * Math.sin(angle) + south * Math.cos(angle)) * tilt - height,
+    east * cos - south * sin,
+    (east * sin + south * cos) * tilt - height,
   ];
 }
 
 export function unproject([x, y]: Point, turn: number): Point {
-  const angle = (turn + 1) * Math.PI / 4;
+  const { cos, sin } = turnTrig[turn];
   return [
-    x * Math.cos(angle) + y / tilt * Math.sin(angle),
-    -x * Math.sin(angle) + y / tilt * Math.cos(angle),
+    x * cos + y / tilt * sin,
+    -x * sin + y / tilt * cos,
   ];
 }
 

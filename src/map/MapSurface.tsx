@@ -117,8 +117,9 @@ export function MapSurface({
   useLayoutEffect(() => {
     const layer = labelLayer.current;
     if (!layer) return;
-    const bounds = layer.getBoundingClientRect();
     const pins = [...layer.querySelectorAll<HTMLElement>('.map-pin:not([hidden])')];
+    if (!pins.length) return;
+    const bounds = layer.getBoundingClientRect();
     const taken = pins.flatMap((pin) => pin.querySelector('svg')?.getBoundingClientRect() ?? []);
     const controls = layer.closest('.viewer')?.querySelectorAll('.identity, .tools, .map-modes, .explore-tools, .explore-hint, .explore-pad, .map-controls, .minimap, .place-panel, .search-panel:not([hidden])');
     for (const control of controls ?? []) taken.push(control.getBoundingClientRect());
@@ -180,15 +181,37 @@ export function MapSurface({
       const y = offsetY + tree.y * scale;
       return {
         x, y, rise: tree.rise * scale, radius: tree.radius * scale, shrub: tree.shrub,
-        canopy: tree.canopy.map(({ x, y, rx, ry, rotation }) => ({
-          x: offsetX + x * scale, y: offsetY + y * scale, rx: rx * scale, ry: ry * scale, rotation,
-        })),
+        canopy: tree.canopy.map(({ x, y, rx, ry, rotation }) => {
+          const screenX = offsetX + x * scale;
+          const screenY = offsetY + y * scale;
+          const screenRx = rx * scale;
+          const screenRy = ry * scale;
+          const cos = Math.cos(rotation);
+          const sin = Math.sin(rotation);
+          const halfW = Math.hypot(screenRx * cos, screenRy * sin);
+          const halfH = Math.hypot(screenRx * sin, screenRy * cos);
+          return {
+            x: screenX, y: screenY, rx: screenRx, ry: screenRy, rotation,
+            left: screenX - halfW, right: screenX + halfW, top: screenY - halfH, bottom: screenY + halfH,
+          };
+        }),
       };
     });
 
-    function behindTrees(context: CanvasRenderingContext2D, x: number, y: number, render: () => void, span = 0) {
-      context.save();
+    function overlapsBox(box: readonly [number, number, number, number], left: number, top: number, right: number, bottom: number) {
+      return box[0] < right && box[1] > left && box[2] < bottom && box[3] > top;
+    }
+
+    function behindTrees(
+      context: CanvasRenderingContext2D, x: number, y: number, render: () => void, span = 0,
+      bounds?: readonly [number, number, number, number],
+    ) {
+      let clipped = false;
       function excludeShape(shape: () => void) {
+        if (!clipped) {
+          context.save();
+          clipped = true;
+        }
         context.beginPath();
         context.rect(0, 0, view.width, view.height);
         shape();
@@ -197,8 +220,15 @@ export function MapSurface({
       for (const tree of treeForeground) {
         const reach = tree.radius + Math.max(12, 8 * scale) + span;
         if (tree.y <= y || tree.y - tree.rise - tree.radius > y || Math.abs(x - tree.x) > reach) continue;
-        if (!tree.shrub) excludeShape(() => context.rect(tree.x - 0.42 * scale, tree.y - tree.rise, 0.84 * scale, tree.rise));
-        for (const { x, y, rx, ry, rotation } of tree.canopy) {
+        if (!tree.shrub) {
+          const left = tree.x - 0.42 * scale, top = tree.y - tree.rise;
+          if (!bounds || overlapsBox(bounds, left, top, tree.x + 0.42 * scale, tree.y)) {
+            excludeShape(() => context.rect(left, top, 0.84 * scale, tree.rise));
+          }
+        }
+        for (const leaf of tree.canopy) {
+          if (bounds && !overlapsBox(bounds, leaf.left, leaf.top, leaf.right, leaf.bottom)) continue;
+          const { x, y, rx, ry, rotation } = leaf;
           excludeShape(() => {
             context.moveTo(x + rx * Math.cos(rotation), y + rx * Math.sin(rotation));
             context.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
@@ -206,7 +236,7 @@ export function MapSurface({
         }
       }
       render();
-      context.restore();
+      if (clipped) context.restore();
     }
 
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -222,18 +252,25 @@ export function MapSurface({
       context.clearRect(0, 0, view.width, view.height);
 
       const queue: { y: number; render: () => void }[] = [];
-      function addActor(position: Point, render: (x: number, y: number) => void) {
+      function actorBounds(x: number, y: number, kind: 'person' | 'ball'): readonly [number, number, number, number] {
+        const pad = 1.5 * scale + 1;
+        return kind === 'person'
+          ? [x - pad, x + pad, y - 3 * scale - 1, y + scale + 1]
+          : [x - pad, x + pad, y - 3.5 * scale - 1, y + 0.5 * scale + 1];
+      }
+      function addActor(position: Point, render: (x: number, y: number) => void, kind?: 'person' | 'ball') {
         const [x, y] = screenPoint(position, camera, view);
         if (x < -margin || x > view.width + margin || y < -margin || y > view.height + margin) return;
         if (isOccludedByBuildings(position, camera.turn, silhouettes)) return;
-        queue.push({ y, render: () => behindTrees(context, x, y, () => render(x, y)) });
+        const bounds = kind ? actorBounds(x, y, kind) : undefined;
+        queue.push({ y, render: () => behindTrees(context, x, y, () => render(x, y), 0, bounds) });
       }
       function addPlayer(id: string, player: CourtPlayerPose, index: number, phase: number) {
         const palette = sportsPalettes.get(id)?.[index];
         if (!palette) return;
         addActor(player.position, (x, y) => {
           drawPersonModel(context, { x, y, scale, turn: camera.turn, tangent: player.tangent }, phase, palette);
-        });
+        }, 'person');
       }
       for (const vehicle of ambient ? preparedVehicles : []) {
         const sample = sampleRoute(vehicle.route, elapsed + vehicle.offset, vehicle.duration, {
@@ -256,7 +293,7 @@ export function MapSurface({
         addActor(sample.position, (x, y) => {
           const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
           drawPersonModel(context, pose, walkPhase(elapsed + person.offset, walkingStepMs), person.palette);
-        });
+        }, 'person');
       }
       const busSample = mode !== 'layers' && pickup && (ambient || elapsed > 0)
         ? shuttleSample(trafficActors.bus, pickup.busClockStart + elapsed) : null;
@@ -283,7 +320,7 @@ export function MapSurface({
             context.arc(x, y - ball.height * scale, Math.max(1.2, 0.28 * scale), 0, Math.PI * 2);
             context.fillStyle = game.sport === 'basquet' ? '#ed874c' : theme === 'night' ? '#ffd9a0' : '#fff4d3';
             context.fill();
-          });
+          }, 'ball');
         }
         for (const player of sports.walkers) {
           addPlayer(player.courtId, player.pose, player.index, ambient && player.moving ? walkPhase(elapsed, walkingStepMs) : 0);
@@ -298,7 +335,7 @@ export function MapSurface({
             if (!palette) continue;
             addActor(person.point, (x, y) => {
               drawPersonModel(context, { x, y, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
-            });
+            }, 'person');
             continue;
           }
           let group = insideByPavilion.get(person.pavilionId);

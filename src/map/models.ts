@@ -55,22 +55,32 @@ type Polygon = { points: Point[]; color: string };
 
 // --- Color ---------------------------------------------------------------------
 
-const shadeCache = new Map<string, string>();
+const parsedColors = new Map<string, [number, number, number, number]>();
+const shadeCache = new Map<string, Map<number, string>>();
 
 function parseColor(color: string): [number, number, number, number] {
+  const cached = parsedColors.get(color);
+  if (cached) return cached;
   const hex = color.replace('#', '');
   const value = (index: number) => Number.parseInt(hex.slice(index, index + 2), 16);
-  return [value(0), value(2), value(4), hex.length >= 8 ? value(6) / 255 : 1];
+  const parsed: [number, number, number, number] = [value(0), value(2), value(4), hex.length >= 8 ? value(6) / 255 : 1];
+  parsedColors.set(color, parsed);
+  return parsed;
 }
 
 export function shade(color: string, factor: number): string {
-  const key = `${color}:${factor.toFixed(3)}`;
-  const cached = shadeCache.get(key);
+  let byFactor = shadeCache.get(color);
+  if (!byFactor) {
+    byFactor = new Map();
+    shadeCache.set(color, byFactor);
+  }
+  const key = Math.round(factor * 1000);
+  const cached = byFactor.get(key);
   if (cached) return cached;
   const [r, g, b, a] = parseColor(color);
   const channel = (value: number) => Math.max(0, Math.min(255, Math.round(value * factor)));
   const result = `rgba(${channel(r)},${channel(g)},${channel(b)},${a})`;
-  shadeCache.set(key, result);
+  byFactor.set(key, result);
   return result;
 }
 
@@ -80,18 +90,15 @@ function viewAngle(turn: number) {
   return (turn + 1) * Math.PI / 4;
 }
 
+const viewTrig = Array.from({ length: 8 }, (_, turn) => {
+  const angle = viewAngle(turn);
+  return { sin: Math.sin(angle), cos: Math.cos(angle) };
+});
+
 /** Profundidad hacia el espectador: crece hacia la parte baja de la pantalla. */
 export function viewDepth([east, south]: Point, turn: number): number {
-  const angle = viewAngle(turn);
-  return east * Math.sin(angle) + south * Math.cos(angle);
-}
-
-function cross(a: Vec3, b: Vec3): Vec3 {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-}
-
-function subtract(a: Vec3, b: Vec3): Vec3 {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const { sin, cos } = viewTrig[turn];
+  return east * sin + south * cos;
 }
 
 function dot(a: Vec3, b: Vec3): number {
@@ -128,47 +135,85 @@ const FACE_INDICES: Readonly<Record<Face, readonly number[]>> = {
   left: [1, 5, 6, 2],
   right: [3, 7, 4, 0],
 };
+const FACES: readonly Face[] = ['top', 'front', 'back', 'left', 'right'];
+const FACE_ORDER: Readonly<Record<Face, readonly [number, number, number, number]>> = {
+  top: [4, 5, 6, 7],
+  front: [0, 4, 5, 1],
+  back: [2, 6, 7, 3],
+  left: [1, 5, 6, 2],
+  right: [3, 7, 4, 0],
+};
 
 export function visibleFaces(block: Block, tangent: Point, turn: number): Face[] {
   const corners = blockCorners(block, tangent);
   const viewer = towardViewer(turn);
-  return (Object.keys(FACE_INDICES) as Face[]).filter((face) => {
+  return FACES.filter((face) => {
     const normal = faceNormal(corners, face);
     return dot(normal, viewer) > 1e-6;
   });
 }
 
 function faceNormal(corners: readonly Vec3[], face: Face): Vec3 {
-  const points = FACE_INDICES[face].map((index) => corners[index]);
-  const [a, b, c, d] = points;
+  const indices = FACE_ORDER[face];
+  const a = corners[indices[0]];
+  const b = corners[indices[1]];
+  const c = corners[indices[2]];
+  const d = corners[indices[3]];
   // Diagonales del cuadrilátero: funciona también con caras inclinadas o degeneradas en una arista.
-  let normal = cross(subtract(c, a), subtract(d, b));
-  const faceCenter = average(points);
-  const blockCenter = average(corners);
-  if (dot(normal, subtract(faceCenter, blockCenter)) < 0) normal = [-normal[0], -normal[1], -normal[2]];
-  return normalize(normal);
+  const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2];
+  const vx = d[0] - b[0], vy = d[1] - b[1], vz = d[2] - b[2];
+  let nx = uy * vz - uz * vy;
+  let ny = uz * vx - ux * vz;
+  let nz = ux * vy - uy * vx;
+  const fx = (a[0] + b[0] + c[0] + d[0]) / 4;
+  const fy = (a[1] + b[1] + c[1] + d[1]) / 4;
+  const fz = (a[2] + b[2] + c[2] + d[2]) / 4;
+  let sx = 0, sy = 0, sz = 0;
+  for (const corner of corners) {
+    sx += corner[0];
+    sy += corner[1];
+    sz += corner[2];
+  }
+  const bx = sx / corners.length;
+  const by = sy / corners.length;
+  const bz = sz / corners.length;
+  if (nx * (fx - bx) + ny * (fy - by) + nz * (fz - bz) < 0) {
+    nx = -nx;
+    ny = -ny;
+    nz = -nz;
+  }
+  const length = Math.hypot(nx, ny, nz) || 1;
+  return [nx / length, ny / length, nz / length];
 }
 
-function average(points: readonly Vec3[]): Vec3 {
-  const sum = points.reduce<[number, number, number]>((total, [x, y, z]) => [total[0] + x, total[1] + y, total[2] + z], [0, 0, 0]);
-  return [sum[0] / points.length, sum[1] / points.length, sum[2] / points.length];
-}
+const viewerCache = new Map<number, Vec3>();
+const lightCache = new Map<number, Vec3>();
 
 function towardViewer(turn: number): Vec3 {
-  const angle = viewAngle(turn);
-  return [Math.sin(angle), Math.cos(angle), tilt];
+  let viewer = viewerCache.get(turn);
+  if (!viewer) {
+    const { sin, cos } = viewTrig[turn];
+    viewer = [sin, cos, tilt];
+    viewerCache.set(turn, viewer);
+  }
+  return viewer;
 }
 
 function lightDirection(turn: number): Vec3 {
   // Luz desde arriba a la izquierda de la pantalla, igual que las fachadas claras de los edificios.
-  const angle = viewAngle(turn);
-  const screenRight: Vec3 = [Math.cos(angle), -Math.sin(angle), 0];
-  const towardScreenBottom: Vec3 = [Math.sin(angle), Math.cos(angle), 0];
-  return normalize([
-    -0.55 * screenRight[0] + 0.45 * towardScreenBottom[0],
-    -0.55 * screenRight[1] + 0.45 * towardScreenBottom[1],
-    0.85,
-  ]);
+  let light = lightCache.get(turn);
+  if (!light) {
+    const { sin, cos } = viewTrig[turn];
+    const screenRight: Vec3 = [cos, -sin, 0];
+    const towardScreenBottom: Vec3 = [sin, cos, 0];
+    light = normalize([
+      -0.55 * screenRight[0] + 0.45 * towardScreenBottom[0],
+      -0.55 * screenRight[1] + 0.45 * towardScreenBottom[1],
+      0.85,
+    ]);
+    lightCache.set(turn, light);
+  }
+  return light;
 }
 
 function brightness(normal: Vec3, light: Vec3): number {
@@ -309,12 +354,16 @@ export function modelPolygons(model: Model, pose: Pose): Polygon[] {
 
   const polygons: Polygon[] = [];
   for (const { block, corners, screen } of ordered) {
-    for (const face of Object.keys(FACE_INDICES) as Face[]) {
+    for (const face of FACES) {
       const normal = faceNormal(corners, face);
       if (dot(normal, viewer) <= 1e-6) continue;
       const factor = brightness(normal, light);
       const base = block.faces?.[face] ?? block.color;
-      polygons.push({ points: FACE_INDICES[face].map((index) => screen[index]), color: shade(base, factor) });
+      const indices = FACE_ORDER[face];
+      polygons.push({
+        points: [screen[indices[0]], screen[indices[1]], screen[indices[2]], screen[indices[3]]],
+        color: shade(base, factor),
+      });
       for (const decal of block.decals ?? []) {
         if (decal.face !== face) continue;
         polygons.push({
