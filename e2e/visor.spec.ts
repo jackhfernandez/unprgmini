@@ -141,7 +141,7 @@ test('la maqueta gana resolución con el zoom y permite cambiar de capa', async 
   const before = Number(await canvas.getAttribute('data-density'));
   const zoom = page.getByRole('button', { name: 'Acercar' });
   for (let step = 0; step < 6; step++) await zoom.click();
-  expect(Number(await canvas.getAttribute('data-density'))).toBeGreaterThan(before);
+  await expect.poll(async () => Number(await canvas.getAttribute('data-density'))).toBeGreaterThan(before);
   const layers = page.getByRole('button', { name: 'Radiografía' });
   await layers.click();
   await expect(layers).toHaveAttribute('aria-pressed', 'true');

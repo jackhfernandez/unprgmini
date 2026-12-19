@@ -57,6 +57,8 @@ function overlaps(a: DOMRect, b: DOMRect): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
+type BaseBitmap = NonNullable<ReturnType<typeof renderBase>> & { requestedDensity: number };
+
 export function MapSurface({
   camera, onCamera, onResize, view, scene, theme, mode, labels, animation, route, explorerMode, places, selected, onSelect,
 }: Props) {
@@ -77,10 +79,30 @@ export function MapSurface({
   const [centerX, centerY] = project(camera.center, camera.turn);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const density = rasterDensity(scale, dpr);
+  const ready = view.width > 0 && view.height > 0;
   const trees = useMemo(() => projectTrees(scene.trees, camera.turn), [scene.trees, camera.turn]);
   const walkway = useMemo(() => projectTrees(scene.walkway, camera.turn), [scene.walkway, camera.turn]);
-  const base = useMemo(() => renderBase(scene, camera.turn, theme, density, mode, trees, route),
-    [scene, camera.turn, theme, density, mode, trees, route]);
+  const densityRef = useRef(density);
+  densityRef.current = density;
+  // Ante un cambio de escena, giro, tema, modo, árboles o recorrido se dibuja enseguida con la densidad actual.
+  const immediateBase = useMemo<BaseBitmap | null>(() => {
+    if (!ready) return null;
+    const requested = densityRef.current;
+    const raster = renderBase(scene, camera.turn, theme, requested, mode, trees, route);
+    return raster ? { ...raster, requestedDensity: requested } : null;
+  }, [ready, scene, camera.turn, theme, mode, trees, route]);
+  const [delayedBase, setDelayedBase] = useState<{ immediate: BaseBitmap | null; base: BaseBitmap } | null>(null);
+  const base = delayedBase && delayedBase.immediate === immediateBase ? delayedBase.base : immediateBase;
+  const detailed = base ? base.requestedDensity >= 2.4 : false;
+  useEffect(() => {
+    if (!ready || !immediateBase || !base || base.requestedDensity === density) return;
+    // Solo cambió la densidad: se mantiene el bitmap actual y se regenera tras 150 ms estable.
+    const timer = window.setTimeout(() => {
+      const raster = renderBase(scene, camera.turn, theme, density, mode, trees, route);
+      if (raster) setDelayedBase({ immediate: immediateBase, base: { ...raster, requestedDensity: density } });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [base, camera.turn, density, immediateBase, mode, ready, route, scale, scene, theme, trees]);
   const silhouettes = useMemo(() => buildingSilhouettes(scene, camera.turn), [scene, camera.turn]);
   const obstacles = useMemo(() => scene.areas.filter((area) => (area.kind === 'building' || area.kind === 'court') && isDrawn(area, scene))
     .map(({ ring }) => ring), [scene]);
@@ -88,6 +110,26 @@ export function MapSurface({
   const pickup = useMemo(() => prepareSportsPickup(scene, trafficActors.bus), [scene, trafficActors.bus]);
   const pavilionEntries = useMemo(() => pavilionAreas(scene), [scene]);
   const pavilionPlan = useMemo(() => preparePavilionPeople(scene), [scene]);
+  const preparedVehicles = useMemo(() => trafficActors.vehicles.map((vehicle) => {
+    const style = pickCarStyle(vehicle.id, vehicle.variant);
+    return { ...vehicle, variant: style.variant, palette: carPalette(theme, style.colorIndex, style.variant) };
+  }), [theme, trafficActors.vehicles]);
+  const preparedPedestrians = useMemo(() => trafficActors.pedestrians.map((person) => ({
+    ...person,
+    palette: personPalette(theme, person.id),
+  })), [theme, trafficActors.pedestrians]);
+  const pavilionPalettes = useMemo(() => new Map(pavilionPlan.actors.map((actor) => [actor.id, personPalette(theme, actor.id)])),
+    [pavilionPlan.actors, theme]);
+  const pavilionById = useMemo(() => new Map(pavilionEntries.map((entry) => [entry.id, entry])), [pavilionEntries]);
+  const sportsPalettes = useMemo(() => new Map(pickup?.courts.map(({ id, game }) => [
+    id,
+    game.roster.map((player) => {
+      const palette = personPalette(theme, `${id}-equipo-${player.team}-jugador-${player.index}`);
+      const [shirt, shirtDark] = game.teams[player.team][theme];
+      return { ...palette, shirt, shirtDark };
+    }),
+  ])), [pickup, theme]);
+  const explorerPalette = useMemo(() => ({ ...personPalette(theme, 'explorador'), shirt: '#ffcf77', shirtDark: '#a85c2b' }), [theme]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
   const pixelHeight = Math.max(1, Math.round(view.height * dpr));
 
@@ -147,7 +189,6 @@ export function MapSurface({
     if (!trafficContext || !scale) return;
     const context = trafficContext;
     const ambient = animation && mode !== 'layers';
-    const detailed = density >= 2.4;
     if (previousTheme.current !== theme) {
       nightElapsed.current = 0;
       previousTheme.current = theme;
@@ -155,25 +196,6 @@ export function MapSurface({
     let frame = 0;
     let last = -Infinity;
     const margin = Math.max(48, 15 * scale);
-    const preparedVehicles = trafficActors.vehicles.map((vehicle) => {
-      const style = pickCarStyle(vehicle.id, vehicle.variant);
-      return { ...vehicle, variant: style.variant, palette: carPalette(theme, style.colorIndex, style.variant) };
-    });
-    const preparedPedestrians = trafficActors.pedestrians.map((person) => ({
-      ...person,
-      palette: personPalette(theme, person.id),
-    }));
-    const pavilionPalettes = new Map(pavilionPlan.actors.map((actor) => [actor.id, personPalette(theme, actor.id)]));
-    const pavilionById = new Map(pavilionEntries.map((entry) => [entry.id, entry]));
-    const sportsPalettes = new Map(pickup?.courts.map(({ id, game }) => [
-      id,
-      game.roster.map((player) => {
-        const base = personPalette(theme, `${id}-equipo-${player.team}-jugador-${player.index}`);
-        const [shirt, shirtDark] = game.teams[player.team][theme];
-        return { ...base, shirt, shirtDark };
-      }),
-    ]));
-    const explorerPalette = { ...personPalette(theme, 'explorador'), shirt: '#ffcf77', shirtDark: '#a85c2b' };
     const offsetX = view.width / 2 - centerX * scale;
     const offsetY = view.height / 2 - centerY * scale;
     const treeForeground = [...trees, ...walkway].map((tree) => {
@@ -455,7 +477,11 @@ export function MapSurface({
       cancelAnimationFrame(frame);
       context.clearRect(0, 0, view.width, view.height);
     };
-  }, [animation, camera, centerX, centerY, density, dpr, explorer, explorerMode, mode, pavilionEntries, pavilionPlan, pickup, scale, silhouettes, steering, theme, trafficActors, trees, view, walkway]);
+  }, [
+    animation, camera, centerX, centerY, detailed, dpr, explorer, explorerMode, explorerPalette, mode,
+    pavilionById, pavilionPalettes, pavilionPlan, pickup, preparedPedestrians, preparedVehicles,
+    scale, silhouettes, sportsPalettes, steering, theme, trafficActors, trees, view, walkway,
+  ]);
 
   useEffect(() => {
     if (explorerMode) surface.current?.focus({ preventScroll: true });
