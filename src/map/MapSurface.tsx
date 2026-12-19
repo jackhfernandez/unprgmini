@@ -4,12 +4,12 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, MapPin } from 'lucide-react'
 import type { Place, Point } from '../domain/campus.ts';
 import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, unproject, worldPoint, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
-import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherBuildings, paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionOwnOccluders, projectTrees, renderBase } from './scene.ts';
-import type { MapMode, Scene, Theme } from './scene.ts';
-import { pavilionExposedWing, stairSize, toPlan } from './pavilion.ts';
+import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherBuildings, paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, projectTrees, renderBase } from './scene.ts';
+import type { MapMode, PavilionEntry, Scene, Theme } from './scene.ts';
+import { pavilionExposedWing, stairSize, toPlan, type PavilionLayout } from './pavilion.ts';
 import { pavilionPeopleFrame, preparePavilionPeople } from './pavilionPeople.ts';
-import { drawBusModel, drawCarModel, drawCyclist, drawPersonModel, drawPersonSprite, walkPhase } from './models.ts';
-import { carPalette, personPalette, pickCarStyle, sampleRoute, shuttleSample, type RouteSample } from './sprites.ts';
+import { drawBusSprite, drawCarSprite, drawCyclist, drawPersonModel, drawPersonSprite, rasterizePendingSprites, walkPhase, type Pose } from './models.ts';
+import { carPalette, personPalette, pickCarStyle, sampleRoute, shuttleSample, type PersonPalette, type RouteSample } from './sprites.ts';
 import { courtBall, courtPlayersAt, type CourtPlayerPose } from './sports.ts';
 import type { TravelMode } from './route.ts';
 import { campusTraffic, walkingStepMs } from './traffic.ts';
@@ -79,14 +79,14 @@ export function MapSurface({
   const [centerX, centerY] = project(camera.center, camera.turn);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const density = rasterDensity(scale, dpr);
-  // Durante un gesto de zoom se dibuja sin caché; al estabilizarse la escala vuelve a los sprites.
+  // Durante un gesto de zoom se estampan los sprites de la última escala estable, ampliados;
+  // 150 ms después de estabilizarse la escala se rasterizan a la nueva resolución.
   const [spriteScale, setSpriteScale] = useState(scale);
   useEffect(() => {
     if (spriteScale === scale) return;
     const timer = window.setTimeout(() => setSpriteScale(scale), 150);
     return () => window.clearTimeout(timer);
   }, [scale, spriteScale]);
-  const usePersonSprites = spriteScale === scale;
   const ready = view.width > 0 && view.height > 0;
   const trees = useMemo(() => projectTrees(scene.trees, camera.turn), [scene.trees, camera.turn]);
   const walkway = useMemo(() => projectTrees(scene.walkway, camera.turn), [scene.walkway, camera.turn]);
@@ -192,22 +192,36 @@ export function MapSurface({
     }
   });
 
+  // La cámara, la vista y el personaje cambian en cada gesto: el bucle los lee de aquí en cada cuadro
+  // en lugar de reiniciarse y redibujar toda la capa dentro del commit de React.
+  const live = useRef({ camera, view, scale, centerX, centerY, explorer, steering, spriteScale });
   useLayoutEffect(() => {
-    const trafficContext = traffic.current?.getContext('2d');
-    if (!trafficContext || !scale) return;
+    live.current = { camera, view, scale, centerX, centerY, explorer, steering, spriteScale };
+  });
+  const syncTraffic = useRef<() => void>(undefined);
+
+  useLayoutEffect(() => {
+    const trafficCanvas = traffic.current;
+    const trafficContext = trafficCanvas?.getContext('2d');
+    if (!trafficCanvas || !trafficContext || !ready) return;
+    const element = trafficCanvas;
     const context = trafficContext;
     const ambient = animation && mode !== 'layers';
-    const drawPerson = usePersonSprites ? drawPersonSprite : drawPersonModel;
     if (previousTheme.current !== theme) {
       nightElapsed.current = 0;
       previousTheme.current = theme;
     }
     let frame = 0;
     let last = -Infinity;
-    const margin = Math.max(48, 15 * scale);
-    const offsetX = view.width / 2 - centerX * scale;
-    const offsetY = view.height / 2 - centerY * scale;
-    const treeForeground = [...trees, ...walkway].map((tree) => {
+    let pending = false;
+    // Estado con el que se pintó el último cuadro; las variables de cámara se renuevan al empezar cada dibujo.
+    let drawn: typeof live.current | undefined;
+    let { camera, view, scale, explorer, steering, spriteScale } = live.current;
+    let margin = 0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let treeForeground: ReturnType<typeof projectForeground> = [];
+    const projectForeground = () => [...trees, ...walkway].map((tree) => {
       const x = offsetX + tree.x * scale;
       const y = offsetY + tree.y * scale;
       return {
@@ -270,17 +284,66 @@ export function MapSurface({
       if (clipped) context.restore();
     }
 
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    context.imageSmoothingEnabled = false;
+    // Barandas, pilares y pasamanos de los pabellones: no cambian con la animación, así que se rasterizan
+    // una vez por giro y escala estable y se estampan sobre los estudiantes en cada cuadro.
+    const foregrounds = new Map<string, { canvas: HTMLCanvasElement; left: number; top: number; scale: number }>();
+    let foregroundSignature = '';
+    function stampForeground(entry: PavilionEntry, layout: PavilionLayout, height: number, part: 'gallery' | 'stairs') {
+      const signature = `${camera.turn}|${spriteScale}`;
+      if (signature !== foregroundSignature) {
+        foregrounds.clear();
+        foregroundSignature = signature;
+      }
+      const key = `${entry.id}|${part}`;
+      let layer = foregrounds.get(key);
+      if (!layer) {
+        const bounds = pavilionForegroundBounds(entry.area, layout, height, camera.turn);
+        const pixels = spriteScale * dpr;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.ceil((bounds.right - bounds.left) * pixels));
+        canvas.height = Math.max(1, Math.ceil((bounds.bottom - bounds.top) * pixels));
+        const layerContext = canvas.getContext('2d');
+        if (!layerContext) return;
+        layerContext.setTransform(pixels, 0, 0, pixels, -bounds.left * pixels, -bounds.top * pixels);
+        paintPavilionForeground(layerContext, entry.area, layout, height, camera.turn, spriteScale, theme, detailed, part);
+        layer = { canvas, left: bounds.left, top: bounds.top, scale: spriteScale };
+        foregrounds.set(key, layer);
+      }
+      const transform = context.getTransform();
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      const x = (offsetX + layer.left * scale) * dpr;
+      const y = (offsetY + layer.top * scale) * dpr;
+      if (layer.scale === scale) context.drawImage(layer.canvas, Math.round(x), Math.round(y));
+      else context.drawImage(layer.canvas, x, y, layer.canvas.width * scale / layer.scale, layer.canvas.height * scale / layer.scale);
+      context.setTransform(transform);
+    }
+
     const started = performance.now();
     function draw(time: number) {
+      const state = live.current;
+      if (!drawn || drawn.camera !== state.camera || drawn.view !== state.view) {
+        ({ camera, view, scale } = state);
+        margin = Math.max(48, 15 * scale);
+        offsetX = view.width / 2 - state.centerX * scale;
+        offsetY = view.height / 2 - state.centerY * scale;
+        treeForeground = projectForeground();
+      }
+      ({ explorer, steering, spriteScale } = state);
+      drawn = state;
+      last = time;
+      pending = false;
+      element.style.transform = '';
       const delta = ambient ? Math.max(0, time - started) : 0;
       const elapsed = ambientElapsed.current + delta;
       const currentNightElapsed = theme === 'night' ? nightElapsed.current + delta : 0;
-      if (ambient) frame = requestAnimationFrame(draw);
-      if (ambient && time - last < 42) return;
-      last = time;
+      rasterizePendingSprites();
+      // Al cambiar el tamaño del lienzo se reinicia su estado, así que se fija en cada cuadro.
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.imageSmoothingEnabled = false;
       context.clearRect(0, 0, view.width, view.height);
+      const drawPerson = (pose: Pose, phase: number, palette: PersonPalette) => {
+        drawPersonSprite(context, pose, phase, palette, spriteScale);
+      };
 
       const queue: { y: number; render: () => void }[] = [];
       function actorBounds(x: number, y: number, kind: 'person' | 'ball'): readonly [number, number, number, number] {
@@ -300,7 +363,7 @@ export function MapSurface({
         const palette = sportsPalettes.get(id)?.[index];
         if (!palette) return;
         addActor(player.position, (x, y) => {
-          drawPerson(context, { x, y, scale, turn: camera.turn, tangent: player.tangent }, phase, palette);
+          drawPerson({ x, y, scale, turn: camera.turn, tangent: player.tangent }, phase, palette);
         }, 'person');
       }
       for (const vehicle of ambient ? preparedVehicles : []) {
@@ -312,7 +375,7 @@ export function MapSurface({
         if (!sample) continue;
         addActor(sample.position, (x, y) => {
           const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
-          drawCarModel(context, pose, vehicle.variant, vehicle.palette);
+          drawCarSprite(context, pose, vehicle.variant, vehicle.palette, spriteScale);
         });
       }
       for (const person of ambient ? preparedPedestrians : []) {
@@ -323,7 +386,7 @@ export function MapSurface({
         if (!sample) continue;
         addActor(sample.position, (x, y) => {
           const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
-          drawPerson(context, pose, walkPhase(elapsed + person.offset, walkingStepMs), person.palette);
+          drawPerson(pose, walkPhase(elapsed + person.offset, walkingStepMs), person.palette);
         }, 'person');
       }
       const busSample = mode !== 'layers' && pickup && (ambient || elapsed > 0)
@@ -331,7 +394,7 @@ export function MapSurface({
       if (busSample) {
         addActor(busSample.position, (x, y) => {
           const pose = { x, y, scale, turn: camera.turn, tangent: busSample.tangent };
-          drawBusModel(context, pose, theme);
+          drawBusSprite(context, pose, theme, spriteScale);
         });
       }
       if (pickup && mode !== 'layers') {
@@ -365,7 +428,7 @@ export function MapSurface({
             const palette = pavilionPalettes.get(person.id);
             if (!palette) continue;
             addActor(person.point, (x, y) => {
-              drawPerson(context, { x, y, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+              drawPerson({ x, y, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
             }, 'person');
             continue;
           }
@@ -445,25 +508,17 @@ export function MapSurface({
               for (const { person, screen: [x, y] } of galleryPeople) {
                 const palette = pavilionPalettes.get(person.id);
                 if (!palette) continue;
-                drawPerson(context, { x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+                drawPerson({ x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
               }
-              context.save();
-              context.translate(offsetX, offsetY);
-              context.scale(scale, scale);
-              paintPavilionForeground(context, entry.area, pavilion.layout, pavilion.height, camera.turn, scale, theme, detailed, 'gallery');
-              context.restore();
+              stampForeground(entry, pavilion.layout, pavilion.height, 'gallery');
               context.restore();
 
               for (const { person, screen: [x, y] } of stairPeople) {
                 const palette = pavilionPalettes.get(person.id);
                 if (!palette) continue;
-                drawPerson(context, { x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+                drawPerson({ x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
               }
-              context.save();
-              context.translate(offsetX, offsetY);
-              context.scale(scale, scale);
-              paintPavilionForeground(context, entry.area, pavilion.layout, pavilion.height, camera.turn, scale, theme, detailed, 'stairs');
-              context.restore();
+              stampForeground(entry, pavilion.layout, pavilion.height, 'stairs');
             }, wingSpan, wingBounds),
           });
         }
@@ -479,21 +534,53 @@ export function MapSurface({
         else drawCyclist(context, pose, phase, explorerPalette);
       }
     }
+    function tick(time: number) {
+      frame = ambient ? requestAnimationFrame(tick) : 0;
+      if (ambient && !pending && time - last < 42) return;
+      draw(time);
+    }
+    function request() {
+      pending = true;
+      if (!frame) frame = requestAnimationFrame(tick);
+    }
+    // Ante un gesto de cámara, el último cuadro se desplaza y escala con CSS hasta el próximo dibujo,
+    // que llega al ritmo de la animación. Un giro, un cambio de tamaño o el personaje controlado
+    // (al que sigue la cámara) se redibujan enseguida.
+    syncTraffic.current = () => {
+      const state = live.current;
+      if (!drawn || state.camera.turn !== drawn.camera.turn || state.view !== drawn.view
+        || state.explorer !== drawn.explorer || state.steering !== drawn.steering) {
+        draw(performance.now());
+        return;
+      }
+      if (state.camera !== drawn.camera) {
+        const zoom = state.scale / drawn.scale;
+        const x = state.view.width / 2 * (1 - zoom) + (drawn.centerX - state.centerX) * state.scale;
+        const y = state.view.height / 2 * (1 - zoom) + (drawn.centerY - state.centerY) * state.scale;
+        element.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+      }
+      if (!ambient || state.spriteScale !== drawn.spriteScale) request();
+    };
     draw(started);
+    if (ambient) frame = requestAnimationFrame(tick);
     return () => {
+      syncTraffic.current = undefined;
       if (ambient) {
         const delta = performance.now() - started;
         ambientElapsed.current += delta;
         if (theme === 'night') nightElapsed.current += delta;
       }
       cancelAnimationFrame(frame);
-      context.clearRect(0, 0, view.width, view.height);
+      element.style.transform = '';
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, element.width, element.height);
     };
   }, [
-    animation, camera, centerX, centerY, detailed, dpr, explorer, explorerMode, explorerPalette, mode,
-    pavilionById, pavilionPalettes, pavilionPlan, pickup, preparedPedestrians, preparedVehicles,
-    scale, silhouettes, sportsPalettes, steering, theme, trafficActors, trees, usePersonSprites, view, walkway,
+    animation, detailed, dpr, explorerMode, explorerPalette, mode, pavilionById, pavilionPalettes, pavilionPlan,
+    pickup, preparedPedestrians, preparedVehicles, ready, silhouettes, sportsPalettes, theme, trafficActors, trees, walkway,
   ]);
+
+  useLayoutEffect(() => syncTraffic.current?.(), [camera, view, explorer, steering, spriteScale]);
 
   useEffect(() => {
     if (explorerMode) surface.current?.focus({ preventScroll: true });

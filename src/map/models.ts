@@ -401,12 +401,15 @@ function groundPolygon(pose: Pose, points: readonly Point[]): Point[] {
   });
 }
 
-export function drawModel(
-  context: CanvasRenderingContext2D,
-  model: Model,
-  pose: Pose,
-  options: { shadow: string; night?: boolean; beam?: string; beamSoft?: string },
-) {
+type ModelDrawOptions = { shadow: string; night?: boolean; beam?: string; beamSoft?: string };
+
+export function drawModel(context: CanvasRenderingContext2D, model: Model, pose: Pose, options: ModelDrawOptions) {
+  drawModelGround(context, model, pose, options);
+  for (const polygon of modelPolygons(model, pose)) fillPolygon(context, polygon.points, polygon.color);
+}
+
+/** Sombra y haz de luz en el suelo: se pintan antes que el volumen del modelo. */
+function drawModelGround(context: CanvasRenderingContext2D, model: Model, pose: Pose, options: ModelDrawOptions) {
   // Sombra suave en el suelo, desplazada hacia la parte baja derecha como la de los árboles.
   const angle = viewAngle(pose.turn);
   const extent = Math.min(1, Math.max(0.25, (model.footprint.u[1] - model.footprint.u[0]) / 4));
@@ -425,8 +428,6 @@ export function drawModel(
     fillPolygon(context, groundPolygon(pose, [[front, near], [front + 7.5, near + 2.2], [front + 7.5, -near - 2.2], [front, -near]]), options.beamSoft);
     fillPolygon(context, groundPolygon(pose, [[front, near], [front + 3.8, near + 1], [front + 3.8, -near - 1], [front, -near]]), options.beam);
   }
-
-  for (const polygon of modelPolygons(model, pose)) fillPolygon(context, polygon.points, polygon.color);
 }
 
 // --- Carros --------------------------------------------------------------------
@@ -566,6 +567,18 @@ export function drawCarModel(context: CanvasRenderingContext2D, pose: Pose, vari
   });
 }
 
+/** Como `drawCarModel`, pero estampa el volumen desde la caché de sprites de vehículos. */
+export function drawCarSprite(
+  context: CanvasRenderingContext2D, pose: Pose, variant: CarVariant, palette: CarPalette, rasterScale = pose.scale,
+) {
+  drawModelSprite(context, `car:${variant}:${palette.key}:${palette.theme}`, carModel(variant, palette), pose, {
+    shadow: palette.shadow,
+    night: palette.theme === 'night',
+    beam: palette.beam,
+    beamSoft: palette.beamSoft,
+  }, rasterScale);
+}
+
 // --- Peatones ------------------------------------------------------------------
 
 /** Fase continua de la caminata en radianes; un paso completo dura dos pasos de pie. */
@@ -640,8 +653,11 @@ export function drawPersonModel(context: CanvasRenderingContext2D, pose: Pose, p
 
 export const PERSON_SPRITE_DIRECTIONS = 16;
 export const PERSON_SPRITE_PHASES = 8;
-/** Suficiente para las ocho fases de todos los peatones visibles sin expulsar sprites en uso. */
-export const PERSON_SPRITE_CACHE_LIMIT = 2048;
+/**
+ * Píxeles de dispositivo que pueden ocupar las páginas del atlas de peatones (~32 MB) antes de reciclar la
+ * paleta menos usada. En la vista inicial todas las paletas caben con holgura; el límite solo actúa con mucho zoom.
+ */
+export const PERSON_SHEET_PIXEL_BUDGET = 8_000_000;
 
 const PERSON_DIRECTION_STEP = Math.PI * 2 / PERSON_SPRITE_DIRECTIONS;
 const PERSON_PHASE_STEP = Math.PI * 2 / PERSON_SPRITE_PHASES;
@@ -680,12 +696,6 @@ function quantizePersonScale(scale: number): number {
   return Math.max(1, Math.round(scale * 100)) / 100;
 }
 
-function contextDpr(context: CanvasRenderingContext2D): number {
-  const transform = typeof context.getTransform === 'function' ? context.getTransform() : null;
-  const scale = transform ? Math.hypot(transform.a, transform.b) : 1;
-  return scale > 0 ? scale : 1;
-}
-
 function paletteSignature(palette: PersonPalette): string {
   return [
     palette.theme, palette.hair, palette.skin, palette.shirt, palette.shirtDark,
@@ -705,88 +715,365 @@ export function personSpriteKey(pose: Pose, phase: number, palette: PersonPalett
   ].join('|');
 }
 
-type PersonSprite = {
+/**
+ * Las hojas de todas las paletas comparten páginas de un atlas: estampar a cien personas desde una sola
+ * textura cuesta mucho menos a la GPU que hacerlo desde cien lienzos distintos.
+ */
+const ATLAS_PAGE_SIZE = 2048;
+const ATLAS_SHEETS_PER_PAGE = 256;
+
+type AtlasPage = {
   canvas: HTMLCanvasElement;
-  width: number;
-  height: number;
-  originX: number;
-  originY: number;
+  context: CanvasRenderingContext2D;
+  /** Huecos libres de la página, como índices de su grilla de hojas. */
+  free: number[];
 };
 
-const personSpriteCache = new Map<string, PersonSprite>();
-let personSpriteCacheSignature = '';
+/**
+ * Hoja de sprites de una paleta dentro del atlas: 16 filas de rumbo por 8 columnas de postura. Cada celda
+ * se rasteriza la primera vez que se usa, así el coste se reparte entre cuadros.
+ */
+type PersonSheet = {
+  page: AtlasPage;
+  slot: number;
+  x: number;
+  y: number;
+  /** Bits de las posturas ya rasterizadas, una entrada por rumbo. */
+  ready: Uint8Array;
+  /** Bits de las posturas pendientes para el próximo cuadro. */
+  queued: Uint8Array;
+};
 
-export function clearPersonSpriteCache() {
-  personSpriteCache.clear();
-  personSpriteCacheSignature = '';
+type PendingCell = { sheet: PersonSheet; row: number; column: number; palette: PersonPalette };
+
+type PersonSheetLayout = {
+  signature: string;
+  turn: number;
+  scale: number;
+  dpr: number;
+  cellWidth: number;
+  cellHeight: number;
+  originX: number;
+  originY: number;
+  sheetWidth: number;
+  sheetHeight: number;
+  columns: number;
+  rows: number;
+};
+
+const personSheets = new Map<string, PersonSheet>();
+const paletteSignatures = new WeakMap<PersonPalette, string>();
+let personPages: AtlasPage[] = [];
+let personSheetLayout: PersonSheetLayout | undefined;
+let pendingCells: PendingCell[] = [];
+
+export function clearSpriteCaches() {
+  personSheets.clear();
+  personPages = [];
+  pendingCells = [];
+  personSheetLayout = undefined;
+  modelSheets.clear();
+  modelSheetSignature = '';
+}
+
+/** Paletas, páginas y píxeles retenidos por la caché de sprites; sirve para medir y probar el límite. */
+export function personSpriteCacheStats() {
+  const pixels = personPages.reduce((sum, { canvas }) => sum + canvas.width * canvas.height, 0);
+  return { sheets: personSheets.size, pages: personPages.length, pixels };
+}
+
+function cachedPaletteSignature(palette: PersonPalette): string {
+  let signature = paletteSignatures.get(palette);
+  if (signature === undefined) {
+    signature = paletteSignature(palette);
+    paletteSignatures.set(palette, signature);
+  }
+  return signature;
+}
+
+function sheetLayout(theme: string, turn: number, scale: number, dpr: number): PersonSheetLayout {
+  const signature = `${theme}|${turn}|${Math.round(scale * 100)}|${Math.round(dpr * 1000)}`;
+  if (personSheetLayout?.signature === signature) return personSheetLayout;
+  // Otra escala, giro, tema o dpr invalida todas las hojas.
+  personSheets.clear();
+  personPages = [];
+  pendingCells = [];
+  const spriteScale = scale * dpr;
+  const cellWidth = Math.max(1, Math.ceil((PERSON_SPRITE_RIGHT - PERSON_SPRITE_LEFT) * spriteScale) + 2);
+  const cellHeight = Math.max(1, Math.ceil((PERSON_SPRITE_BOTTOM - PERSON_SPRITE_TOP) * spriteScale) + 2);
+  const sheetWidth = cellWidth * PERSON_SPRITE_PHASES;
+  const sheetHeight = cellHeight * PERSON_SPRITE_DIRECTIONS;
+  const columns = Math.max(1, Math.floor(ATLAS_PAGE_SIZE / sheetWidth));
+  const rows = Math.max(1, Math.min(Math.floor(ATLAS_PAGE_SIZE / sheetHeight), Math.ceil(ATLAS_SHEETS_PER_PAGE / columns)));
+  personSheetLayout = {
+    signature, turn, scale, dpr, cellWidth, cellHeight, sheetWidth, sheetHeight, columns, rows,
+    originX: Math.ceil(-PERSON_SPRITE_LEFT * spriteScale) + 1,
+    originY: Math.ceil(-PERSON_SPRITE_TOP * spriteScale) + 1,
+  };
+  return personSheetLayout;
+}
+
+function atlasSlot(layout: PersonSheetLayout): { page: AtlasPage; slot: number } | undefined {
+  const page = personPages.find(({ free }) => free.length);
+  if (page) return { page, slot: page.free.pop()! };
+  const pagePixels = layout.sheetWidth * layout.columns * layout.sheetHeight * layout.rows;
+  if (!personPages.length || (personPages.length + 1) * pagePixels <= PERSON_SHEET_PIXEL_BUDGET) {
+    const canvas = document.createElement('canvas');
+    canvas.width = layout.sheetWidth * layout.columns;
+    canvas.height = layout.sheetHeight * layout.rows;
+    const context = canvas.getContext('2d');
+    if (!context) return undefined;
+    const slots = layout.columns * layout.rows;
+    const created: AtlasPage = { canvas, context, free: Array.from({ length: slots }, (_, index) => slots - 1 - index) };
+    personPages.push(created);
+    return { page: created, slot: created.free.pop()! };
+  }
+  // Sin presupuesto para otra página: se recicla el hueco de la paleta menos usada.
+  const [oldestKey, oldest] = personSheets.entries().next().value!;
+  personSheets.delete(oldestKey);
+  oldest.page.context.clearRect(oldest.x, oldest.y, layout.sheetWidth, layout.sheetHeight);
+  return { page: oldest.page, slot: oldest.slot };
+}
+
+function personSheet(layout: PersonSheetLayout, palette: PersonPalette): PersonSheet | undefined {
+  const key = cachedPaletteSignature(palette);
+  let sheet = personSheets.get(key);
+  if (sheet) {
+    // Marcador de uso reciente: al recorrer el Map, la primera hoja es la menos usada.
+    personSheets.delete(key);
+    personSheets.set(key, sheet);
+    return sheet;
+  }
+  const place = atlasSlot(layout);
+  if (!place) return undefined;
+  const { page, slot } = place;
+  sheet = {
+    page, slot,
+    x: (slot % layout.columns) * layout.sheetWidth,
+    y: Math.floor(slot / layout.columns) * layout.sheetHeight,
+    ready: new Uint8Array(PERSON_SPRITE_DIRECTIONS),
+    queued: new Uint8Array(PERSON_SPRITE_DIRECTIONS),
+  };
+  personSheets.set(key, sheet);
+  return sheet;
+}
+
+function rasterizeCell(layout: PersonSheetLayout, { sheet, row, column, palette }: PendingCell) {
+  const { cellWidth, cellHeight, originX, originY } = layout;
+  const x = sheet.x + column * cellWidth;
+  const y = sheet.y + row * cellHeight;
+  const { context } = sheet.page;
+  context.save();
+  context.beginPath();
+  context.rect(x, y, cellWidth, cellHeight);
+  context.clip();
+  const angle = row * PERSON_DIRECTION_STEP;
+  drawPersonModel(context, {
+    x: x + originX + 0.5,
+    y: y + originY + 0.5,
+    scale: layout.scale * layout.dpr,
+    turn: layout.turn,
+    tangent: [Math.cos(angle), Math.sin(angle)],
+  }, column * PERSON_PHASE_STEP, palette);
+  context.restore();
+  sheet.ready[row] |= 1 << column;
 }
 
 /**
- * Dibuja un peatón desde una caché de sprites rasterizados a resolución de
- * dispositivo. Si cambia la escala, el giro, el tema o el dpr, se vacía la caché.
+ * Rasteriza en el atlas las posturas que pidieron los cuadros anteriores. Se llama al empezar un cuadro,
+ * antes de estampar: escribir en el atlas mientras se estampa desde él obligaría a la GPU a copiarlo.
  */
-export function drawPersonSprite(context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette) {
+export function rasterizePendingSprites() {
+  const layout = personSheetLayout;
+  const cells = pendingCells;
+  pendingCells = [];
+  if (!layout) return;
+  for (const cell of cells) {
+    // La hoja pudo reciclarse para otra paleta desde que se pidió la postura.
+    if (personSheets.get(cachedPaletteSignature(cell.palette)) === cell.sheet) rasterizeCell(layout, cell);
+  }
+}
+
+function nearestReadyColumn(ready: number, column: number): number {
+  for (let offset = 1; offset <= PERSON_SPRITE_PHASES / 2; offset++) {
+    for (const candidate of [column + offset, column - offset]) {
+      const wrapped = (candidate + PERSON_SPRITE_PHASES) % PERSON_SPRITE_PHASES;
+      if (ready & (1 << wrapped)) return wrapped;
+    }
+  }
+  return column;
+}
+
+/**
+ * Dibuja un peatón desde el atlas de sprites rasterizado a resolución de dispositivo; las posturas nuevas
+ * se rasterizan en `rasterizePendingSprites` al empezar el cuadro siguiente. `rasterScale`
+ * permite estampar durante un gesto de zoom los sprites de la última escala estable, ampliados sin
+ * suavizado, en lugar de rasterizar cada escala intermedia. Si cambia la escala de rasterizado, el giro,
+ * el tema o el dpr, se vacía la caché.
+ */
+export function drawPersonSprite(
+  context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette, rasterScale = pose.scale,
+) {
   if (typeof document === 'undefined') {
     drawPersonModel(context, pose, phase, palette);
     return;
   }
-  const dpr = contextDpr(context);
+  const transform = context.getTransform();
+  const dpr = Math.hypot(transform.a, transform.b) || 1;
   const turn = normalizePersonTurn(pose.turn);
-  const scale = quantizePersonScale(pose.scale);
-  const signature = `${palette.theme}|${turn}|${Math.round(scale * 100)}|${Math.round(dpr * 1000)}`;
-  if (signature !== personSpriteCacheSignature) {
-    personSpriteCache.clear();
-    personSpriteCacheSignature = signature;
+  const layout = sheetLayout(palette.theme, turn, quantizePersonScale(rasterScale), dpr);
+  const sheet = personSheet(layout, palette);
+  if (!sheet) {
+    drawPersonModel(context, pose, phase, palette);
+    return;
   }
-  const key = personSpriteKey(pose, phase, palette, dpr);
-  let sprite = personSpriteCache.get(key);
-  if (sprite) {
-    // Marcador de uso reciente: al salir del Map, el primero es el menos usado.
-    personSpriteCache.delete(key);
-    personSpriteCache.set(key, sprite);
-  } else {
-    const tangent = quantizePersonTangent(pose.tangent);
-    const spriteScale = scale * dpr;
-    const width = Math.max(1, Math.ceil((PERSON_SPRITE_RIGHT - PERSON_SPRITE_LEFT) * spriteScale) + 2);
-    const height = Math.max(1, Math.ceil((PERSON_SPRITE_BOTTOM - PERSON_SPRITE_TOP) * spriteScale) + 2);
-    const originX = Math.ceil(-PERSON_SPRITE_LEFT * spriteScale) + 1;
-    const originY = Math.ceil(-PERSON_SPRITE_TOP * spriteScale) + 1;
-    // Al descubrir una paleta y rumbo se rasterizan las ocho posturas seguidas:
-    // el coste se concentra una vez y no en cada cuadro de la caminata.
-    for (let index = 0; index < PERSON_SPRITE_PHASES; index++) {
-      const framePhase = index * PERSON_PHASE_STEP;
-      const frameKey = personSpriteKey({ ...pose, tangent }, framePhase, palette, dpr);
-      if (personSpriteCache.has(frameKey)) continue;
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const spriteContext = canvas.getContext('2d');
-      if (!spriteContext) {
-        drawPersonModel(context, pose, phase, palette);
-        return;
-      }
-      drawPersonModel(spriteContext, { x: originX + 0.5, y: originY + 0.5, scale: spriteScale, turn, tangent }, framePhase, palette);
-      personSpriteCache.set(frameKey, { canvas, width, height, originX, originY });
-      if (personSpriteCache.size > PERSON_SPRITE_CACHE_LIMIT) {
-        const oldest = personSpriteCache.keys().next().value;
-        if (oldest !== undefined) personSpriteCache.delete(oldest);
-      }
+  const row = personDirectionSector(pose.tangent);
+  let column = personPhaseIndex(phase);
+  if (!(sheet.ready[row] & (1 << column))) {
+    if (!(sheet.queued[row] & (1 << column))) {
+      sheet.queued[row] |= 1 << column;
+      pendingCells.push({ sheet, row, column, palette });
     }
-    sprite = personSpriteCache.get(key);
-    if (!sprite) {
+    // Hasta el próximo cuadro se usa la postura más cercana del mismo rumbo o, si no hay, el modelo.
+    if (!sheet.ready[row]) {
       drawPersonModel(context, pose, phase, palette);
       return;
     }
-    personSpriteCache.delete(key);
-    personSpriteCache.set(key, sprite);
+    column = nearestReadyColumn(sheet.ready[row], column);
   }
-  const destinationX = Math.round(pose.x * dpr - sprite.originX);
-  const destinationY = Math.round(pose.y * dpr - sprite.originY);
+  const { cellWidth, cellHeight, originX, originY } = layout;
+  const sourceX = sheet.x + column * cellWidth;
+  const sourceY = sheet.y + row * cellHeight;
+  stampCell(context, transform, sheet.page.canvas, { sourceX, sourceY, cellWidth, cellHeight, originX, originY }, pose, layout.scale);
+}
+
+type SheetCell = { sourceX: number; sourceY: number; cellWidth: number; cellHeight: number; originX: number; originY: number };
+
+/**
+ * Estampa una celda de una hoja de sprites alineada a píxeles de dispositivo. Si la celda se rasterizó a
+ * otra escala (durante un gesto de zoom), se amplía sin suavizado hasta que se regenere.
+ */
+function stampCell(
+  context: CanvasRenderingContext2D, transform: DOMMatrix, sheet: HTMLCanvasElement, cell: SheetCell, pose: Pose, rasterScale: number,
+) {
+  const { sourceX, sourceY, cellWidth, cellHeight, originX, originY } = cell;
+  const dpr = Math.hypot(transform.a, transform.b) || 1;
+  const smoothing = context.imageSmoothingEnabled;
   context.imageSmoothingEnabled = false;
-  context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
-  context.drawImage(sprite.canvas, destinationX, destinationY);
-  context.restore();
+  if (quantizePersonScale(pose.scale) === rasterScale) {
+    context.drawImage(
+      sheet, sourceX, sourceY, cellWidth, cellHeight,
+      Math.round(pose.x * dpr - originX), Math.round(pose.y * dpr - originY), cellWidth, cellHeight,
+    );
+  } else {
+    const zoom = pose.scale / rasterScale;
+    context.drawImage(
+      sheet, sourceX, sourceY, cellWidth, cellHeight,
+      pose.x * dpr - originX * zoom, pose.y * dpr - originY * zoom, cellWidth * zoom, cellHeight * zoom,
+    );
+  }
+  context.setTransform(transform);
+  context.imageSmoothingEnabled = smoothing;
+}
+
+// --- Sprites de vehículos --------------------------------------------------------
+
+export const VEHICLE_SPRITE_DIRECTIONS = 64;
+const VEHICLE_DIRECTION_STEP = Math.PI * 2 / VEHICLE_SPRITE_DIRECTIONS;
+const VEHICLE_SHEET_COLUMNS = 8;
+
+type ModelSheet = Omit<SheetCell, 'sourceX' | 'sourceY'> & {
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D;
+  ready: Uint8Array;
+};
+
+const modelSheets = new Map<string, ModelSheet>();
+let modelSheetSignature = '';
+
+/** Rumbo cuantizado a 64 sectores (5,6°): imperceptible en un carro y permite reutilizar su volumen. */
+export function quantizeVehicleTangent(tangent: Point): Point {
+  const sector = Math.round(Math.atan2(tangent[1], tangent[0]) / VEHICLE_DIRECTION_STEP);
+  return [Math.cos(sector * VEHICLE_DIRECTION_STEP), Math.sin(sector * VEHICLE_DIRECTION_STEP)];
+}
+
+function vehicleSector(tangent: Point): number {
+  const sector = Math.round(Math.atan2(tangent[1], tangent[0]) / VEHICLE_DIRECTION_STEP);
+  return ((sector % VEHICLE_SPRITE_DIRECTIONS) + VEHICLE_SPRITE_DIRECTIONS) % VEHICLE_SPRITE_DIRECTIONS;
+}
+
+function modelSheet(key: string, model: Model, spriteScale: number): ModelSheet | undefined {
+  let sheet = modelSheets.get(key);
+  if (sheet) return sheet;
+  // Caja conservadora en metros: el giro horizontal cabe en el radio y la altura sube en pantalla.
+  let reach = 0;
+  let height = 0;
+  for (const block of model.blocks) {
+    for (const u of block.u) for (const v of block.v) reach = Math.max(reach, Math.hypot(u, v));
+    height = Math.max(height, block.z[1]);
+  }
+  reach += 0.25;
+  const cellWidth = Math.ceil(2 * reach * spriteScale) + 2;
+  const cellHeight = Math.ceil((2 * reach * tilt + height) * spriteScale) + 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = cellWidth * VEHICLE_SHEET_COLUMNS;
+  canvas.height = cellHeight * Math.ceil(VEHICLE_SPRITE_DIRECTIONS / VEHICLE_SHEET_COLUMNS);
+  const context = canvas.getContext('2d');
+  if (!context) return undefined;
+  sheet = {
+    canvas, context, ready: new Uint8Array(VEHICLE_SPRITE_DIRECTIONS), cellWidth, cellHeight,
+    originX: Math.ceil(reach * spriteScale) + 1,
+    originY: Math.ceil((reach * tilt + height) * spriteScale) + 1,
+  };
+  modelSheets.set(key, sheet);
+  return sheet;
+}
+
+/**
+ * Dibuja un vehículo con su sombra y faros en vector y el volumen desde una hoja de sprites
+ * de 64 rumbos, rasterizada a resolución de dispositivo la primera vez que se usa cada rumbo.
+ */
+function drawModelSprite(
+  context: CanvasRenderingContext2D, key: string, model: Model, pose: Pose, options: ModelDrawOptions, rasterScale: number,
+) {
+  const snapped = { ...pose, tangent: quantizeVehicleTangent(pose.tangent) };
+  drawModelGround(context, model, snapped, options);
+  if (typeof document === 'undefined') {
+    for (const polygon of modelPolygons(model, snapped)) fillPolygon(context, polygon.points, polygon.color);
+    return;
+  }
+  const transform = context.getTransform();
+  const dpr = Math.hypot(transform.a, transform.b) || 1;
+  const turn = normalizePersonTurn(pose.turn);
+  const scale = quantizePersonScale(rasterScale);
+  const signature = `${turn}|${Math.round(scale * 100)}|${Math.round(dpr * 1000)}`;
+  if (signature !== modelSheetSignature) {
+    modelSheets.clear();
+    modelSheetSignature = signature;
+  }
+  const sheet = modelSheet(key, model, scale * dpr);
+  if (!sheet) {
+    for (const polygon of modelPolygons(model, snapped)) fillPolygon(context, polygon.points, polygon.color);
+    return;
+  }
+  const sector = vehicleSector(pose.tangent);
+  const sourceX = (sector % VEHICLE_SHEET_COLUMNS) * sheet.cellWidth;
+  const sourceY = Math.floor(sector / VEHICLE_SHEET_COLUMNS) * sheet.cellHeight;
+  if (!sheet.ready[sector]) {
+    const { context: sheetContext } = sheet;
+    sheetContext.save();
+    sheetContext.beginPath();
+    sheetContext.rect(sourceX, sourceY, sheet.cellWidth, sheet.cellHeight);
+    sheetContext.clip();
+    const cellPose = {
+      x: sourceX + sheet.originX + 0.5, y: sourceY + sheet.originY + 0.5, scale: scale * dpr, turn, tangent: snapped.tangent,
+    };
+    for (const polygon of modelPolygons(model, cellPose)) fillPolygon(sheetContext, polygon.points, polygon.color);
+    sheetContext.restore();
+    sheet.ready[sector] = 1;
+  }
+  stampCell(context, transform, sheet.canvas, { ...sheet, sourceX, sourceY }, pose, scale);
 }
 
 export function drawCyclist(context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette) {
@@ -856,7 +1143,18 @@ const busPalettes: Readonly<Record<BusTheme, CarPalette>> = {
  * blanca a lo largo, ventanas corridas y puertas al lado derecho (adelante y al medio).
  * Las dimensiones son arte aproximado, con la misma exageración que la combi.
  */
+const busModels = new Map<BusTheme, Model>();
+
 export function busModel(theme: BusTheme): Model {
+  let model = busModels.get(theme);
+  if (!model) {
+    model = buildBusModel(theme);
+    busModels.set(theme, model);
+  }
+  return model;
+}
+
+function buildBusModel(theme: BusTheme): Model {
   const p = busPalettes[theme];
   const half = 2.0;
   const length = 5.6;
@@ -906,12 +1204,16 @@ export function busModel(theme: BusTheme): Model {
   };
 }
 
-export function drawBusModel(context: CanvasRenderingContext2D, pose: Pose, theme: BusTheme) {
+function busOptions(theme: BusTheme): ModelDrawOptions {
   const palette = busPalettes[theme];
-  drawModel(context, busModel(theme), pose, {
-    shadow: palette.shadow,
-    night: theme === 'night',
-    beam: palette.beam,
-    beamSoft: palette.beamSoft,
-  });
+  return { shadow: palette.shadow, night: theme === 'night', beam: palette.beam, beamSoft: palette.beamSoft };
+}
+
+export function drawBusModel(context: CanvasRenderingContext2D, pose: Pose, theme: BusTheme) {
+  drawModel(context, busModel(theme), pose, busOptions(theme));
+}
+
+/** Como `drawBusModel`, pero estampa el volumen desde la caché de sprites de vehículos. */
+export function drawBusSprite(context: CanvasRenderingContext2D, pose: Pose, theme: BusTheme, rasterScale = pose.scale) {
+  drawModelSprite(context, `bus:${theme}`, busModel(theme), pose, busOptions(theme), rasterScale);
 }
