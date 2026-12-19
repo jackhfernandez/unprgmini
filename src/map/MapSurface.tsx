@@ -728,7 +728,19 @@ export function MapSurface({
         });
         return pointInRing(point, shape);
       }));
-      if (hit) onSelect(hit);
+      if (hit) {
+        const area = scene.areas.find(({ id }) => id === hit.featureId);
+        const shift = area?.kind === 'building' && mode !== 'layers' ? area.height * scale : 0;
+        const distanceToPin = ({ position }: Place) => {
+          if (!position) return Infinity;
+          const [x, y] = screenPoint(toWorld(position), camera, view);
+          return distance(point, [x, y - shift]);
+        };
+        // Rectorado y Vicerrectorado comparten techo, pero no la misma entrada.
+        const nearest = places.filter(({ featureId }) => featureId === hit.featureId).reduce((best, place) =>
+          distanceToPin(place) < distanceToPin(best) ? place : best, hit);
+        onSelect(nearest);
+      }
     }
     press.current = null;
   }

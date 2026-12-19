@@ -60,7 +60,7 @@ export function worldPoint(point: Point, camera: Camera, view: Viewport): Point 
 }
 
 function clampCenter([x, y]: Point): Point {
-  return [Math.max(-490, Math.min(515, x)), Math.max(-330, Math.min(345, y))];
+  return [Math.max(-490, Math.min(515, x)), Math.max(-450, Math.min(345, y))];
 }
 
 export function panCamera(camera: Camera, [dx, dy]: Point, view: Viewport): Camera {

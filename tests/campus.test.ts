@@ -4,11 +4,14 @@ import { test } from 'node:test';
 import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
 import { buildingArt, busGate, closedKiosk, posgradoGate } from '../src/data/landmarks.ts';
+import { fieldBuildings } from '../src/data/levantamiento.ts';
 import { pavilionLayout, stairFootprint } from '../src/map/pavilion.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
 
 const directory: Place[] = JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url), 'utf8'));
-const { features }: { features: CampusFeature[] } = JSON.parse(readFileSync(new URL('../src/data/campus.geojson', import.meta.url), 'utf8'));
+const loadGeometry = (name: string): CampusFeature[] =>
+  JSON.parse(readFileSync(new URL(`../src/data/${name}.geojson`, import.meta.url), 'utf8')).features;
+const features = [...loadGeometry('campus'), ...fieldBuildings, ...loadGeometry('lambayeque')];
 
 test('el directorio contiene referencias consistentes a la geometría', () => {
   assert.equal(new Set(features.map(({ id }) => id)).size, features.length);
@@ -33,6 +36,7 @@ test('el directorio contiene referencias consistentes a la geometría', () => {
     if (feature.geometry.type === 'Point') assert.deepEqual(place.position, feature.geometry.coordinates);
     if (feature.geometry.type === 'Polygon') {
       assert.ok(pointInRing(toWorld(place.position), feature.geometry.coordinates[0].map(toWorld)), place.id);
+      assert.equal(!!place.outsideCampus, !pointInRing(toWorld(place.position), ring.map(toWorld)), place.id);
     }
   }
 });
@@ -47,6 +51,8 @@ test('la búsqueda permite siglas, tildes y términos en distinto orden', () => 
   assert.equal(searchPlaces(directory, 'FACEAC')[0]?.id, 'faceac');
   assert.equal(searchPlaces(directory, 'FMV')[0]?.id, 'medicina-veterinaria');
   assert.equal(searchPlaces(directory, 'voleibol')[0]?.featureId, 'osm-way-1582400540');
+  assert.equal(searchPlaces(directory, 'ingenieria computacion informatica')[0]?.id, 'ingenieria-computacion-informatica');
+  assert.equal(searchPlaces(directory, 'parque infantil')[0]?.featureId, 'osm-relation-1338542');
 });
 
 test('los cuatro pabellones en Z tienen huellas distintas y los lugares pendientes no tienen pin', () => {
@@ -56,7 +62,7 @@ test('los cuatro pabellones en Z tienen huellas distintas y los lugares pendient
     assert.equal(place?.featureId, `osm-way-${id}`);
     assert.equal(buildingArt[place.featureId]?.facade, 'gallery');
   });
-  for (const id of ['arquitectura', 'rectorado', 'medicina-veterinaria', 'agronomia', 'faceac']) {
+  for (const id of ['ingenieria-computacion-informatica', 'losa-comedor', 'medicina-veterinaria', 'agronomia', 'faceac']) {
     const place = directory.find((item) => item.id === id);
     assert.ok(place, id);
     assert.equal(place.position, undefined, id);

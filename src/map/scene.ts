@@ -4,6 +4,7 @@ import {
   hedgedFootways, landmarkTrees, parkPaths, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
+import { fieldAccesses, fieldSurfaces, fieldWalkways, type FieldSurface } from '../data/levantamiento.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairFootprint, stairSize, toLocal, toPlan,
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
@@ -15,8 +16,8 @@ import type { Block, Decal, Model } from './models.ts';
 import { courtLayout, type CourtLayout } from './sports.ts';
 import { coliseumExit, coliseumModel, practiceWallModel, southward, volleyballNetHeight, volleyballWidth } from './sportLandmarks.ts';
 
-export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number };
-type Street = { id: string; points: Point[] } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
+export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number; urban?: true };
+type Street = { id: string; points: Point[]; surface?: FieldSurface } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
 type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean };
 const plazaPathId = 'osm-way-1209870952';
 const plazaPerimeterId = 'osm-way-369938579';
@@ -25,20 +26,23 @@ const streetLabels: Readonly<Record<string, LonLat>> = {
   '2 de Mayo': [-79.90665, -6.70548],
 };
 
-export function createScene(features: readonly CampusFeature[], drawnArea: readonly LonLat[]) {
+export function createScene(features: readonly CampusFeature[], drawnArea: readonly LonLat[], urbanFeatures: readonly CampusFeature[] = []) {
   const areas: Area[] = [];
   const streets: Street[] = [];
-  for (const feature of features) {
+  const urbanIds = new Set(urbanFeatures.map(({ id }) => id));
+  for (const feature of [...features, ...urbanFeatures]) {
     const { geometry, properties, id } = feature;
     if (geometry.type === 'Polygon' && !('highway' in properties) && properties.kind !== 'gate' && !removedBuildings[id]) {
       const { kind, height, levels } = properties;
-      const drawnHeight = height ?? (levels ? levels * 3.6 : buildingArt[id]?.height ?? 6.5 + Number(id.at(-1)) % 3 * 1.5);
+      const drawnHeight = height ?? (levels ? levels * 3.6 : buildingArt[id]?.height ?? 6.5 + (Number(id.at(-1)) || 0) % 3 * 1.5);
       // Una huella OSM que en campo son varios edificios se dibuja por partes con el mismo ID.
       const parts = splitBuildings[id] ?? [geometry.coordinates[0].slice(0, -1)];
-      for (const part of parts) areas.push({ id, kind, ring: part.map(toWorld), height: drawnHeight });
+      for (const part of parts) areas.push({
+        id, kind, ring: part.map(toWorld), height: drawnHeight, ...(urbanIds.has(id) ? { urban: true as const } : {}),
+      });
     }
     if (geometry.type === 'LineString' && 'highway' in properties) {
-      streets.push({ id, ...properties, points: geometry.coordinates.map(toWorld) });
+      streets.push({ id, ...properties, points: geometry.coordinates.map(toWorld), surface: fieldSurfaces[id] });
     }
   }
   const campus = areas.find((area) => area.kind === 'campus');
@@ -69,6 +73,8 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     id: `paso-${index + 1}`, kind: 'path', highway: 'footway', points: line.map(toWorld),
   })).concat(sportsWalks.map((line, index): Street => ({
     id: `paso-deportivo-${index + 1}`, kind: 'path', highway: 'footway', points: line.map(toWorld),
+  }))).concat(fieldWalkways.map((line, index): Street => ({
+    id: `paso-campo-${index + 1}`, kind: 'path', highway: 'footway', points: line.map(toWorld), surface: 'concreto',
   })));
   if (coliseum) {
     passages.push({
@@ -97,7 +103,10 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     }
   }
   const labels = Object.entries(streetLabels).map(([name, position]) => ({ name, position: toWorld(position) }));
-  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea };
+  const accesses = fieldAccesses.map(({ position, kind }) => ({ position: toWorld(position), kind }))
+    .filter(({ position }) => pointInRing(position, coverage));
+  const urbanParks = areas.filter(({ urban, kind }) => urban && kind === 'green');
+  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -106,31 +115,29 @@ export type MapMode = 'map' | 'model' | 'layers';
 
 // Un edificio se dibuja si su centro cae en la cobertura: algunas huellas cruzan levemente el cerco OSM.
 export function isDrawn(area: Area, scene: Scene): boolean {
-  return pointInRing(center(area.ring), scene.coverage);
+  return !!area.urban || pointInRing(center(area.ring), scene.coverage);
 }
 
 const colors = {
   day: {
+    concrete: '#c9c4b1',
     campus: '#c6b99a', sand: '#dacaac', shade: '#65584b', border: '#7b6954',
     hatch: '#9c8b6e', green: '#9baa79', court: '#6e9891', road: '#60696e', minorRoad: '#848b89',
     coliseum: '#5896af', volleyball: '#aba897',
     path: '#eee1c8', curb: '#aba08a', stripe: '#d8c9a7', shadow: '#6f63514a',
     roof: ['#c17d61', '#e0b98b', '#b0adb0', '#b96c50', '#e1cead'],
-    wall: ['#a66a51', '#bf9b75', '#8e9190', '#a96750', '#b9aa89'],
-    darkWall: ['#814f3b', '#a28369', '#676f72', '#794737', '#94846d'],
     window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374',
     ochre: '#b68a50', facadeOchre: '#c49346', ochreShade: '#a47639', plaster: '#e2dac9', plasterShade: '#bdb4a4',
     slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
     galleryBack: '#636b68', galleryDark: '#3f4a4d', galleryGlow: 'rgba(255,232,175,0)',
   },
   night: {
+    concrete: '#6b716a',
     campus: '#324750', sand: '#5b6055', shade: '#1d2a32', border: '#263941',
     hatch: '#495d64', green: '#425e52', court: '#406568', road: '#394c57', minorRoad: '#465760',
     coliseum: '#3e6881', volleyball: '#6e756b',
     path: '#89806a', curb: '#5e5e53', stripe: '#938269', shadow: '#14262c75',
     roof: ['#745c5b', '#817465', '#677582', '#725656', '#867d6b'],
-    wall: ['#594d51', '#6a5e57', '#4e616f', '#624c4d', '#716a59'],
-    darkWall: ['#494047', '#544e4b', '#3c4c59', '#4a3c46', '#57544f'],
     window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66',
     ochre: '#8e6948', facadeOchre: '#8e6948', ochreShade: '#6e533c', plaster: '#817c75', plasterShade: '#645e59',
     slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
@@ -316,7 +323,7 @@ export function orderWallFaces(base: readonly Point[], signedArea: number): numb
 }
 
 function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: number, palette: Palette, detailed: boolean) {
-  const style = Number(area.id.at(-1)) % palette.roof.length;
+  const style = (Number(area.id.at(-1)) || 0) % palette.roof.length;
   const art = buildingArt[area.id];
   const facade = art?.facade;
   const layout = art?.plan === 'z' ? pavilionLayout(area.ring) : undefined;
@@ -342,7 +349,7 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const lit = dy > 0;
     const ochre = lit ? palette.facadeOchre : palette.ochreShade;
     const plaster = lit ? palette.plaster : palette.plasterShade;
-    const wall = !facade ? (lit ? palette.wall[style] : palette.darkWall[style]) : facade === 'fins' ? ochre : plaster;
+    const wall = !facade ? (lit ? palette.concrete : palette.plasterShade) : facade === 'fins' ? ochre : plaster;
     fill(context, face, wall);
     const at = (along: number, z: number): Point => [x + dx * along, y + dy * along - z];
     const strip = (start: number, end: number, low: number, high: number, color: string) =>
@@ -399,9 +406,30 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
         }
       }
       strip(0, 1, h * 0.95, h, ochre);
+    } else if (length > 4 && facade === 'lamas-horizontales') {
+      strip(0, 1, 0, h * 0.21, lit ? palette.slate : palette.slateShade);
+      const longSide = Math.hypot(area.ring[next][0] - area.ring[index][0], area.ring[next][1] - area.ring[index][1]) > 22;
+      const from = longSide ? 0.07 : 0.20;
+      const to = longSide ? 0.94 : 0.80;
+      for (let floor = 1; floor <= 4; floor++) {
+        const bottom = h * (0.12 + floor * 0.18);
+        strip(from, to, bottom, bottom + h * 0.10, palette.slateShade);
+        if (longSide && detailed) {
+          for (const slat of [0.02, 0.05, 0.08]) {
+            segment(context, [at(from, bottom + h * slat), at(to, bottom + h * slat)], plaster, 0.22);
+          }
+        } else {
+          strip(from, to, bottom, bottom + h * 0.035, palette.slate);
+        }
+      }
+      if (!longSide) strip(0, 0.16, 0, h, lit ? palette.slate : palette.slateShade);
     } else if (length > 4 && facade === 'portico') {
       strip(inset, 1 - inset, h * 0.47, h * 0.81, palette.window);
       strip(0, 1, h * 0.87, h, ochre);
+    } else if (length > 6 && facade === 'templo') {
+      for (const fraction of [0.22, 0.5, 0.78]) {
+        strip(fraction - 0.025, fraction + 0.025, h * 0.53, h * 0.80, palette.slateShade);
+      }
     } else if (length > 4 && facade === 'warehouse') {
       strip(inset, 1 - inset, h * 0.60, h * 0.88, palette.window);
     }
@@ -434,12 +462,32 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     }
   }
 
-  fill(context, top, facade === 'warehouse' || !facade ? palette.roof[style] : palette.plaster);
-  segment(context, [...top, top[0]], palette.darkWall[style], 0.9);
+  const roof = facade === 'warehouse' ? palette.roof[style] : facade ? palette.plaster : palette.stone;
+  fill(context, top, art?.roof === 'slate' ? palette.slate : roof);
+  segment(context, [...top, top[0]], art?.roof === 'slate' ? palette.slateShade : palette.border, 0.9);
   if (detailed) {
     const [roofX, roofY] = center(top);
     const rim = top.map(([x, y]): Point => [x * 0.94 + roofX * 0.06, y * 0.94 + roofY * 0.06]);
     segment(context, [...rim, rim[0]], palette.glint, 0.4);
+  }
+  if (facade === 'templo') {
+    const [minX, maxX, minY, maxY] = [
+      Math.min(...area.ring.map(([x]) => x)), Math.max(...area.ring.map(([x]) => x)),
+      Math.min(...area.ring.map(([, y]) => y)), Math.max(...area.ring.map(([, y]) => y)),
+    ];
+    const h = area.height;
+    const faceX = minX + (maxX - minX) * 0.12;
+    for (const fraction of [0.24, 0.76]) {
+      const [x, y] = project([faceX, minY + (maxY - minY) * fraction], turn);
+      const box = { u: [-3.6, 3.6] as const, v: [-3.6, 3.6] as const };
+      for (const polygon of modelPolygons({
+        footprint: box,
+        blocks: [
+          { ...box, z: [h - 0.2, h + 8], layer: 0, color: palette.plaster },
+          { ...box, z: [h + 8, h + 11], inset: { front: 2.8, back: 2.8, left: 2.8, right: 2.8 }, layer: 1, color: palette.stone },
+        ],
+      }, { x, y, turn, scale: 1, tangent: [1, 0] })) fill(context, polygon.points, polygon.color);
+    }
   }
   for (const stair of layout?.stairs.filter(exposed) ?? []) {
     if (layout) paintStair(context, layout, stair, area.height, turn, palette, detailed);
@@ -739,14 +787,17 @@ function streetStyle(street: Street) {
 function paintStreets(
   context: CanvasRenderingContext2D, streets: readonly Street[], turn: number, palette: Palette, patches: readonly (readonly Point[])[] = [],
 ) {
-  const lines = streets.map((street) => ({ ...streetStyle(street), points: street.points.map((point) => project(point, turn)) }));
+  const lines = streets.map((street) => ({
+    ...streetStyle(street), surface: street.surface, points: street.points.map((point) => project(point, turn)),
+  }));
   const areas = patches.map((patch) => patch.map((point) => project(point, turn)));
   for (const path of [false, true]) {
     const group = lines.filter((line) => line.path === path);
     for (const { points, casing } of group) segment(context, points, palette.curb, casing);
     if (path) for (const area of areas) segment(context, [...area, area[0]], palette.curb, 0.6);
-    for (const { points, width, primary } of group) {
-      segment(context, points, path ? palette.path : primary ? palette.road : palette.minorRoad, width);
+    for (const { points, width, primary, surface } of group) {
+      const pavement = surface === 'concreto' ? palette.concrete : undefined;
+      segment(context, points, pavement ?? (path ? palette.path : primary ? palette.road : palette.minorRoad), width);
     }
     if (path) for (const area of areas) fill(context, area, palette.path);
     if (!path) {
@@ -762,6 +813,60 @@ function ellipse(context: CanvasRenderingContext2D, x: number, y: number, rx: nu
   context.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
   context.fillStyle = color;
   context.fill();
+}
+
+function paintUrbanPark(context: CanvasRenderingContext2D, park: Area, turn: number, palette: Palette, flat: boolean) {
+  const [cx, cy] = center(park.ring);
+  const ring = park.ring.map(([x, y]): Point => [cx + (x - cx) * 0.82, cy + (y - cy) * 0.86]);
+  const points = ring.map((point) => project(point, turn));
+  const plaza = park.id === 'osm-relation-1337429';
+  fill(context, points, plaza ? palette.path : palette.green);
+  segment(context, [...points, points[0]], palette.border, 1.2);
+  const at = (x: number, y: number, z = 0) => project([cx + x, cy + y], turn, z);
+  if (plaza) {
+    for (const x of [-23, 23]) for (const y of [-14, 14]) {
+      const plot = [at(x - 10, y - 6), at(x + 10, y - 6), at(x + 10, y + 6), at(x - 10, y + 6)];
+      fill(context, plot, palette.green);
+      if (!flat) {
+        for (const offset of [-5, 5]) {
+          const [tx, ty] = at(x + offset, y, 3.5);
+          segment(context, [[tx, ty], at(x + offset, y)], palette.border, 0.65);
+          ellipse(context, tx, ty, 2.6, 1.7, palette.foliage);
+        }
+      }
+    }
+    const [x, y] = at(0, 0);
+    ellipse(context, x, y, 7.5, 4.1, palette.stone);
+    ellipse(context, x, y, 6.1, 3.1, palette.coliseum);
+    if (!flat) segment(context, [at(0, 0), at(0, 0, 2.7)], palette.glint, 0.55);
+  } else {
+    segment(context, [at(0, -35), at(0, 35)], palette.path, 5);
+    const play = [at(-24, -25), at(-7, -25), at(-7, 3), at(-24, 3)];
+    fill(context, play, palette.court);
+    segment(context, [...play, play[0]], palette.glint, 0.45);
+    for (const y of [-17, 0, 18]) {
+      const [x, screenY] = at(14, y);
+      ellipse(context, x, screenY, 7, 3.5, palette.path);
+      if (flat) continue;
+      const frame = [at(11, y + 2), at(14, y, 4), at(17, y + 2)];
+      segment(context, frame, palette.ochre, 1);
+      segment(context, [at(14, y, 3.2), at(14, y - 3, 0.4)], palette.coliseum, 1.25);
+    }
+    const ring = (z: number) => Array.from({ length: 17 }, (_, index) => {
+      const angle = index * Math.PI / 8;
+      return at(-14 + Math.cos(angle) * 9, 21 + Math.sin(angle) * 9, z);
+    });
+    const floor = ring(0);
+    fill(context, floor, palette.path);
+    if (!flat) {
+      const deck = ring(3.6);
+      for (let index = 0; index < 16; index += 2) {
+        segment(context, [floor[index], deck[index]], palette.plaster, 0.7);
+      }
+      segment(context, deck, palette.ochre, 2);
+      segment(context, ring(4.35), palette.slate, 0.45);
+    }
+  }
 }
 
 function plantTrees(
@@ -1596,8 +1701,9 @@ export function renderBase(
 ) {
   const palette = colors[theme];
   const allPoints = scene.campus.ring.map((point) => project(point, turn));
-  const xs = allPoints.map(([x]) => x);
-  const ys = allPoints.map(([, y]) => y);
+  const extent = [...allPoints, ...scene.areas.filter(({ urban }) => urban).flatMap(({ ring }) => ring.map((point) => project(point, turn)))];
+  const xs = extent.map(([x]) => x);
+  const ys = extent.map(([, y]) => y);
   const left = Math.floor(Math.min(...xs) - 145);
   const top = Math.floor(Math.min(...ys) - 115);
   const width = Math.ceil(Math.max(...xs) - left + 145);
@@ -1636,6 +1742,7 @@ export function renderBase(
     context.fillRect(left - 1, top - 1, width + 2, height + 2);
     context.globalCompositeOperation = 'source-over';
   }
+  for (const park of scene.urbanParks) paintUrbanPark(context, park, turn, palette, mode === 'layers');
   fill(context, allPoints, palette.campus);
 
   context.save();
@@ -1656,7 +1763,7 @@ export function renderBase(
   for (let index = 0; index < width * height / 65; index++) {
     context.fillRect(left + Math.floor(random() * width), top + Math.floor(random() * height), 1, 1);
   }
-  const greenery = scene.areas.filter((area) => area.kind === 'green' || area.kind === 'court');
+  const greenery = scene.areas.filter((area) => !area.urban && (area.kind === 'green' || area.kind === 'court'));
   for (const area of greenery) {
     const points = area.ring.map((point) => project(point, turn));
     const isColiseum = area.id === coliseumCourtId;
@@ -1682,6 +1789,12 @@ export function renderBase(
   }
   const routePalette = mode === 'layers' ? { ...palette, path: theme === 'night' ? '#9fd5c8' : '#f9f1d5', curb: '#507b75' } : palette;
   paintStreets(context, [...scene.mapStreets, ...scene.passages], turn, routePalette, scene.patches);
+  for (const access of scene.accesses) {
+    const [x, y] = project(access.position, turn);
+    const size = access.kind === 'rampa' ? 1.75 : 1.28;
+    ellipse(context, x, y, size, size * 0.7, '#317cb1');
+    ellipse(context, x, y, size * 0.38, size * 0.32, '#eff5e8');
+  }
   context.restore();
   context.restore();
   // El recorrido se dibuja en el suelo, antes de todos los volúmenes.

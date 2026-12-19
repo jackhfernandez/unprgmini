@@ -30,7 +30,9 @@ export type Place = {
   aliases: string[];
   position?: LonLat;
   featureId?: string;
+  outsideCampus?: true;
   description: string;
+  accessibility?: string;
   source: { label: string; url?: string };
 };
 
