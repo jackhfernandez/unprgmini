@@ -17,9 +17,13 @@
     "name": "Rectorado",
     "category": "Administración",
     "aliases": [],
-    "description": "El letrero del Rectorado está sobre la entrada de una fachada baja, crema y ocre, con una franja de vidrio oscuro. La referencia local lo sitúa detrás del Vicerrectorado. Su huella exacta está pendiente de confirmar.",
+    "position": [-79.905833, -6.707167],
+    "featureId": "osm-way-1209870942",
+    "description": "El Rectorado ocupa el mismo conjunto de una planta que el Vicerrectorado. Su ingreso da hacia el sur, en una fachada crema y ocre con una franja de vidrio oscuro.",
+    "accessibility": "Se ve una rampa con baranda junto a la escalera del ingreso. Pendiente comprobar la continuidad desde la puerta del campus.",
     "source": {
-      "label": "Foto del letrero del 17 de diciembre de 2026 · ubicación exacta pendiente"
+      "label": "Letrero y plano señalizado del 19 de diciembre · huella compartida de OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/1209870942"
     }
   },
   {
@@ -29,7 +33,8 @@
     "aliases": [],
     "position": [-79.9058174, -6.7078924],
     "featureId": "osm-way-1209870979",
-    "description": "Biblioteca General. La fachada baja es crema con marcos ocres y una franja continua de ventanas altas. La puerta da a un camino arbolado.",
+    "description": "Biblioteca General. La fachada es crema con marcos ocres y franjas de ventanas altas. Un cuerpo de dos niveles se ve junto al ingreso desde el paseo arbolado.",
+    "accessibility": "Se ve una rampa azul junto a los peldaños de la entrada y un rebaje señalizado cerca del bebedero.",
     "source": {
       "label": "Foto de campo · huella de OpenStreetMap",
       "url": "https://www.openstreetmap.org/way/1209870979"
@@ -42,9 +47,10 @@
     "aliases": [],
     "position": [-79.9046599, -6.7064967],
     "featureId": "osm-way-1209870969",
-    "description": "Edificio de Bienestar Universitario, cerca del cerco de Juan XXIII.",
+    "description": "Edificio bajo, crema y ocre, con pórtico gris y ventanas con rejas en el frente de Juan XXIII.",
+    "accessibility": "Se observa un plano inclinado azul en el umbral de la reja.",
     "source": {
-      "label": "Coordenada de campo · huella de OpenStreetMap",
+      "label": "Letrero fotografiado el 19 de diciembre · coordenada y huella de OpenStreetMap",
       "url": "https://www.openstreetmap.org/way/1209870969"
     }
   },
@@ -69,6 +75,7 @@
     "position": [-79.9045117, -6.7074928],
     "featureId": "osm-way-708346947",
     "description": "Escuela de Posgrado. En el bloque principal se distinguen cuatro niveles, marcos ocres, franjas horizontales oscuras y una escalera exterior clara con descansos salientes.",
+    "accessibility": "Rampa con baranda junto a la escalera de la portada.",
     "source": {
       "label": "Foto del letrero y coordenada de campo · huella de OpenStreetMap",
       "url": "https://www.openstreetmap.org/way/708346947"
@@ -172,8 +179,53 @@
     "name": "Edificio nuevo de Arquitectura",
     "category": "Académico",
     "aliases": ["arquitectura"],
-    "description": "Edificio blanco con base y torre grises, balcones abiertos y un paño vegetal vertical visible desde el Pabellón 1. Su contorno está pendiente de confirmar.",
-    "source": { "label": "Fotos de campo · ubicación exacta pendiente" }
+    "position": [-79.9065082, -6.7078098],
+    "featureId": "campo-arquitectura",
+    "description": "Edificio blanco al sur del Pabellón 1, con base y torre grises, balcones abiertos, lamas horizontales y un paño vegetal.",
+    "accessibility": "Se ve una franja inclinada señalizada junto a los peldaños del ingreso. No está comprobado el acceso a los pisos superiores.",
+    "source": { "label": "Fotos de las fachadas y hoja de coordenadas · contorno aproximado de campo" }
+  },
+  {
+    "id": "comedor-universitario",
+    "name": "Comedor Universitario",
+    "category": "Servicio",
+    "aliases": ["comedor"],
+    "description": "El plano señalizado del campus identifica el Comedor como el número 41. Sirve de referencia para los bloques nuevos de Informática y la losa situada detrás.",
+    "source": { "label": "Plano señalizado fotografiado el 19 de diciembre · huella exacta pendiente" }
+  },
+  {
+    "id": "ingenieria-computacion-informatica",
+    "name": "Escuela Profesional de Ingeniería en Computación e Informática",
+    "category": "Académico",
+    "aliases": ["informática", "computación", "EPI CI", "ingeniería informática"],
+    "description": "Los bloques nuevos de la escuela están detrás del Comedor Universitario, según la indicación local. Falta distinguir sus contornos y entradas.",
+    "source": { "label": "Identificación local del 19 de diciembre · huellas exactas pendientes" }
+  },
+  {
+    "id": "losa-comedor",
+    "name": "Losa detrás del Comedor",
+    "category": "Espacio común",
+    "aliases": ["cancha del comedor", "losa de informática"],
+    "description": "Losa al aire libre detrás del Comedor Universitario. Pendiente ubicar su contorno y confirmar para qué deportes se usa.",
+    "source": { "label": "Identificación local · huella exacta pendiente" }
+  },
+  {
+    "id": "ingenieria-agricola",
+    "name": "Facultad de Ingeniería Agrícola",
+    "category": "Facultad",
+    "aliases": ["ingeniería agrícola"],
+    "description": "La fachada rotulada tiene dos niveles visibles, marcos ocres, paños crema y ventanas grises. El plano señalizado indica varios bloques de la facultad.",
+    "accessibility": "Se ve una rampa azul señalizada en el frente fotografiado.",
+    "source": { "label": "Fotos del letrero del 19 de diciembre · falta identificar el contorno de esa entrada" }
+  },
+  {
+    "id": "decanato-medicina-humana",
+    "name": "Decanato de Medicina Humana",
+    "category": "Facultad",
+    "aliases": ["medicina humana"],
+    "description": "El decanato está rotulado sobre la entrada. Un cuerpo lateral color crema tiene tres niveles visibles y una cubierta oscura.",
+    "accessibility": "El sendero del frente termina en un plano inclinado azul junto a la entrada.",
+    "source": { "label": "Foto del letrero del 19 de diciembre · huella exacta pendiente" }
   },
   {
     "id": "medicina-veterinaria",
@@ -207,6 +259,7 @@
     "position": [-79.9053716, -6.7074418],
     "featureId": "osm-way-1209870944",
     "description": "Cancha azul a cielo abierto, con gradas ocres y muros de aproximadamente un piso de altura. La entrada tiene una reja negra, un dintel gris y la placa «Coliseo Deportivo Universitario». Al sur está la losa de vóley.",
+    "accessibility": "Se ve un rebaje azul en la esquina junto al portón. Falta comprobar el paso al interior y a las gradas.",
     "source": { "label": "Fotos de la entrada y la placa · coordenada de campo y cancha de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870944" }
   },
   {
@@ -257,5 +310,38 @@
     "featureId": "osm-way-1582400540",
     "description": "Losa de vóley al aire libre frente al Coliseo, al sur de su cancha. El muro turquesa con dos recuadros claros sirve de referencia hacia el grupo de losas.",
     "source": { "label": "Foto e indicación local del uso · cancha de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1582400540" }
+  },
+  {
+    "id": "parque-infantil-lambayeque",
+    "name": "Parque Infantil de Lambayeque",
+    "category": "Espacio común",
+    "aliases": ["juegos infantiles", "parque infantil", "huamachuco"],
+    "position": [-79.904649, -6.704881],
+    "featureId": "osm-relation-1338542",
+    "outsideCampus": true,
+    "description": "Parque público fuera del campus, entre la avenida Huamachuco y las calles Junín, Atahualpa y Emiliano Niño. En las fotos se ven juegos, cancha cercada y una galería circular.",
+    "source": { "label": "Fotos del 19 de diciembre · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1338542" }
+  },
+  {
+    "id": "plaza-armas-lambayeque",
+    "name": "Plaza de Armas de Lambayeque",
+    "category": "Espacio común",
+    "aliases": ["plaza mayor", "plaza principal", "centro de lambayeque"],
+    "position": [-79.906178, -6.704095],
+    "featureId": "osm-relation-1337429",
+    "outsideCampus": true,
+    "description": "Plaza principal de Lambayeque, con jardines, paseos pavimentados y una fuente frente a la iglesia San Pedro.",
+    "source": { "label": "Fotos del 19 de diciembre · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1337429" }
+  },
+  {
+    "id": "iglesia-san-pedro-lambayeque",
+    "name": "Iglesia San Pedro de Lambayeque",
+    "category": "Espacio común",
+    "aliases": ["iglesia matriz", "templo san pedro"],
+    "position": [-79.906068, -6.70352],
+    "featureId": "osm-way-91235681",
+    "outsideCampus": true,
+    "description": "Iglesia junto a la Plaza de Armas, reconocible por la fachada crema y sus dos torres.",
+    "source": { "label": "Fotos del 19 de diciembre · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/91235681" }
   }
 ]

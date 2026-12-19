@@ -417,7 +417,7 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
   .viewer:has(.layer-key):has(.explore-hint) .search-panel { top: calc(var(--edge) + 202px); }
   .map-controls { right: 9px; top: 47%; gap: 5px; }
   .map-controls .icon-button { min-width: 36px; min-height: 38px; }
-  .place-panel { right: calc(var(--edge) + 44px); width: auto; max-height: calc(100% - 135px); }
+  .place-panel { right: calc(var(--edge) + 44px); width: auto; max-height: calc(50% - 42px); }
   .minimap { bottom: calc(22px + var(--edge)); }
   .viewer:has(.place-panel) .minimap { top: calc(var(--edge) + 100px); bottom: auto; }
 }
@@ -435,6 +435,7 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
 }
 
 @media (max-width: 760px) and (max-height: 580px) {
+  .place-panel { max-height: calc(50% - 38px); }
   .viewer:has(.place-panel) .map-controls {
     top: calc(var(--edge) + 105px);
     bottom: calc(26px + var(--edge));

@@ -177,12 +177,19 @@ test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ 
   await expect(page.locator('.map-highlight polygon')).toBeVisible();
   await page.goto('./?lugar=arquitectura');
   await expect(page.getByRole('heading', { name: 'Edificio nuevo de Arquitectura' })).toBeVisible();
-  await expect(page.getByText(/ubicación exacta pendiente/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ver edificio nuevo de arquitectura' })).toHaveCount(0);
+  await expect(page.getByText(/contorno aproximado de campo/)).toBeVisible();
+  await expect(page.getByText(/Acceso observado/)).toBeVisible();
+  await expect(page.locator('.map-highlight polygon')).toBeVisible();
   await page.goto('./?lugar=faceac');
   await expect(page.getByRole('heading', { name: 'Facultad de Ciencias Económicas, Administrativas y Contables' })).toBeVisible();
   await expect(page.getByText(/huella exacta está pendiente/)).toBeVisible();
   await expect(page.locator('.map-highlight')).toHaveCount(0);
+  for (const [id, name] of [['parque-infantil-lambayeque', 'Parque Infantil de Lambayeque'], ['plaza-armas-lambayeque', 'Plaza de Armas de Lambayeque']]) {
+    await page.goto(`./?lugar=${id}`);
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+    await expect(page.locator('.map-highlight polygon')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Recorrido desde la entrada' })).toHaveCount(0);
+  }
 });
 
 test('anima carros y personas en el canvas sin errores de consola', async ({ page }) => {

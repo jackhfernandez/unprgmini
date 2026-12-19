@@ -8,6 +8,8 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/domain/campus.ts` | Tipos de los datos, búsqueda normalizada y enlaces directos. Independiente de Canvas y React. |
 | `src/data/campus.ts` | Carga local de la geometría y el directorio. Define la cobertura editorial del dibujo; hoy es el perímetro OSM completo. |
 | `src/data/campus.geojson` | Instantánea GeoJSON WGS84 (longitud, latitud). No editar a mano; se puede regenerar con `npm run data:osm`. |
+| `src/data/lambayeque.geojson` | Instantánea OSM del entorno: polígonos del Parque Infantil, la Plaza de Armas e iglesia San Pedro, y vías del recorte urbano. Regenerable con `node scripts/import-entorno-osm.mjs`. |
+| `src/data/levantamiento.ts` | Contorno aproximado de Arquitectura, material de algunos tramos, senderos de dibujo y posiciones aproximadas de rampas o rebajes. No sobrescribe la instantánea de OSM ni forma parte del grafo de accesibilidad. |
 | `src/data/places.json` | Directorio editado a mano. Cada ficha muestra su fuente y aclara si la identificación local está pendiente de confirmación en campo. |
 | `src/data/landmarks.ts` | Perfiles de fachada y alturas orientativas para el dibujo, independientes de la instantánea OSM; `plan: 'z'` marca los pabellones en Z. Referencias de la puerta principal, la Plaza del Saber (en el centro del sendero circular OSM 1209870952), la Puerta de Posgrado (`posgradoGate`) en Av. Huamachuco y el acceso sur de buses (`busGate`) sobre la Panamericana Norte (1N). También guarda el paradero de buses (`busStop`), los árboles aproximados del entorno del paradero y un quiosco cerrado sin ficha. `splitBuildings` reemplaza en el dibujo una huella OSM por varias partes con el mismo ID y `buildingPassages` dibuja el paso pavimentado entre ellas. `walkwayPlants` y `walkwayKiosk` son los arbustos del sendero y el quiosco pequeño junto a los edificios `708346935`, `708346936` y `708346938`; `hedgedFootways` indica los tramos de sendero con arbustos frente a los edificios. `parkPaths`, `virginShrine` y `drinkingFountain` dibujan el parque de la Virgencita; `removedBuildings` lista las huellas OSM que ya no son edificios y no se dibujan. |
 | `src/map/pavilion.ts` | Plano de un pabellón en Z a partir de su huella: ejes locales, cuello con el pasillo de planta baja, posición de las dos escaleras de ida y vuelta, especificación de galerías alineadas a los dos pisos (`pavilionGallerySpec`), vanos/bahías de aulas (`pavilionBays`), visibilidad por giro (`pavilionExposedWing`, `isStairExposed`) y muestreo 3D sobre la escalera (`stairPointAt`). Sin Canvas, para poder probarlo. |
@@ -26,7 +28,7 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/map/MiniMap.tsx` | Plano norte arriba en SVG con la red vial compartida, el recorrido actual y el visor de cámara. |
 | `src/styles.css` | Diseño adaptable, paleta, escala visual, tipografía, foco y paneles. |
 | `scripts/import-osm.mjs` | Descarga un recorte pequeño, normaliza vías/huellas y conserva IDs de OSM. No modifica datos en OSM ni el catálogo manual. |
-| `docs/levantamientos/` | CSV editoriales con el índice de las fotos locales y las observaciones enlazadas al directorio y a OSM. El visor incorpora sus resultados por medio de `places.json` y `landmarks.ts`. |
+| `docs/levantamientos/` | CSV con los metadatos EXIF y las observaciones, enlazados por identificadores de foto; plano SVG y registro de números estables por huella. El visor usa `places.json`, `landmarks.ts` y `levantamiento.ts`. |
 | `tests/`, `e2e/` | Node Test Runner para datos, búsqueda, URL, proyección, pabellones, rutas y modelos de carros y peatones. Playwright verifica el build, la animación y los gestos en Chromium de escritorio y móvil emulado. |
 | `.github/workflows/pages.yml` | Verificación en pull requests y `main`, fusión automática de PR internos y publicación de `dist` en GitHub Pages desde `main`. |
 
@@ -48,7 +50,7 @@ Los vehículos, peatones y jugadores usan la misma proyección y escala de zoom,
 
 ## Contrato del directorio
 
-Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category`, `aliases`, `description` y `source`. `position: [longitud, latitud]` y `featureId` se pueden omitir: una ficha ya identificada, como Arquitectura, puede existir sin pin ni huella adjudicada. Si hay `featureId`, su posición debe corresponder a ese punto o caer dentro del polígono; no representa necesariamente una puerta.
+Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category`, `aliases`, `description` y `source`. `position: [longitud, latitud]` y `featureId` se pueden omitir: una ficha ya identificada, como la escuela de Informática, puede existir sin pin ni huella adjudicada. Si hay `featureId`, su posición debe corresponder a ese punto o caer dentro del polígono; no representa necesariamente una puerta. `accessibility` describe lo observado en un acceso puntual. `outsideCampus: true` identifica lugares públicos del entorno y evita ofrecer recorridos internos hacia ellos.
 
 ## Próximas extensiones
 

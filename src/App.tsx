@@ -4,8 +4,9 @@ import {
   RotateCcw, RotateCw, Search, Sun, Tag, X,
 } from 'lucide-react';
 import type { ComponentProps } from 'react';
-import { campus, coverage, directory } from './data/campus.ts';
+import { campus, coverage, directory, urbanFeatures } from './data/campus.ts';
 import { entrance } from './data/landmarks.ts';
+import { fieldBuildings } from './data/levantamiento.ts';
 import { placeUrl, searchPlaces } from './domain/campus.ts';
 import type { Place, Point } from './domain/campus.ts';
 import { MapSurface } from './map/MapSurface.tsx';
@@ -17,7 +18,7 @@ import type { TravelMode } from './map/route.ts';
 import { createScene } from './map/scene.ts';
 import type { MapMode, Theme } from './map/scene.ts';
 
-const scene = createScene(campus, coverage);
+const scene = createScene([...campus, ...fieldBuildings], coverage, urbanFeatures);
 const motionPreference = '(prefers-reduced-motion: reduce)';
 
 function placeFromLocation(): Place | undefined {
@@ -53,7 +54,7 @@ export function App() {
   const help = useRef<HTMLDialogElement>(null);
   const helpToggle = useRef<HTMLButtonElement>(null);
   const matches = searchPlaces(directory, query);
-  const destination = selected?.id === 'entrada-juan-xxiii' ? undefined : selected?.position;
+  const destination = selected?.id === 'entrada-juan-xxiii' || selected?.outsideCampus ? undefined : selected?.position;
   const route = useMemo(() => destination && travelMode
     ? campusRoute(scene, toWorld(entrance), toWorld(destination), travelMode)
     : undefined, [destination, travelMode]);
@@ -301,6 +302,7 @@ export function App() {
           </div>
           <h2 id="place-title">{selected.name}</h2>
           <p>{selected.description}</p>
+          {selected.accessibility && <p className="panel-note"><strong>Acceso observado:</strong> {selected.accessibility}</p>}
           <p className="panel-note">{selected.source.label}</p>
           <div className="place-actions">
             <button className="tool-button" type="button" onClick={() => void copyPlaceLink(selected)}>
@@ -351,6 +353,7 @@ export function App() {
           <dt>Buscar y volver</dt><dd><kbd>/</kbd> para buscar, <kbd>H</kbd> para volver.</dd>
         </dl>
         <p>Los edificios sin ficha son volúmenes orientativos tomados de OpenStreetMap.</p>
+        <p>Los puntos azules marcan rampas o rebajes fotografiados. La ubicación es aproximada y no indica que todo el recorrido sea accesible.</p>
       </dialog>
     </main>
   );

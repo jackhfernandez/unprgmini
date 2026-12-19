@@ -79,7 +79,7 @@ test('el recorrido conecta la entrada con la plaza y solo usa vías aptas para l
 });
 
 test('los jugadores y la pelota permanecen dentro de las cinco canchas', () => {
-  const courts = places.filter(({ id }) => id.startsWith('losa-') || id === 'coliseo-deportivo');
+  const courts = places.filter(({ id, featureId }) => featureId && (id.startsWith('losa-') || id === 'coliseo-deportivo'));
   assert.equal(courts.length, 5);
   for (const [courtIndex, place] of courts.entries()) {
     const court = scene.areas.find(({ id }) => id === place.featureId);
