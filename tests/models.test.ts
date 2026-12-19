@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/domain/campus.ts';
-import { carModel, drawCarModel, drawPersonModel, modelPolygons, orderModelBlocks, personModel, personSpriteKey, quantizePersonPhase, quantizePersonTangent, visibleFaces, walkPhase } from '../src/map/models.ts';
+import { carModel, clearPersonSpriteCache, drawCarModel, drawPersonModel, drawPersonSprite, modelPolygons, orderModelBlocks, personModel, personSpriteCacheStats, personSpriteKey, quantizePersonPhase, quantizePersonTangent, visibleFaces, walkPhase } from '../src/map/models.ts';
 import type { Block } from '../src/map/models.ts';
 import { project } from '../src/map/projection.ts';
 import { coliseumModel, southward } from '../src/map/sportLandmarks.ts';
@@ -183,4 +183,52 @@ test('la clave del sprite coincide en el mismo sector y fase y cambia con la cam
   assert.notEqual(same, personSpriteKey(pose, phaseStep * 5.2, { ...palette, shirtDark: '#654321' }));
   assert.notEqual(same, personSpriteKey({ ...pose, tangent: [Math.cos(directionStep * 6), Math.sin(directionStep * 6)] }, phaseStep * 5.2, palette));
   assert.notEqual(same, personSpriteKey(pose, phaseStep * 6.2, palette));
+});
+
+test('la caché de sprites guarda una tira por paleta y rumbo y la reutiliza al estirarse durante el zoom', () => {
+  const created: { width: number; height: number }[] = [];
+  const stamps: number[][] = [];
+  const noop = () => undefined;
+  const fakeContext = (onDraw?: (args: number[]) => void) => new Proxy({}, {
+    get: (_target, prop) => prop === 'getTransform' ? () => ({ a: 2, b: 0 })
+      : prop === 'drawImage' ? (...args: unknown[]) => onDraw?.(args.slice(1) as number[])
+      : noop,
+    set: () => true,
+  }) as unknown as CanvasRenderingContext2D;
+  const globals = globalThis as { document?: unknown };
+  const previous = globals.document;
+  globals.document = {
+    createElement: () => {
+      const canvas = { width: 0, height: 0, getContext: () => fakeContext() };
+      created.push(canvas);
+      return canvas;
+    },
+  };
+  try {
+    clearPersonSpriteCache();
+    const screen = fakeContext((args) => stamps.push(args));
+    const palette = personPalette('day', 'peaton-tira');
+    const pose = { x: 40, y: 60, scale: 2, turn: 1, tangent: [1, 0] as Point };
+    const phaseStep = Math.PI * 2 / 8;
+    for (let phase = 0; phase < 16; phase++) drawPersonSprite(screen, pose, phase * phaseStep, palette);
+    assert.equal(created.length, 1, 'las ocho posturas comparten una tira');
+    assert.equal(personSpriteCacheStats().strips, 1);
+    const [cellLeft, , cellWidth, cellHeight, , , width, height] = stamps.at(-1)!;
+    assert.equal(cellLeft, 7 * cellWidth);
+    assert.equal(width, cellWidth);
+
+    // Con otra escala de pantalla pero la misma escala de caché, se estira la tira existente.
+    drawPersonSprite(screen, { ...pose, scale: 3 }, 0, palette, 2);
+    assert.equal(created.length, 1);
+    const stretched = stamps.at(-1)!;
+    assert.ok(Math.abs(stretched[6] - stretched[2] * 1.5) < 1e-9);
+    assert.ok(Math.abs(stretched[7] - cellHeight * 1.5) < 1e-9);
+    assert.equal(height, cellHeight);
+
+    drawPersonSprite(screen, { ...pose, tangent: [0, 1] }, 0, palette);
+    assert.equal(created.length, 2, 'otro rumbo abre otra tira');
+  } finally {
+    clearPersonSpriteCache();
+    globals.document = previous;
+  }
 });
