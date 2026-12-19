@@ -8,7 +8,7 @@ import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherB
 import type { MapMode, Scene, Theme } from './scene.ts';
 import { pavilionExposedWing, stairSize, toPlan } from './pavilion.ts';
 import { pavilionPeopleFrame, preparePavilionPeople } from './pavilionPeople.ts';
-import { drawBusModel, drawCarModel, drawCyclist, drawPersonModel, walkPhase } from './models.ts';
+import { drawBusModel, drawCarModel, drawCyclist, drawPersonModel, drawPersonSprite, walkPhase } from './models.ts';
 import { carPalette, personPalette, pickCarStyle, sampleRoute, shuttleSample, type RouteSample } from './sprites.ts';
 import { courtBall, courtPlayersAt, type CourtPlayerPose } from './sports.ts';
 import type { TravelMode } from './route.ts';
@@ -79,6 +79,14 @@ export function MapSurface({
   const [centerX, centerY] = project(camera.center, camera.turn);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const density = rasterDensity(scale, dpr);
+  // Durante un gesto de zoom se dibuja sin caché; al estabilizarse la escala vuelve a los sprites.
+  const [spriteScale, setSpriteScale] = useState(scale);
+  useEffect(() => {
+    if (spriteScale === scale) return;
+    const timer = window.setTimeout(() => setSpriteScale(scale), 150);
+    return () => window.clearTimeout(timer);
+  }, [scale, spriteScale]);
+  const usePersonSprites = spriteScale === scale;
   const ready = view.width > 0 && view.height > 0;
   const trees = useMemo(() => projectTrees(scene.trees, camera.turn), [scene.trees, camera.turn]);
   const walkway = useMemo(() => projectTrees(scene.walkway, camera.turn), [scene.walkway, camera.turn]);
@@ -189,6 +197,7 @@ export function MapSurface({
     if (!trafficContext || !scale) return;
     const context = trafficContext;
     const ambient = animation && mode !== 'layers';
+    const drawPerson = usePersonSprites ? drawPersonSprite : drawPersonModel;
     if (previousTheme.current !== theme) {
       nightElapsed.current = 0;
       previousTheme.current = theme;
@@ -291,7 +300,7 @@ export function MapSurface({
         const palette = sportsPalettes.get(id)?.[index];
         if (!palette) return;
         addActor(player.position, (x, y) => {
-          drawPersonModel(context, { x, y, scale, turn: camera.turn, tangent: player.tangent }, phase, palette);
+          drawPerson(context, { x, y, scale, turn: camera.turn, tangent: player.tangent }, phase, palette);
         }, 'person');
       }
       for (const vehicle of ambient ? preparedVehicles : []) {
@@ -314,7 +323,7 @@ export function MapSurface({
         if (!sample) continue;
         addActor(sample.position, (x, y) => {
           const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
-          drawPersonModel(context, pose, walkPhase(elapsed + person.offset, walkingStepMs), person.palette);
+          drawPerson(context, pose, walkPhase(elapsed + person.offset, walkingStepMs), person.palette);
         }, 'person');
       }
       const busSample = mode !== 'layers' && pickup && (ambient || elapsed > 0)
@@ -356,7 +365,7 @@ export function MapSurface({
             const palette = pavilionPalettes.get(person.id);
             if (!palette) continue;
             addActor(person.point, (x, y) => {
-              drawPersonModel(context, { x, y, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+              drawPerson(context, { x, y, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
             }, 'person');
             continue;
           }
@@ -397,6 +406,7 @@ export function MapSurface({
           const wingCenterX = (wingMinX + wingMaxX) / 2;
           const wingSpan = (wingMaxX - wingMinX) / 2;
           const queueY = Math.max(...wingPoints.map(([, y]) => y));
+          const wingBounds: readonly [number, number, number, number] = [wingMinX - 2, wingMaxX + 2, Math.min(...wingPoints.map(([, y]) => y)) - roofPad - 2, queueY + 2];
           const inside = (insideByPavilion.get(pavilion.id) ?? [])
             .filter((person) => person.wing === exposedWing)
             .map((person) => ({ person, screen: screenPoint(person.point, camera, view) }))
@@ -410,17 +420,19 @@ export function MapSurface({
             y: queueY,
             render: () => behindTrees(context, wingCenterX, queueY, () => {
               context.save();
-              for (const polygon of ownOccluders) {
-                if (polygon.length < 3) continue;
+              const occluderShapes = ownOccluders.filter((polygon) => polygon.length >= 3);
+              if (occluderShapes.length) {
                 context.beginPath();
                 context.rect(0, 0, view.width, view.height);
-                polygon.forEach(([px, py], index) => {
-                  const sx = offsetX + px * scale;
-                  const sy = offsetY + py * scale;
-                  if (index === 0) context.moveTo(sx, sy);
-                  else context.lineTo(sx, sy);
-                });
-                context.closePath();
+                for (const polygon of occluderShapes) {
+                  polygon.forEach(([px, py], index) => {
+                    const sx = offsetX + px * scale;
+                    const sy = offsetY + py * scale;
+                    if (index === 0) context.moveTo(sx, sy);
+                    else context.lineTo(sx, sy);
+                  });
+                  context.closePath();
+                }
                 context.clip('evenodd');
               }
               if (theme === 'night') {
@@ -433,7 +445,7 @@ export function MapSurface({
               for (const { person, screen: [x, y] } of galleryPeople) {
                 const palette = pavilionPalettes.get(person.id);
                 if (!palette) continue;
-                drawPersonModel(context, { x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+                drawPerson(context, { x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
               }
               context.save();
               context.translate(offsetX, offsetY);
@@ -445,14 +457,14 @@ export function MapSurface({
               for (const { person, screen: [x, y] } of stairPeople) {
                 const palette = pavilionPalettes.get(person.id);
                 if (!palette) continue;
-                drawPersonModel(context, { x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+                drawPerson(context, { x, y: y - person.z * scale, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
               }
               context.save();
               context.translate(offsetX, offsetY);
               context.scale(scale, scale);
               paintPavilionForeground(context, entry.area, pavilion.layout, pavilion.height, camera.turn, scale, theme, detailed, 'stairs');
               context.restore();
-            }, wingSpan),
+            }, wingSpan, wingBounds),
           });
         }
       }
@@ -480,7 +492,7 @@ export function MapSurface({
   }, [
     animation, camera, centerX, centerY, detailed, dpr, explorer, explorerMode, explorerPalette, mode,
     pavilionById, pavilionPalettes, pavilionPlan, pickup, preparedPedestrians, preparedVehicles,
-    scale, silhouettes, sportsPalettes, steering, theme, trafficActors, trees, view, walkway,
+    scale, silhouettes, sportsPalettes, steering, theme, trafficActors, trees, usePersonSprites, view, walkway,
   ]);
 
   useEffect(() => {

@@ -636,6 +636,159 @@ export function drawPersonModel(context: CanvasRenderingContext2D, pose: Pose, p
   drawModel(context, personModel(palette, phase), pose, { shadow: palette.shadow });
 }
 
+// --- Sprites de peatones -------------------------------------------------------
+
+export const PERSON_SPRITE_DIRECTIONS = 16;
+export const PERSON_SPRITE_PHASES = 8;
+/** Suficiente para las ocho fases de todos los peatones visibles sin expulsar sprites en uso. */
+export const PERSON_SPRITE_CACHE_LIMIT = 2048;
+
+const PERSON_DIRECTION_STEP = Math.PI * 2 / PERSON_SPRITE_DIRECTIONS;
+const PERSON_PHASE_STEP = Math.PI * 2 / PERSON_SPRITE_PHASES;
+
+// Caja local conservadora en metros que contiene al peatón y su sombra en cualquier giro.
+const PERSON_SPRITE_LEFT = -0.9;
+const PERSON_SPRITE_RIGHT = 0.9;
+const PERSON_SPRITE_TOP = -2.25;
+const PERSON_SPRITE_BOTTOM = 0.45;
+
+function personPhaseIndex(phase: number): number {
+  return ((Math.round(phase / PERSON_PHASE_STEP) % PERSON_SPRITE_PHASES) + PERSON_SPRITE_PHASES) % PERSON_SPRITE_PHASES;
+}
+
+function personDirectionSector(tangent: Point): number {
+  const angle = Math.atan2(tangent[1], tangent[0]);
+  return ((Math.round(angle / PERSON_DIRECTION_STEP) % PERSON_SPRITE_DIRECTIONS) + PERSON_SPRITE_DIRECTIONS) % PERSON_SPRITE_DIRECTIONS;
+}
+
+/** Fase de caminata cuantizada a ocho posturas por ciclo. */
+export function quantizePersonPhase(phase: number): number {
+  return personPhaseIndex(phase) * PERSON_PHASE_STEP;
+}
+
+/** Rumbo cuantizado a dieciséis sectores, siempre unitario. */
+export function quantizePersonTangent(tangent: Point): Point {
+  const angle = personDirectionSector(tangent) * PERSON_DIRECTION_STEP;
+  return [Math.cos(angle), Math.sin(angle)];
+}
+
+function normalizePersonTurn(turn: number): number {
+  return ((Math.round(turn) % 8) + 8) % 8;
+}
+
+function quantizePersonScale(scale: number): number {
+  return Math.max(1, Math.round(scale * 100)) / 100;
+}
+
+function contextDpr(context: CanvasRenderingContext2D): number {
+  const transform = typeof context.getTransform === 'function' ? context.getTransform() : null;
+  const scale = transform ? Math.hypot(transform.a, transform.b) : 1;
+  return scale > 0 ? scale : 1;
+}
+
+function paletteSignature(palette: PersonPalette): string {
+  return [
+    palette.theme, palette.hair, palette.skin, palette.shirt, palette.shirtDark,
+    palette.pants, palette.shoe, palette.shadow,
+  ].join('|');
+}
+
+/** Clave completa de un sprite de peatón: colores reales, pose cuantizada, escala y dpr. */
+export function personSpriteKey(pose: Pose, phase: number, palette: PersonPalette, dpr = 1): string {
+  return [
+    paletteSignature(palette),
+    normalizePersonTurn(pose.turn),
+    personDirectionSector(pose.tangent),
+    personPhaseIndex(phase),
+    Math.max(1, Math.round(pose.scale * 100)),
+    Math.max(1, Math.round(dpr * 1000)),
+  ].join('|');
+}
+
+type PersonSprite = {
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+  originX: number;
+  originY: number;
+};
+
+const personSpriteCache = new Map<string, PersonSprite>();
+let personSpriteCacheSignature = '';
+
+export function clearPersonSpriteCache() {
+  personSpriteCache.clear();
+  personSpriteCacheSignature = '';
+}
+
+/**
+ * Dibuja un peatón desde una caché de sprites rasterizados a resolución de
+ * dispositivo. Si cambia la escala, el giro, el tema o el dpr, se vacía la caché.
+ */
+export function drawPersonSprite(context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette) {
+  if (typeof document === 'undefined') {
+    drawPersonModel(context, pose, phase, palette);
+    return;
+  }
+  const dpr = contextDpr(context);
+  const turn = normalizePersonTurn(pose.turn);
+  const scale = quantizePersonScale(pose.scale);
+  const signature = `${palette.theme}|${turn}|${Math.round(scale * 100)}|${Math.round(dpr * 1000)}`;
+  if (signature !== personSpriteCacheSignature) {
+    personSpriteCache.clear();
+    personSpriteCacheSignature = signature;
+  }
+  const key = personSpriteKey(pose, phase, palette, dpr);
+  let sprite = personSpriteCache.get(key);
+  if (sprite) {
+    // Marcador de uso reciente: al salir del Map, el primero es el menos usado.
+    personSpriteCache.delete(key);
+    personSpriteCache.set(key, sprite);
+  } else {
+    const tangent = quantizePersonTangent(pose.tangent);
+    const spriteScale = scale * dpr;
+    const width = Math.max(1, Math.ceil((PERSON_SPRITE_RIGHT - PERSON_SPRITE_LEFT) * spriteScale) + 2);
+    const height = Math.max(1, Math.ceil((PERSON_SPRITE_BOTTOM - PERSON_SPRITE_TOP) * spriteScale) + 2);
+    const originX = Math.ceil(-PERSON_SPRITE_LEFT * spriteScale) + 1;
+    const originY = Math.ceil(-PERSON_SPRITE_TOP * spriteScale) + 1;
+    // Al descubrir una paleta y rumbo se rasterizan las ocho posturas seguidas:
+    // el coste se concentra una vez y no en cada cuadro de la caminata.
+    for (let index = 0; index < PERSON_SPRITE_PHASES; index++) {
+      const framePhase = index * PERSON_PHASE_STEP;
+      const frameKey = personSpriteKey({ ...pose, tangent }, framePhase, palette, dpr);
+      if (personSpriteCache.has(frameKey)) continue;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const spriteContext = canvas.getContext('2d');
+      if (!spriteContext) {
+        drawPersonModel(context, pose, phase, palette);
+        return;
+      }
+      drawPersonModel(spriteContext, { x: originX + 0.5, y: originY + 0.5, scale: spriteScale, turn, tangent }, framePhase, palette);
+      personSpriteCache.set(frameKey, { canvas, width, height, originX, originY });
+      if (personSpriteCache.size > PERSON_SPRITE_CACHE_LIMIT) {
+        const oldest = personSpriteCache.keys().next().value;
+        if (oldest !== undefined) personSpriteCache.delete(oldest);
+      }
+    }
+    sprite = personSpriteCache.get(key);
+    if (!sprite) {
+      drawPersonModel(context, pose, phase, palette);
+      return;
+    }
+    personSpriteCache.delete(key);
+    personSpriteCache.set(key, sprite);
+  }
+  const destinationX = Math.round(pose.x * dpr - sprite.originX);
+  const destinationY = Math.round(pose.y * dpr - sprite.originY);
+  context.imageSmoothingEnabled = false;
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.drawImage(sprite.canvas, destinationX, destinationY);
+  context.restore();
+}
+
 export function drawCyclist(context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette) {
   const [east, south] = pose.tangent;
   const point = (along: number, height: number, side = 0) => toScreen([along * east - side * south, along * south + side * east, height], pose);
