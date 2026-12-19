@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/domain/campus.ts';
-import { carModel, drawCarModel, drawPersonModel, modelPolygons, orderModelBlocks, personModel, visibleFaces, walkPhase } from '../src/map/models.ts';
+import { carModel, drawCarModel, drawPersonModel, modelPolygons, orderModelBlocks, personModel, personSpriteKey, quantizePersonPhase, quantizePersonTangent, visibleFaces, walkPhase } from '../src/map/models.ts';
 import type { Block } from '../src/map/models.ts';
 import { project } from '../src/map/projection.ts';
 import { coliseumModel, southward } from '../src/map/sportLandmarks.ts';
@@ -140,4 +140,47 @@ test('ordena bloques por separación de ejes en los ocho giros sin invertir pare
       }
     }
   }
+});
+
+
+test('cuantiza la fase del peatón en 8 posturas y el rumbo en 16 sectores', () => {
+  const phaseStep = Math.PI * 2 / 8;
+  const directionStep = Math.PI * 2 / 16;
+  // Dos fases dentro del mismo octavo producen la misma postura.
+  assert.equal(quantizePersonPhase(0), quantizePersonPhase(phaseStep * 0.4));
+  assert.equal(quantizePersonPhase(phaseStep * 3.1), quantizePersonPhase(phaseStep * 3.45));
+  assert.notEqual(quantizePersonPhase(0), quantizePersonPhase(phaseStep));
+  // Dos rumbos dentro del mismo sector de 22,5° comparten tangente unitaria.
+  const tangentAt = (angle: number): Point => [Math.cos(angle), Math.sin(angle)];
+  const a = quantizePersonTangent(tangentAt(directionStep * 2.1));
+  const b = quantizePersonTangent(tangentAt(directionStep * 2.42));
+  assert.ok(Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9);
+  assert.ok(Math.abs(Math.hypot(a[0], a[1]) - 1) < 1e-9);
+  const sectors = new Set(Array.from({ length: 16 }, (_, sector) => {
+    const tangent = quantizePersonTangent(tangentAt(sector * directionStep));
+    return `${tangent[0].toFixed(5)},${tangent[1].toFixed(5)}`;
+  }));
+  assert.equal(sectors.size, 16);
+});
+
+test('la clave del sprite coincide en el mismo sector y fase y cambia con la camiseta', () => {
+  const palette = personPalette('day', 'peaton-clave');
+  const pose = { x: 10, y: 20, scale: 2.034, turn: 3, tangent: [1, 0] as Point };
+  const directionStep = Math.PI * 2 / 16;
+  const phaseStep = Math.PI * 2 / 8;
+  const same = personSpriteKey(
+    { ...pose, tangent: [Math.cos(directionStep * 4.1), Math.sin(directionStep * 4.1)] },
+    phaseStep * 5.2,
+    palette,
+  );
+  const alike = personSpriteKey(
+    { ...pose, tangent: [Math.cos(directionStep * 4.38), Math.sin(directionStep * 4.38)] },
+    phaseStep * 5.45,
+    { ...palette, key: 'otra-clave-con-los-mismos-colores' },
+  );
+  assert.equal(same, alike);
+  assert.notEqual(same, personSpriteKey(pose, phaseStep * 5.2, { ...palette, shirt: '#123456' }));
+  assert.notEqual(same, personSpriteKey(pose, phaseStep * 5.2, { ...palette, shirtDark: '#654321' }));
+  assert.notEqual(same, personSpriteKey({ ...pose, tangent: [Math.cos(directionStep * 6), Math.sin(directionStep * 6)] }, phaseStep * 5.2, palette));
+  assert.notEqual(same, personSpriteKey(pose, phaseStep * 6.2, palette));
 });
