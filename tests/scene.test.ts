@@ -295,7 +295,9 @@ test('los árboles aproximados y el quiosco cerrado quedan libres de vías, edif
   assert.ok(pointInRing(kiosk, scene.coverage));
   assert.ok(!obstacles.some(({ ring }) => pointInRing(kiosk, ring)));
   assert.ok(minStreetDistance(kiosk) > 5);
-  assert.ok(!places.some(({ id, name }) => /quiosco|kiosco/i.test(`${id} ${name}`)));
+  assert.ok(!places.some(({ position }) => position && Math.hypot(
+    toWorld(position)[0] - kiosk[0], toWorld(position)[1] - kiosk[1],
+  ) < 1));
 });
 
 test('las huellas que en campo son dos edificios se dibujan por partes separadas', () => {

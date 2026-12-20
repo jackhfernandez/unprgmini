@@ -9,8 +9,9 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/data/campus.ts` | Carga local de la geometría y el directorio. Define la cobertura editorial del dibujo; hoy es el perímetro OSM completo. |
 | `src/data/campus.geojson` | Instantánea GeoJSON WGS84 (longitud, latitud). No editar a mano; se puede regenerar con `npm run data:osm`. |
 | `src/data/lambayeque.geojson` | Instantánea OSM del entorno: polígonos del Parque Infantil, la Plaza de Armas e iglesia San Pedro, y vías del recorte urbano. Regenerable con `node scripts/import-entorno-osm.mjs`. |
-| `src/data/levantamiento.ts` | Contorno aproximado de Arquitectura, material de algunos tramos, senderos de dibujo y posiciones aproximadas de rampas o rebajes. No sobrescribe la instantánea de OSM ni forma parte del grafo de accesibilidad. |
-| `src/data/places.json` | Directorio editado a mano. Cada ficha muestra su fuente y aclara si la identificación local está pendiente de confirmación en campo. |
+| `src/data/levantamiento.ts` | Contornos aproximados de Arquitectura, el Quiosco de Electrónica, el Local del SUTA y la arboleda frente al Vicerrectorado, además de claros, senderos y accesos observados. No sobrescribe la instantánea de OSM ni forma parte del grafo de recorridos. |
+| `src/data/places.json` | Fichas editadas a mano, con IDs, procedencia y observaciones específicas de cada lugar. |
+| `src/data/huellas-identificadas.ts` | Cruce revisado de los códigos H aportados por el colaborador con las huellas OSM. Agrega alias a las fichas existentes y genera fichas para las otras huellas aceptadas. Lo comparten el visor y el generador del plano. |
 | `src/data/landmarks.ts` | Perfiles de fachada y alturas orientativas para el dibujo, independientes de la instantánea OSM; `plan: 'z'` marca los pabellones en Z. Referencias de la puerta principal, la Plaza del Saber (en el centro del sendero circular OSM 1209870952), la Puerta de Posgrado (`posgradoGate`) en Av. Huamachuco y el acceso sur de buses (`busGate`) sobre la Panamericana Norte (1N). También guarda el paradero de buses (`busStop`), los árboles aproximados del entorno del paradero y un quiosco cerrado sin ficha. `splitBuildings` reemplaza en el dibujo una huella OSM por varias partes con el mismo ID y `buildingPassages` dibuja el paso pavimentado entre ellas. `walkwayPlants` y `walkwayKiosk` son los arbustos del sendero y el quiosco pequeño junto a los edificios `708346935`, `708346936` y `708346938`; `hedgedFootways` indica los tramos de sendero con arbustos frente a los edificios. `parkPaths`, `virginShrine` y `drinkingFountain` dibujan el parque de la Virgencita; `removedBuildings` lista las huellas OSM que ya no son edificios y no se dibujan. |
 | `src/map/pavilion.ts` | Plano de un pabellón en Z a partir de su huella: ejes locales, cuello con el pasillo de planta baja, posición de las dos escaleras de ida y vuelta, especificación de galerías alineadas a los dos pisos (`pavilionGallerySpec`), vanos/bahías de aulas (`pavilionBays`), visibilidad por giro (`pavilionExposedWing`, `isStairExposed`) y muestreo 3D sobre la escalera (`stairPointAt`). Sin Canvas, para poder probarlo. |
 | `src/map/pavilionPeople.ts` | Simulación determinista y sin Canvas de estudiantes en los cuatro pabellones en Z (`preparePavilionPeople`, `pavilionPeopleFrame`): llegadas continuas desde la entrada principal (`entrance`) por senderos OSM y veredas de ambientación hasta los patios, circulación por planta baja y todo el segundo piso (con mayor peso en piso 2) subiendo las escaleras de ida y vuelta, y evacuación nocturna escalonada desde las aulas hasta salir del campus con apagado progresivo de vanos (`litNightBays`). |
@@ -28,7 +29,7 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/map/MiniMap.tsx` | Plano norte arriba en SVG con la red vial compartida, el recorrido actual y el visor de cámara. |
 | `src/styles.css` | Diseño adaptable, paleta, escala visual, tipografía, foco y paneles. |
 | `scripts/import-osm.mjs` | Descarga un recorte pequeño, normaliza vías/huellas y conserva IDs de OSM. No modifica datos en OSM ni el catálogo manual. |
-| `docs/levantamientos/` | CSV con los metadatos EXIF y las observaciones, enlazados por identificadores de foto; plano SVG y registro de números estables por huella. El visor usa `places.json`, `landmarks.ts` y `levantamiento.ts`. |
+| `docs/levantamientos/` | CSV de metadatos EXIF y observaciones, enlazados por identificadores de foto; CSV de identificación aportado por el colaborador, plano SVG y registro de números estables por huella. |
 | `tests/`, `e2e/` | Node Test Runner para datos, búsqueda, URL, proyección, pabellones, rutas y modelos de carros y peatones. Playwright verifica el build, la animación y los gestos en Chromium de escritorio y móvil emulado. |
 | `.github/workflows/pages.yml` | Verificación en pull requests y `main`, fusión automática de PR internos y publicación de `dist` en GitHub Pages desde `main`. |
 
@@ -40,7 +41,7 @@ El ruleset `Aprobar-merge` protege `main`: exige que el PR esté al día y que p
 
 `OSM → campus.geojson → proyección a metros locales → base en Canvas → paneles HTML`
 
-`Ficha → places.json → buscador y URL (?lugar=<id>) → pin y cámara si existe una posición comprobada`
+`Ficha manual o identificación por código H → directorio → buscador y URL (?lugar=<id>) → pin y cámara si hay posición asignada`
 
 Los ocho giros comparten geometría. La base se regenera al cambiar el ángulo, tema, modo, recorrido o árboles; los cambios de banda de densidad por zoom (`1.5`, `2.4`, `3.5` píxeles por unidad de proyección, con un máximo de 4,6 millones de píxeles por bitmap) mantienen el bitmap actual escalado y esperan 150 ms de zoom estable antes de regenerarlo. La capa animada toma `detailed` del bitmap que se está mostrando, y su preparación independiente de la cámara queda memorizada. El suelo, las vías y el recorrido se pintan debajo de los edificios. Las orillas de las calles se dibujan antes de sus rellenos para que los cruces no queden cortados por bordes. En la Plaza del Saber un solo anillo peatonal OSM rodea el conjunto del monumento y las palmeras; el perímetro exterior se pinta como calzada continua. El ancho de los trazos se proyecta con la misma inclinación que el suelo. Las calzadas se pintan sobre los caminos y los dos cruces de la plaza se distinguen en concreto.
 
@@ -53,6 +54,8 @@ Los vehículos, peatones y jugadores usan la misma proyección y escala de zoom,
 ## Contrato del directorio
 
 Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category`, `aliases`, `description` y `source`. `position: [longitud, latitud]` y `featureId` se pueden omitir: una ficha ya identificada, como la escuela de Informática, puede existir sin pin ni huella adjudicada. Si hay `featureId`, su posición debe corresponder a ese punto o caer dentro del polígono; no representa necesariamente una puerta. `accessibility` describe lo observado en un acceso puntual. `outsideCampus: true` identifica lugares públicos del entorno y evita ofrecer recorridos internos hacia ellos.
+
+Los IDs generados tienen la forma `edificio-hNNN`. Cuando una ficha manual ya usa la huella, conserva su ID y recibe el código como alias. Las partes A y B de H012 y H013 comparten ficha y selección cuando tienen el mismo nombre. El pin está dentro de una de las partes. `node scripts/plano-huellas.mjs` actualiza el registro CSV y el plano SVG con los mismos nombres del visor.
 
 ## Próximas extensiones
 

@@ -50,11 +50,23 @@ El Coliseo usa el contorno OSM de la cancha y las fotos de sus gradas, reja y mu
 
 - [Metadatos EXIF de 334 fotos](levantamientos/2026-12-19-metadatos.csv): archivo, fecha local, tamaño, orientación, latitud/longitud de la cámara, altitud, hora UTC y método de ubicación si constan en EXIF. Se excluyeron seis capturas de actividad. `CELLID` figura en 291 fotos, `GPS` en 42 y `FUSED` en una; solo hay 60 pares de coordenadas distintos. La precisión no es conocida y la altitud del teléfono no es la de un edificio. El exportador aplica un recorte explícito del campus y el entorno fotografiado.
 - [Observaciones del levantamiento](levantamientos/2026-12-19-observaciones.csv): separa fachadas, pisos visibles, colores, cubiertas y accesos observados de la ubicación. `fotos` enlaza a `foto_id` separando IDs con `|`; `referencia_17_diciembre` enlaza el inventario previo. El plano señalizado fotografiado (`F075`) aporta nombres y ubicaciones relativas; no se republica su imagen.
-- [Plano SVG numerado](levantamientos/plano-huellas-numeradas.svg) y [tabla de números](levantamientos/numeracion-huellas.csv). Se puede responder «H084 = …» o usar los sufijos `A` y `B` cuando el visor representa dos bloques dentro de una misma huella OSM. Los números `H` son estables y no son los números del cartel del campus. Para un edificio sin huella (o la losa detrás del Comedor), sirve marcar el contorno sobre el SVG o enviar un pin OSM con dos esquinas de referencia.
+- [Plano SVG numerado](levantamientos/plano-huellas-numeradas.svg), [registro por huella](levantamientos/numeracion-huellas.csv) y [CSV respondido por el colaborador](levantamientos/Codigos_y_Nombres_Huellas_UNPRG_llenado.csv). Se puede responder «H084 = …» o usar los sufijos `A` y `B` cuando el visor representa dos bloques dentro de una misma huella OSM. Los códigos H son estables e independientes de los números del cartel del campus. Para un edificio sin huella (o la losa detrás del Comedor), sirve marcar el contorno sobre el SVG o enviar un pin OSM con dos esquinas de referencia.
 
-El Comedor figura como número 41 en el plano señalizado. Los bloques nuevos de la Escuela Profesional de Ingeniería en Computación e Informática y la losa detrás del Comedor se registraron por indicación local. El conjunto en obra de `F133–F135` no tiene un rótulo que permita identificarlo con la escuela. Quedan pendientes los contornos concretos y los puntos de entrada.
+El Comedor figura como número 41 en el plano señalizado y es H038 en el registro de huellas. Los bloques nuevos de la Escuela Profesional de Ingeniería en Computación e Informática, la losa y la Unidad Ejecutora de Inversiones (número 40 del cartel) tienen fichas sin pin. El conjunto en obra de `F133–F135` no tiene un rótulo que permita distinguir esas dependencias.
 
-Las fichas distinguen rampas, rebajes y escalones visibles del acceso completo con silla de ruedas. La foto no mide pendientes, anchos ni continuidad entre veredas. Los puntos azules de la maqueta ubican rampas y rebajes aproximados en Arquitectura, Rectorado, Bienestar y el Coliseo. Los dos senderos de campo se dibujan sin alterar el grafo de recorridos de OSM. Los edificios sin un perfil asociado se muestran con colores neutros. En el entorno, OSM aporta los contornos del [Parque Infantil](https://www.openstreetmap.org/relation/1338542), la [Plaza de Armas](https://www.openstreetmap.org/relation/1337429) y la [iglesia San Pedro](https://www.openstreetmap.org/way/91235681); las fotos aportan el diseño de juegos, paseos y ornamentación.
+### Incorporación del CSV de nombres
+
+Los nombres revisados se integran por código H. Las filas vacías quedan pendientes. H075 corresponde en el registro a la huella compartida de Rectorado y Vicerrectorado; se conserva esa asociación y «zoológico» queda como alias de la arboleda. H081 sigue retirado del dibujo, porque era un toldo: el Almacén General tiene ficha sin pin. H083 conserva la Biblioteca mientras falta delimitar la división indicada en la nota. H084 conserva el contorno aproximado de Arquitectura. «Plaza de las Banderas» sustituye a «Plaza del Vicerrectorado» y conserva su enlace.
+
+La indicación local identifica el Quiosco de techo marrón y la venta de útiles de escritorio y bebidas frente a Electrónica (H010). Su contorno dibujado recibe H085. El Local del SUTA (H086) se reconoce al oeste de la vía, frente al extremo de la Biblioteca y con las losas al otro lado. Su referencia F280 tiene ubicación de cámara `CELLID`; se contrastó la fachada con el camino, la cancha y el tanque visibles. Las posiciones y contornos de ambos edificios son aproximados y quedan por comprobar en campo.
+
+Las fichas distinguen rampas, rebajes y escalones visibles del acceso completo con silla de ruedas. La foto no mide pendientes, anchos ni continuidad entre veredas. Los puntos azules de la maqueta ubican rampas y rebajes aproximados en Arquitectura, Rectorado, Bienestar y el Coliseo. Los senderos de campo se dibujan sin alterar el grafo de recorridos de OSM. Los edificios sin un perfil asociado se muestran con colores neutros. En el entorno, OSM aporta los contornos del [Parque Infantil](https://www.openstreetmap.org/relation/1338542), la [Plaza de Armas](https://www.openstreetmap.org/relation/1337429) y la [iglesia San Pedro](https://www.openstreetmap.org/way/91235681); las fotos aportan el diseño de juegos, paseos y ornamentación.
+
+### Segunda revisión de fachadas y arbolado
+
+Al cruzar las tomas se toma el EXIF como posición de la cámara y se verifica qué fachada tiene enfrente. Por ejemplo, F015 conserva la misma coordenada `CELLID` de las fotos de la entrada. Los dos rótulos visibles en la toma, su posición a lados opuestos del sendero OSM `1209870937` y el plano F075 permiten identificar Entomología (`708346941`, número 49) y Microbiología (`1209870916`, número 50). En Veterinaria, el muro perimetral y el final de la vía de servicio distinguen el frente de F095–F097 (H064) del bloque con marcos verde menta. El CSV identifica H062–H064 como Veterinaria y H060 como FACEAC. El perfil verde de H063 sigue siendo aproximado. Las alturas de dibujo son orientativas. Un rótulo legible alcanza para incorporar una ficha; si no se puede relacionar con un contorno, la ficha queda sin pin.
+
+La [huella OSM `551192085`](https://www.openstreetmap.org/way/551192085) sirve de referencia para la arboleda entre la entrada y el óvalo, frente al Vicerrectorado. Las fotos F225 y F229 confirman copas grandes, bases de tronco encaladas, césped y claros de tierra al otro lado de la calzada. El dibujo usa un contorno de campo retirado de la calzada, añade la vereda y conserva la etiqueta histórica de OSM solo como alias de búsqueda. La cantidad y posición de los árboles son aproximadas.
 
 ## Qué enviar si no hay planos
 
@@ -76,7 +88,7 @@ En un mensaje se pueden escribir coordenadas como `latitud, longitud`. Al incorp
 ## Incorporar un lugar confirmado
 
 1. Revisar la fuente y si el pin marca la entrada, la huella o solo la zona. Verificar nombre y ubicación antes de publicar; dejar pisos y altura vacíos si no se conocen.
-2. Añadir la ficha a `src/data/places.json` siguiendo la entrada existente. Si existe una huella OSM confirmada, asociar `featureId` y colocar la posición del pin dentro de ella; registrar aparte la referencia a la entrada en la descripción.
+2. Añadir la ficha a `src/data/places.json`. Si existe una huella confirmada, asociar `featureId` y colocar el pin dentro de ella; registrar aparte la entrada en la descripción. Para incorporar un lote por código H, revisar la correspondencia en `src/data/huellas-identificadas.ts` y regenerar el plano y el registro.
 3. Si la foto tiene permiso, documentar autoría y permiso antes de añadir soporte de fotos al visor. El proyecto todavía no publica imágenes de campo.
 4. Probar búsqueda, carga de la ficha, enlace directo y visibilidad en móvil. Actualizar cobertura y tablero si corresponde; el sector visual puede avanzar por separado.
 
@@ -91,19 +103,19 @@ El colaborador identificó una imagen de la Virgen a la izquierda del vestíbulo
 
 Las panorámicas compartidas por el colaborador se usaron como referencia visual para arte original. No se incorporaron fotografías ni trazados de Google Maps. Los senderos y la calzada de la plaza proceden de OSM. Las veredas junto a las vías 1181202671 y 1582400543 y los dos cruces de la animación son aproximaciones gráficas, sin confirmación de señalización o accesibilidad.
 
-El paradero de recojo conserva su ubicación local y ahora tiene dos cubiertas, paneles claros y baranda azul. El frente ocre con celosías del Comedor se representa provisionalmente en H038 (OSM 1209870897), por su frente largo junto a Emiliano Niño y la referencia del plano señalizado. Falta confirmar el contorno en campo para vincular la ficha.
+El paradero de recojo conserva su ubicación local y tiene dos cubiertas, paneles claros y baranda azul. El CSV confirma el Comedor en H038 (OSM 1209870897), cuyo frente largo sobre Emiliano Niño coincide con el número 41 del cartel. Las tres fotos nocturnas adjuntas (`WhatsApp Image 2026-12-19 at 9.50.22 PM.jpeg`, `WhatsApp Image 2026-12-19 at 9.50.22 PM (1).jpeg` y `WhatsApp Image 2026-12-19 at 9.50.23 PM.jpeg`) no conservan GPS EXIF. El rótulo sobre el acceso acristalado, los cuerpos grises, los peldaños y las celosías se cotejaron en las tomas frontales y oblicuas y sirvieron de referencia para el dibujo. Las fotos quedan en el archivo local.
 
 ### Frente ocre de Medicina Veterinaria
 
 La observación F095 del 19 de diciembre y la panorámica compartida por el colaborador distinguen el bloque rotulado de tres niveles de los edificios verde claro del entorno. El colaborador confirmó que la vegetación sigue como en la referencia. El panel ocre, los marcos crema, el jardín, la palmera baja, los árboles altos y los arbustos rojizos son arte original aproximado. No se incorporan imágenes ni trazados de Google Maps.
 
-La asociación visual a H064 (OSM 1209870924) junto a la vía 498416241 sigue pendiente de comprobación en campo. El plano señala varios bloques de la facultad con el número 37. La ficha conserva su ID sin pin y las veredas del dibujo quedan fuera del cálculo de rutas.
+El CSV confirma Veterinaria en H064 (OSM 1209870924) junto a la vía 498416241. El plano señala varios bloques de la facultad con el número 37. La ficha conserva su ID y gana un pin; las veredas del dibujo quedan fuera del cálculo de rutas.
 
 ### Esquina de Medicina Humana
 
 El colaborador confirmó la vigencia de la panorámica de octubre de 2021. Se consultó también la vista satelital como referencia visual para distinguir los volúmenes y el arbolado. El dibujo usa las huellas de OpenStreetMap y arte propio, sin incorporar imágenes ni calcar geometría de Google Maps.
 
-La fachada ocre con emblema se representa provisionalmente en H042, el bloque bajo con un mural original en H041 y el edificio crema con cubierta roja en H054. La ficha del Decanato sigue sin pin. El número 43 del plano del campus agrupa varias huellas y el emblema de la facultad no identifica por sí solo la oficina. El busto, el quiosco de copias, las veredas y las plantas son aproximaciones de ambientación.
+La fachada ocre con emblema se representa en H042, el bloque bajo con un mural original en H041 y el edificio crema con cubierta roja en H054. El CSV identifica H041 y H042 como Medicina Humana y H054 como Auditorio Francisco Aguinaga. La ficha del Decanato sigue sin pin. El número 43 del plano del campus agrupa varias huellas y el emblema de la facultad no identifica por sí solo la oficina. El busto, el quiosco de copias, las veredas y las plantas son aproximaciones de ambientación.
 
 ### Color y patio de los pabellones
 

@@ -11,17 +11,21 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Observar en campo los accesos y confirmar de 8 a 12 lugares con sus nombres, siglas y posiciones; comenzar con cuatro adicionales a la entrada.
   - Avance: el segundo levantamiento documenta letreros y entradas en Rectorado, Vicerrectorado, Bienestar, Posgrado y Arquitectura. Falta completar las mediciones y los accesos de otros sitios.
 - [x] Incorporar los cuatro pabellones en Z: OSM [708346927](https://www.openstreetmap.org/way/708346927), [708346929](https://www.openstreetmap.org/way/708346929), [708346928](https://www.openstreetmap.org/way/708346928) y [708346932](https://www.openstreetmap.org/way/708346932), de este a oeste. El primero cuenta con foto y coordenada de campo.
-- [ ] Identificar las facultades de las huellas [708346946](https://www.openstreetmap.org/way/708346946) y [708346948](https://www.openstreetmap.org/way/708346948); una de ellas sería Ingeniería Mecánica, sin confirmar cuál.
-- [ ] Confirmar las áreas administrativas del oeste del sector piloto: huellas [708346941](https://www.openstreetmap.org/way/708346941), [1209870892](https://www.openstreetmap.org/way/1209870892), [1209870893](https://www.openstreetmap.org/way/1209870893), [1209870894](https://www.openstreetmap.org/way/1209870894), [1209870914](https://www.openstreetmap.org/way/1209870914), [1209870915](https://www.openstreetmap.org/way/1209870915) y [1209870916](https://www.openstreetmap.org/way/1209870916).
+- [x] Identificar H023 (`708346946`) como Auditorio de la Escuela de Posgrado y H025 (`708346948`) como Ingeniería Mecánica y Eléctrica. Se contrastaron los perfiles de F249–F254 con la identificación local.
+- [x] Incorporar los nombres aportados para H033, H034, H035, H055 y H056. H056 agrupa varias dependencias; falta distinguir sus entradas y contornos.
+- [ ] Confirmar los accesos de las fichas de letrero sin correspondencia individual: FEDURG, talleres de Enfermería, Fitopatología, Escuela de Arte, FACHSE, LIBUN y Laboratorio de Pesquería A.
 - [x] Incorporar la puerta, las plazas, el Coliseo, las tres losas y Vicerrectorado a partir del levantamiento propio.
 - [x] Vincular Rectorado y Vicerrectorado a su huella compartida e incorporar un contorno aproximado para Arquitectura con base en la hoja y el nuevo recorrido fotográfico.
 - [ ] Medir el contorno y la altura de Arquitectura y confirmar el nombre del edificio donde funciona el Centro de Idiomas.
 - [x] Compartir los metadatos de las 334 fotos, cruzar 36 observaciones con el levantamiento previo y preparar el [plano de 84 huellas numeradas](levantamientos/plano-huellas-numeradas.svg).
-- [ ] Marcar en el plano el Comedor, los bloques nuevos de la Escuela Profesional de Ingeniería en Computación e Informática y la losa detrás del Comedor; sus fichas ya se pueden encontrar sin pin.
+- [x] Vincular la ficha y el dibujo del Comedor a H038 y actualizar la fachada con las tres fotos nocturnas.
+- [ ] Delimitar los bloques nuevos de la Escuela Profesional de Ingeniería en Computación e Informática, la losa y la Unidad Ejecutora de Inversiones detrás del Comedor.
+- [x] Compartir el CSV de identificación y actualizar el registro y el plano de huellas. Incorporar Electrónica y el Quiosco de techo marrón, el Local del SUTA y el nombre Plaza de las Banderas.
+- [ ] Medir el Quiosco de Electrónica (H085) y el Local del SUTA (H086), ubicar el Almacén General y delimitar la división indicada junto a H083.
 - [ ] Registrar en OpenStreetMap `building:levels` de los edificios identificados y volver a importar con `npm run data:osm`.
 - [x] Revisar las fotos propias y la hoja de coordenadas de `../fotos_unprg/`.
 - [x] Clasificar las 131 fotos del 17 de diciembre y registrar pisos visibles, colores, diseño y correspondencias en los [CSV del levantamiento](levantamientos/2026-12-17-fotos.csv). Añadir fichas sin pin para Veterinaria, Agronomía y FACEAC a partir de sus letreros.
-- [ ] Confirmar las huellas de Veterinaria, Agronomía, FACEAC y los bloques sin identificar del levantamiento; separar por edificio las fotos de entorno antes de reutilizar sus alturas.
+- [ ] Confirmar el frente verde de Veterinaria, los accesos de Agronomía y qué huella de FACEAC corresponde a la fachada rotulada; separar por edificio las fotos de entorno antes de reutilizar sus alturas.
 - [x] Identificar la losa de vóley frente al Coliseo con la huella OSM [1582400540](https://www.openstreetmap.org/way/1582400540) y la indicación local.
 
 ## 2. Maqueta y cobertura
@@ -39,6 +43,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Confirmar con medidas el ancho del pasillo y verificar la posición de las escaleras para los Pabellones 2–4. Las fotos nuevas muestran las escaleras de ida y vuelta en el Pabellón 1.
 - [x] Actualizar las fachadas de los pabellones en Z, Biblioteca, Vicerrectorado, Idiomas, Posgrado y el almacén con colores y patrones del levantamiento.
 - [x] Actualizar Arquitectura, Biblioteca y Bienestar con el segundo levantamiento; dibujar las huellas sin perfil de campo con colores neutros. Registrar tramos de concreto, senderos y puntos de rampa o rebaje que se localizaron en las fotos.
+- [x] Revisar en escritorio y Pixel 7 la arboleda frente al Vicerrectorado, el frente del Comedor sobre Emiliano Niño y el Quiosco de techo marrón frente a Electrónica.
 - [x] Incorporar el Parque Infantil, la Plaza de Armas y la iglesia San Pedro como entorno urbano con fichas y enlaces directos.
 - [x] Dibujar las gradas y los muros del Coliseo al aire libre, la cancha con red de vóley y el muro turquesa delante de las losas.
 - [ ] Medir en campo el contorno y la altura de los muros deportivos y la posición exacta del muro turquesa.
@@ -80,6 +85,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Con Etiquetas desactivado al inicio: TypeScript, compilación y 24 pruebas unitarias en local. Las pruebas de navegador se ajustaron para encender Etiquetas donde usan pines y para comprobar el estado inicial apagado; se ejecutan en GitHub Actions.
 - [x] Levantamiento del 17 de diciembre: TypeScript, compilación, 24 pruebas unitarias y 22 ejecuciones Playwright. Comprobar los enlaces directos de FACEAC y de la losa de vóley, y revisar fachadas y sector deportivo en escritorio y Pixel 7 emulado, de día, de noche y con giros.
 - [x] Levantamiento del 19 de diciembre: TypeScript, compilación, 48 pruebas unitarias y 24 ejecuciones Playwright. Verificar la coherencia entre CSV, fichas y huellas; revisar Arquitectura, Parque Infantil, Plaza de Armas y Rectorado en escritorio y Pixel 7 emulado.
+- [x] Identificación por CSV: TypeScript, compilación, 57 pruebas unitarias y 26 ejecuciones Playwright. Verificar los 73 códigos cruzados, búsqueda por H038, enlaces de Comedor y Quiosco, selección de ambas partes de H012 y ficha de la Unidad Ejecutora de Inversiones sin pin. El pellizco emulado comienza debajo de las nuevas etiquetas.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
 - [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
 - [x] Verificar la fusión automática con el [PR #4](https://github.com/jackhfernandez/unprgmini/pull/4): `verify` pasó [en borrador](https://github.com/jackhfernandez/unprgmini/actions/runs/50048863941) sin fusionarlo. Al marcarlo listo, [Actions lo fusionó](https://github.com/jackhfernandez/unprgmini/actions/runs/50049106049) y [publicó en Pages](https://github.com/jackhfernandez/unprgmini/actions/runs/50049299079). Se comprobó el enlace directo de Pabellón 1 en un navegador.

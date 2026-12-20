@@ -14,7 +14,51 @@ export const fieldBuildings: readonly CampusFeature[] = [{
       [-79.906708, -6.707832], [-79.906694, -6.707833], [-79.906690, -6.707738],
     ]],
   },
+}, {
+  type: 'Feature',
+  id: 'campo-quiosco-electronica',
+  properties: { kind: 'building' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.908486, -6.707573], [-79.908448, -6.707573], [-79.908448, -6.707603],
+    [-79.908486, -6.707603], [-79.908486, -6.707573],
+  ]] },
+}, {
+  // F280 muestra el local al oeste del camino y la losa al este. El contorno es de maqueta.
+  type: 'Feature',
+  id: 'campo-local-suta',
+  properties: { kind: 'building' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.905730, -6.708110], [-79.905629, -6.708114], [-79.905638, -6.708221],
+    [-79.905737, -6.708217], [-79.905730, -6.708110],
+  ]] },
 }];
+
+// Sector arbolado de F075, F225 y F229. La way 551192085 sirve de referencia:
+// el césped y las copas se dibujan retirados de la calzada, sin atribuirle un uso zoológico.
+export const groveId = 'campo-arboleda-vicerrectorado';
+export const fieldGroves: readonly CampusFeature[] = [{
+  type: 'Feature',
+  id: groveId,
+  properties: { kind: 'green' },
+  geometry: {
+    type: 'Polygon',
+    coordinates: [[
+      [-79.906575, -6.706337], [-79.905325, -6.706385], [-79.905347, -6.706902],
+      [-79.905605, -6.706883], [-79.906379, -6.706845], [-79.906475, -6.706834],
+      [-79.906509, -6.706750], [-79.906565, -6.706705], [-79.906575, -6.706337],
+    ]],
+  },
+}];
+
+// Claros de tierra dentro del césped; contornos de dibujo inspirados en las fotos.
+export const groveClearings: readonly (readonly LonLat[])[] = [
+  [[-79.905674, -6.706844], [-79.905584, -6.706850], [-79.905530, -6.706815],
+    [-79.905554, -6.706776], [-79.905650, -6.706760], [-79.905724, -6.706796]],
+  [[-79.906100, -6.706605], [-79.905962, -6.706642], [-79.905865, -6.706590],
+    [-79.905889, -6.706525], [-79.905978, -6.706492], [-79.906121, -6.706521]],
+  [[-79.906440, -6.706697], [-79.906376, -6.706738], [-79.906288, -6.706700],
+    [-79.906289, -6.706646], [-79.906368, -6.706599], [-79.906429, -6.706640]],
+];
 
 export type FieldSurface = 'concreto';
 
@@ -30,6 +74,9 @@ export const fieldWalkways: readonly (readonly LonLat[])[] = [
   [[-79.906298, -6.707721], [-79.906304, -6.707879], [-79.906266, -6.707881]],
   // Sendero paralelo a la fachada sur que aparece en la toma hacia la plaza de mástiles.
   [[-79.906047, -6.707192], [-79.905877, -6.707203], [-79.905540, -6.707221]],
+  // Vereda al norte de la calzada (F225–F229), desde la curva del óvalo hacia el este.
+  [[-79.906477, -6.706865], [-79.906370, -6.706869], [-79.905776, -6.706899],
+    [-79.905436, -6.706915], [-79.905354, -6.706921]],
 ];
 
 export const fieldAccesses: readonly { position: LonLat; kind: 'rampa' | 'rebaje' }[] = [

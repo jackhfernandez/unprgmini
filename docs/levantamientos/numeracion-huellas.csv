@@ -1,85 +1,87 @@
 numero,huella_id,estado,nombre,partes
-H001,osm-way-708346924,"pendiente de nombre","",1
-H002,osm-way-708346925,"pendiente de nombre","",1
-H003,osm-way-708346926,"pendiente de nombre","",1
+H001,osm-way-708346924,"identificada","Servicios Higiénicos · H001",1
+H002,osm-way-708346925,"identificada","Facultad de Ingeniería Civil, Sistemas y Arquitectura",1
+H003,osm-way-708346926,"identificada","Facultad de Ingeniería Civil, Sistemas y Arquitectura (FICSA) · H003",1
 H004,osm-way-708346927,"identificada","Pabellón 1",1
 H005,osm-way-708346928,"identificada","Pabellón 3",1
 H006,osm-way-708346929,"identificada","Pabellón 2",1
-H007,osm-way-708346930,"pendiente de nombre","",1
-H008,osm-way-708346931,"pendiente de nombre","",1
+H007,osm-way-708346930,"identificada","Facultad de Ingeniería Zootecnia (FIZ) · H007",1
+H008,osm-way-708346931,"identificada","Facultad de Ciencias Biológicas · H008",1
 H009,osm-way-708346932,"identificada","Pabellón 4",1
-H010,osm-way-708346933,"pendiente de nombre","",1
-H011,osm-way-708346934,"pendiente de nombre","",1
-H012,osm-way-708346935,"pendiente de nombre","",2
-H013,osm-way-708346936,"pendiente de nombre","",2
-H014,osm-way-708346937,"pendiente de nombre","",1
-H015,osm-way-708346938,"pendiente de nombre","",1
-H016,osm-way-708346939,"pendiente de nombre","",1
-H017,osm-way-708346940,"pendiente de nombre","",1
-H018,osm-way-708346941,"pendiente de nombre","",1
-H019,osm-way-708346942,"pendiente de nombre","",1
-H020,osm-way-708346943,"pendiente de nombre","",1
-H021,osm-way-708346944,"pendiente de nombre","",1
-H022,osm-way-708346945,"pendiente de nombre","",1
-H023,osm-way-708346946,"pendiente de nombre","",1
+H010,osm-way-708346933,"identificada","Edificio de Electrónica — FACFyM",1
+H011,osm-way-708346934,"identificada","Facultad de Ingeniería Agrícola",1
+H012,osm-way-708346935,"identificada","Facultad de Agronomía · H012",2
+H013,osm-way-708346936,"identificada","Laboratorios de Física — FACFyM · H013",2
+H014,osm-way-708346937,"identificada","Facultad de Ciencias Económicas, Administrativas y Contables (FACEAC) · H014",1
+H015,osm-way-708346938,"identificada","Facultad de Ingeniería Agrícola · H015",1
+H016,osm-way-708346939,"identificada","Facultad de Derecho y Ciencias Políticas (FDCP) · H016",1
+H017,osm-way-708346940,"identificada","Facultad de Enfermería · H017",1
+H018,osm-way-708346941,"identificada","Laboratorio de Entomología — Facultad de Agronomía",1
+H019,osm-way-708346942,"identificada","Facultad de Ciencias Económicas, Administrativas y Contables (FACEAC) · H019",1
+H020,osm-way-708346943,"identificada","Facultad de Derecho y Ciencias Políticas (FDCP) · H020",1
+H021,osm-way-708346944,"identificada","Facultad de Derecho y Ciencias Políticas (FDCP) · H021",1
+H022,osm-way-708346945,"identificada","Facultad de Enfermería · H022",1
+H023,osm-way-708346946,"identificada","Auditorio de la Escuela de Posgrado · H023",1
 H024,osm-way-708346947,"identificada","Posgrado",1
-H025,osm-way-708346948,"pendiente de nombre","",1
-H026,osm-way-708346949,"pendiente de nombre","",1
-H027,osm-way-708346950,"pendiente de nombre","",1
-H028,osm-way-708346951,"pendiente de nombre","",1
-H029,osm-way-708346952,"pendiente de nombre","",1
-H030,osm-way-708346953,"pendiente de nombre","",1
-H031,osm-way-1209870874,"pendiente de nombre","",1
-H032,osm-way-1209870891,"pendiente de nombre","",1
-H033,osm-way-1209870892,"pendiente de nombre","",1
-H034,osm-way-1209870893,"pendiente de nombre","",1
-H035,osm-way-1209870894,"pendiente de nombre","",1
-H036,osm-way-1209870895,"pendiente de nombre","",1
-H037,osm-way-1209870896,"pendiente de nombre","",1
-H038,osm-way-1209870897,"pendiente de nombre","",1
-H039,osm-way-1209870898,"pendiente de nombre","",1
-H040,osm-way-1209870899,"pendiente de nombre","",1
-H041,osm-way-1209870900,"pendiente de nombre","",1
-H042,osm-way-1209870901,"pendiente de nombre","",1
-H043,osm-way-1209870902,"pendiente de nombre","",1
-H044,osm-way-1209870903,"pendiente de nombre","",1
+H025,osm-way-708346948,"identificada","Facultad de Ingeniería Mecánica y Eléctrica (FIME) · H025",1
+H026,osm-way-708346949,"identificada","Facultad de Ingeniería Mecánica y Eléctrica (FIME) · H026",1
+H027,osm-way-708346950,"identificada","Facultad de Ingeniería Mecánica y Eléctrica (FIME) · H027",1
+H028,osm-way-708346951,"identificada","Facultad de Ingeniería Mecánica y Eléctrica (FIME) · H028",1
+H029,osm-way-708346952,"identificada","Transportes (Buses) · H029",1
+H030,osm-way-708346953,"identificada","Taller de Maquinaria Agrícola · H030",1
+H031,osm-way-1209870874,"identificada","Facultad de Ingeniería Civil, Sistemas y Arquitectura (FICSA) · H031",1
+H032,osm-way-1209870891,"identificada","Invernadero de la Facultad de Agronomía · H032",1
+H033,osm-way-1209870892,"identificada","Oficina de Tecnología de Información (OTI) · H033",1
+H034,osm-way-1209870893,"identificada","Unidad de Recursos Humanos · H034",1
+H035,osm-way-1209870894,"identificada","Museo de Arte Natural · H035",1
+H036,osm-way-1209870895,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H036",1
+H037,osm-way-1209870896,"identificada","Oficina de Tecnología de Información (OTI) · H037",1
+H038,osm-way-1209870897,"identificada","Comedor Universitario",1
+H039,osm-way-1209870898,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H039",1
+H040,osm-way-1209870899,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H040",1
+H041,osm-way-1209870900,"identificada","Facultad de Medicina Humana · H041",1
+H042,osm-way-1209870901,"identificada","Facultad de Medicina Humana · H042",1
+H043,osm-way-1209870902,"identificada","Residuos de Aparatos Eléctricos y Electrónicos (RAEE) · H043",1
+H044,osm-way-1209870903,"identificada","Facultad de Medicina Humana · H044",1
 H045,osm-way-1209870904,"pendiente de nombre","",1
 H046,osm-way-1209870905,"pendiente de nombre","",1
-H047,osm-way-1209870906,"pendiente de nombre","",1
-H048,osm-way-1209870907,"pendiente de nombre","",1
-H049,osm-way-1209870908,"pendiente de nombre","",1
-H050,osm-way-1209870909,"pendiente de nombre","",1
-H051,osm-way-1209870910,"pendiente de nombre","",1
-H052,osm-way-1209870911,"pendiente de nombre","",1
-H053,osm-way-1209870912,"pendiente de nombre","",1
-H054,osm-way-1209870913,"pendiente de nombre","",1
-H055,osm-way-1209870914,"pendiente de nombre","",1
-H056,osm-way-1209870915,"pendiente de nombre","",1
-H057,osm-way-1209870916,"pendiente de nombre","",1
-H058,osm-way-1209870917,"pendiente de nombre","",1
-H059,osm-way-1209870918,"pendiente de nombre","",1
-H060,osm-way-1209870919,"pendiente de nombre","",1
-H061,osm-way-1209870920,"pendiente de nombre","",1
-H062,osm-way-1209870921,"pendiente de nombre","",1
-H063,osm-way-1209870922,"pendiente de nombre","",1
-H064,osm-way-1209870924,"pendiente de nombre","",1
-H065,osm-way-1209870925,"pendiente de nombre","",1
-H066,osm-way-1209870926,"pendiente de nombre","",1
+H047,osm-way-1209870906,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H047",1
+H048,osm-way-1209870907,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H048",1
+H049,osm-way-1209870908,"identificada","Facultad de Medicina Humana · H049",1
+H050,osm-way-1209870909,"identificada","Facultad de Medicina Humana · H050",1
+H051,osm-way-1209870910,"identificada","Grados y Títulos · H051",1
+H052,osm-way-1209870911,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H052",1
+H053,osm-way-1209870912,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H053",1
+H054,osm-way-1209870913,"identificada","Auditorio Francisco Aguinaga · H054",1
+H055,osm-way-1209870914,"identificada","Dirección de Responsabilidad Social Universitaria",1
+H056,osm-way-1209870915,"identificada","Pabellón de servicios junto a la entrada",1
+H057,osm-way-1209870916,"identificada","Microbiología — Facultad de Ciencias Biológicas",1
+H058,osm-way-1209870917,"identificada","Facultad de Agronomía — Sección Micro · H058",1
+H059,osm-way-1209870918,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H059",1
+H060,osm-way-1209870919,"identificada","Facultad de Ciencias Económicas, Administrativas y Contables (FACEAC) · H060",1
+H061,osm-way-1209870920,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H061",1
+H062,osm-way-1209870921,"identificada","Facultad de Medicina Veterinaria (FMV) · H062",1
+H063,osm-way-1209870922,"identificada","Facultad de Medicina Veterinaria (FMV) · H063",1
+H064,osm-way-1209870924,"identificada","Facultad de Medicina Veterinaria",1
+H065,osm-way-1209870925,"identificada","Facultad de Ingeniería Zootecnia (FIZ) · H065",1
+H066,osm-way-1209870926,"identificada","Edificio de Ciencias Biológicas sin uso · H066",1
 H067,osm-way-1209870927,"pendiente de nombre","",1
 H068,osm-way-1209870928,"pendiente de nombre","",1
-H069,osm-way-1209870929,"pendiente de nombre","",1
-H070,osm-way-1209870930,"pendiente de nombre","",1
-H071,osm-way-1209870931,"pendiente de nombre","",1
-H072,osm-way-1209870932,"pendiente de nombre","",1
-H073,osm-way-1209870933,"pendiente de nombre","",1
+H069,osm-way-1209870929,"identificada","Facultad de Ciencias Biológicas · H069",1
+H070,osm-way-1209870930,"identificada","Facultad de Ingeniería Química e Industrias Alimentarias (FIQUIA) · H070",1
+H071,osm-way-1209870931,"identificada","Facultad de Ciencias Físicas y Matemáticas (FACFyM) · H071",1
+H072,osm-way-1209870932,"identificada","Facultad de Ingeniería Civil, Sistemas y Arquitectura (FICSA) · H072",1
+H073,osm-way-1209870933,"identificada","Facultad de Ingeniería Civil, Sistemas y Arquitectura (FICSA) · H073",1
 H074,osm-way-1209870935,"pendiente de nombre","",1
 H075,osm-way-1209870942,"identificada","Rectorado / Vicerrectorado",1
-H076,osm-way-1209870954,"pendiente de nombre","",1
+H076,osm-way-1209870954,"identificada","Editorial Universitaria · H076",1
 H077,osm-way-1209870955,"pendiente de nombre","",1
 H078,osm-way-1209870956,"pendiente de nombre","",1
 H079,osm-way-1209870969,"identificada","Bienestar Universitario",1
 H080,osm-way-1209870972,"identificada","Centro de Idiomas",1
 H081,osm-way-1209870977,"retirada","",1
-H082,osm-way-1209870978,"identificada","Almacén de material deportivo",1
+H082,osm-way-1209870978,"identificada","Gimnasio",1
 H083,osm-way-1209870979,"identificada","Biblioteca",1
 H084,campo-arquitectura,"contorno aproximado","Edificio nuevo de Arquitectura",1
+H085,campo-quiosco-electronica,"contorno aproximado","Quiosco",1
+H086,campo-local-suta,"contorno aproximado","Local del SUTA",1

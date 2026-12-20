@@ -1,8 +1,12 @@
 import type { LonLat } from '../domain/campus.ts';
 
-type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio' | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo';
+type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
+  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
-type BuildingArt = { facade: Facade; height: number; plan?: 'z'; roof?: 'slate'; };
+type BuildingArt = {
+  facade: Facade; height: number; plan?: 'z';
+  roof?: 'slate' | 'terracota' | 'marron'; trim?: 'menta' | 'gris';
+};
 
 // Alturas de dibujo orientativas. No representan mediciones ni se muestran en las fichas.
 export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
@@ -10,9 +14,9 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870900': { facade: 'mural', height: 3.9 },
   'osm-way-1209870901': { facade: 'medicina', height: 11.5, roof: 'slate' },
   'osm-way-1209870913': { facade: 'pabellon-rojo', height: 4.6 },
-  // Frente ocre de F095 junto a la vía 498416241. H064 por confirmar.
+  // Frente ocre de F095 junto a la vía 498416241 (H064).
   'osm-way-1209870924': { facade: 'veterinaria', height: 11.4 },
-  // Frente largo de Emiliano Niño. Asociación orientativa, sin asignar el pin.
+  // Frente largo de Emiliano Niño (H038).
   'osm-way-1209870897': { facade: 'comedor', height: 11.6 },
   // Patio occidental. Correspondencia visual aproximada, sin identificación de dependencias.
   'osm-way-708346933': { facade: 'vestibulo', height: 10.8 },
@@ -21,13 +25,20 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-708346929': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346928': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346932': { facade: 'gallery', height: 7.2, plan: 'z' },
+  'osm-way-708346941': { facade: 'reticula', height: 10.8, trim: 'gris' }, // Entomología, F014–F015.
+  'osm-way-708346946': { facade: 'reticula', height: 7.4, trim: 'gris' }, // Auditorio de Posgrado.
   'osm-way-708346947': { facade: 'bands', height: 15 },
+  'osm-way-708346948': { facade: 'reticula', height: 11.4 }, // F252–F254, alas del patio.
+  'osm-way-1209870916': { facade: 'reticula', height: 7.3 }, // Microbiología, F015.
+  'osm-way-1209870922': { facade: 'reticula', height: 10.8, trim: 'menta' }, // Veterinaria H063, F103–F104.
   'osm-way-1209870972': { facade: 'fins', height: 14 },
   'osm-way-1209870942': { facade: 'portico', height: 4.2 },
   'osm-way-1209870969': { facade: 'portico', height: 4.4, roof: 'slate' },
   'osm-way-1209870979': { facade: 'portico', height: 6.3, roof: 'slate' },
-  'osm-way-1209870978': { facade: 'warehouse', height: 5 },
+  'osm-way-1209870978': { facade: 'warehouse', height: 5, roof: 'terracota' },
   'campo-arquitectura': { facade: 'lamas-horizontales', height: 19, roof: 'slate' },
+  'campo-quiosco-electronica': { facade: 'portico', height: 2.8, roof: 'marron' },
+  'campo-local-suta': { facade: 'portico', height: 4.3 },
   'osm-way-91235681': { facade: 'templo', height: 13.5 },
 };
 
