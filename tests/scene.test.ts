@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
 import {
-  buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
+  armsPlaza, buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
   posgradoGate, removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
 import { modelPolygons } from '../src/map/models.ts';
@@ -16,7 +16,7 @@ import { campusRoute } from '../src/map/route.ts';
 import {
   buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
   paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, posgradoGateModel,
-  projectTrees, propSlots, sceneDrawOrder,
+  armsPlazaWalks, projectTrees, propSlots, sceneDrawOrder,
 } from '../src/map/scene.ts';
 import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
@@ -832,5 +832,38 @@ test('el Parque Infantil reúne galería, losa, concha y arbolado dentro de su c
   for (let turn = 0; turn < 8; turn++) {
     const ids = sceneDrawOrder(city, turn).map(({ id }) => id);
     for (const id of ['parque-galeria', 'parque-concha', 'parque-esquina']) assert.equal(ids.filter((item) => item === id).length, 1);
+  }
+});
+
+test('la Plaza de Armas deja libres sus paseos, la explanada y la fuente, y proyecta obeliscos y fuente en los ocho giros', () => {
+  const { features: urban }: { features: CampusFeature[] } = JSON.parse(
+    readFileSync(new URL('../src/data/lambayeque.geojson', import.meta.url), 'utf8'),
+  );
+  if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
+  const city = createScene(features, campus.geometry.coordinates[0], urban);
+  const park = city.urbanParks.find(({ id }) => id === 'osm-relation-1337429');
+  assert.ok(park && city.armsPlazaOrigin);
+  const [x, y] = city.armsPlazaOrigin;
+  const fence = park.ring.map(([px, py]): Point => [(px - x) * 0.82, (py - y) * 0.86]);
+  const beds = park.ring.map(([px, py]): Point => [(px - x) * armsPlaza.garden[0], (py - y) * armsPlaza.garden[1]]);
+  const walks = armsPlazaWalks(beds);
+  assert.equal(walks.length, 8);
+  for (const walk of walks) for (const corner of walk) assert.ok(pointInRing(corner, fence), 'paseo fuera de la plaza');
+  const [halfX, halfY] = armsPlaza.half;
+  const plazaTrees = city.trees.map(({ position }) => [position[0] - x, position[1] - y] as Point)
+    .filter(([east, south]) => Math.abs(east) <= halfX + 4 && Math.abs(south) <= halfY + 4);
+  assert.equal(plazaTrees.length, armsPlaza.trees.length * 4);
+  for (const tree of plazaTrees) {
+    assert.ok(pointInRing(tree, beds), `árbol fuera de los jardines ${tree}`);
+    assert.ok(Math.hypot(...tree) > armsPlaza.hub + 1, 'árbol sobre la explanada');
+    assert.ok(!walks.some((walk) => pointInRing(tree, walk)), `árbol sobre un paseo ${tree}`);
+  }
+  for (const obelisk of armsPlaza.obelisks) {
+    assert.ok(pointInRing([...obelisk] as Point, fence));
+    assert.ok(!pointInRing([...obelisk] as Point, beds), 'obelisco fuera de la vereda perimetral');
+  }
+  for (let turn = 0; turn < 8; turn++) {
+    const ids = sceneDrawOrder(city, turn).map(({ id }) => id);
+    for (const id of ['plaza-obelisco-0', 'plaza-obelisco-1', 'plaza-fuente']) assert.equal(ids.filter((item) => item === id).length, 1);
   }
 });

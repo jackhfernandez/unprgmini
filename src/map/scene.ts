@@ -1,6 +1,6 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
-  buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, courtyardShrine, drinkingFountain, entrance,
+  armsPlaza, buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, courtyardShrine, drinkingFountain, entrance,
   hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
@@ -21,6 +21,7 @@ type Street = { id: string; points: Point[]; surface?: FieldSurface } & Extract<
 type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean; red?: boolean };
 const plazaPathId = 'osm-way-1209870952';
 const childrenParkId = 'osm-relation-1338542';
+const armsPlazaId = 'osm-relation-1337429';
 const plazaPerimeterId = 'osm-way-369938579';
 const streetLabels: Readonly<Record<string, LonLat>> = {
   'Juan XXIII': [-79.90543, -6.70626],
@@ -174,7 +175,22 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     const [x, y] = childrenParkOrigin;
     for (const { at: [east, south], ...plant } of childrenPark.trees) trees.push({ ...plant, position: [x + east, y + south] });
   }
-  return { campus, courtyard, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin };
+  const armsPlazaArea = urbanParks.find(({ id }) => id === armsPlazaId);
+  const armsPlazaOrigin = armsPlazaArea && boxCenter(armsPlazaArea.ring);
+  if (armsPlazaOrigin) {
+    const [x, y] = armsPlazaOrigin;
+    const random = seed(armsPlazaId);
+    for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      for (const { at: [east, south], ...plant } of armsPlaza.trees) {
+        const jitter = plant.radius > 3 ? 0.8 : 0;
+        trees.push({
+          ...plant, radius: plant.radius * (0.9 + random() * 0.2),
+          position: [x + sx * east + (random() - 0.5) * jitter, y + sy * south + (random() - 0.5) * jitter],
+        });
+      }
+    }
+  }
+  return { campus, courtyard, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin };
 }
 
 function makePavilionCourtyard(area: Area) {
@@ -1119,32 +1135,103 @@ function oval(x: number, y: number, rx: number, ry: number, degrees = 0, count =
 }
 
 function paintUrbanPark(context: CanvasRenderingContext2D, park: Area, turn: number, palette: Palette, flat: boolean) {
-  const plaza = park.id === 'osm-relation-1337429';
-  const [cx, cy] = plaza ? center(park.ring) : boxCenter(park.ring);
+  const [cx, cy] = boxCenter(park.ring);
   const ring = park.ring.map(([x, y]): Point => [cx + (x - cx) * 0.82, cy + (y - cy) * 0.86]);
   const points = ring.map((point) => project(point, turn));
+  const plaza = park.id === armsPlazaId;
   fill(context, points, plaza ? palette.path : park.id === childrenParkId ? palette.concrete : palette.green);
   segment(context, [...points, points[0]], palette.border, 1.2);
   const at = (x: number, y: number, z = 0) => project([cx + x, cy + y], turn, z);
   if (plaza) {
-    for (const x of [-23, 23]) for (const y of [-14, 14]) {
-      const plot = [at(x - 10, y - 6), at(x + 10, y - 6), at(x + 10, y + 6), at(x - 10, y + 6)];
-      fill(context, plot, palette.green);
-      if (!flat) {
-        for (const offset of [-5, 5]) {
-          const [tx, ty] = at(x + offset, y, 3.5);
-          segment(context, [[tx, ty], at(x + offset, y)], palette.border, 0.65);
-          ellipse(context, tx, ty, 2.6, 1.7, palette.foliage);
-        }
-      }
-    }
-    const [x, y] = at(0, 0);
-    ellipse(context, x, y, 7.5, 4.1, palette.stone);
-    ellipse(context, x, y, 6.1, 3.1, palette.coliseum);
-    if (!flat) segment(context, [at(0, 0), at(0, 0, 2.7)], palette.glint, 0.55);
-  } else if (park.id === childrenParkId) {
-    paintChildrenParkGround(context, ring, at, turn, palette, flat);
+    const [gx, gy] = armsPlaza.garden;
+    paintArmsPlazaGround(context, points, park.ring.map(([x, y]): Point => [(x - cx) * gx, (y - cy) * gy]), at, palette, flat);
   }
+  else if (park.id === childrenParkId) paintChildrenParkGround(context, ring, at, turn, palette, flat);
+}
+
+/** Paseos de la Plaza de Armas: ejes y diagonales desde la explanada central hasta el borde de los jardines. */
+export function armsPlazaWalks(beds: readonly Point[]): Point[][] {
+  const [halfX, halfY] = armsPlaza.half;
+  const width = armsPlaza.path / 2;
+  // Distancia desde el centro hasta el borde de los jardines en la dirección (ux, uy).
+  const edge = (ux: number, uy: number) => {
+    let best = Infinity;
+    beds.forEach(([ax, ay], index) => {
+      const [bx, by] = beds[(index + 1) % beds.length];
+      const [ex, ey] = [bx - ax, by - ay];
+      const denominator = ux * ey - uy * ex;
+      if (Math.abs(denominator) < 1e-9) return;
+      const t = (ax * ey - ay * ex) / denominator;
+      const s = (ax * uy - ay * ux) / denominator;
+      if (t > 0 && s >= 0 && s <= 1) best = Math.min(best, t);
+    });
+    return best;
+  };
+  const walks: Point[][] = [];
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [halfX, halfY], [-halfX, -halfY], [halfX, -halfY], [-halfX, halfY]]) {
+    const length = Math.hypot(dx, dy);
+    const [ux, uy] = [dx / length, dy / length];
+    const reach = edge(ux, uy) + 0.8;
+    const start = armsPlaza.hub - 0.4;
+    walks.push([
+      [ux * start - uy * width, uy * start + ux * width], [ux * reach - uy * width, uy * reach + ux * width],
+      [ux * reach + uy * width, uy * reach - ux * width], [ux * start + uy * width, uy * start - ux * width],
+    ]);
+  }
+  return walks;
+}
+
+function paintArmsPlazaGround(
+  context: CanvasRenderingContext2D, outline: readonly Point[], beds: readonly Point[], at: (x: number, y: number, z?: number) => Point,
+  palette: Palette, flat: boolean,
+) {
+  const local = (shape: readonly Point[], z = 0) => shape.map(([x, y]) => at(x, y, z));
+  const hub = Array.from({ length: 28 }, (_, index): Point => {
+    const angle = index / 28 * Math.PI * 2;
+    return [Math.cos(angle) * armsPlaza.hub, Math.sin(angle) * armsPlaza.hub];
+  });
+  const walks = armsPlazaWalks(beds);
+  // Jardines con sardinel rojo; la explanada y los paseos se pavimentan encima.
+  const garden = local(beds);
+  fill(context, garden, palette.green);
+  segment(context, [...garden, garden[0]], palette.redLeaf, 0.7);
+  const paved = [hub, ...walks].map((shape) => local(shape));
+  for (const shape of paved) fill(context, shape, palette.path);
+  for (const [a, b, c, d] of paved.slice(1)) {
+    segment(context, [a, b], palette.redLeaf, 0.6);
+    segment(context, [c, d], palette.redLeaf, 0.6);
+  }
+  segment(context, [...paved[0], paved[0][0]], palette.redLeaf, 0.6);
+  // Losetas crema y terracota solo en el pavimento: unión con la misma orientación (regla nonzero).
+  const area = (shape: readonly Point[]) => shape.reduce((sum, [x, y], index) => {
+    const [nx, ny] = shape[(index + 1) % shape.length];
+    return sum + x * ny - nx * y;
+  }, 0);
+  const oriented = (shape: readonly Point[], positive: boolean) => (area(shape) > 0) === positive ? shape : [...shape].reverse();
+  context.save();
+  context.beginPath();
+  for (const [shape, positive] of [[outline, true], [garden, false], ...paved.map((shape) => [shape, true] as const)] as const) {
+    oriented(shape, positive).forEach((point, index) => context[index ? 'lineTo' : 'moveTo'](...point));
+    context.closePath();
+  }
+  context.clip();
+  for (let x = -44; x <= 44; x += 2.4) for (let y = -30; y <= 30; y += 2.4) {
+    if ((Math.round(x / 2.4) + Math.round(y / 2.4)) % 2) continue;
+    fill(context, local([[x - 0.45, y], [x, y - 0.45], [x + 0.45, y], [x, y + 0.45]]), palette.redLight);
+  }
+  context.restore();
+  // Fuente octogonal.
+  const octagon = (radius: number, z = 0) => local(Array.from({ length: 8 }, (_, index): Point => {
+    const angle = (index + 0.5) / 8 * Math.PI * 2;
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+  }), z);
+  const { radius } = armsPlaza.fountain;
+  fill(context, octagon(radius + 0.6), palette.stone);
+  if (!flat) {
+    const top = octagon(radius + 0.6, 0.55);
+    fill(context, top, palette.plaster);
+  }
+  fill(context, octagon(radius, flat ? 0 : 0.55), palette.coliseum);
 }
 
 function paintChildrenParkGround(
@@ -1757,6 +1844,37 @@ function parkHallModel(palette: Palette): Model {
   };
 }
 
+/** Obelisco blanco sobre basamento oscuro escalonado. */
+function obeliskModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-1.5, 1.5], v: [-1.5, 1.5] },
+    blocks: [
+      { u: [-1.5, 1.5], v: [-1.5, 1.5], z: [0, 0.45], layer: 0, color: palette.slateShade },
+      { u: [-1.1, 1.1], v: [-1.1, 1.1], z: [0.45, 1.25], layer: 1, color: palette.galleryDark, faces: { top: palette.slateShade } },
+      { u: [-0.75, 0.75], v: [-0.75, 0.75], z: [1.25, 1.7], layer: 2, color: palette.plasterShade, faces: { top: palette.plaster } },
+      { u: [-0.55, 0.55], v: [-0.55, 0.55], z: [1.7, 6.6], layer: 3, color: palette.plaster,
+        inset: { front: 0.22, back: 0.22, left: 0.22, right: 0.22 } },
+      { u: [-0.33, 0.33], v: [-0.33, 0.33], z: [6.6, 7.3], layer: 4, color: palette.plaster,
+        inset: { front: 0.33, back: 0.33, left: 0.33, right: 0.33 } },
+    ],
+  };
+}
+
+/** Pedestal escalonado en el centro de la fuente octogonal. */
+function fountainPedestalModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-0.9, 0.9], v: [-0.9, 0.9] },
+    blocks: [
+      { u: [-0.8, 0.8], v: [-0.8, 0.8], z: [0.4, 1.3], layer: 0, color: palette.plasterShade },
+      { u: [-1.5, 1.5], v: [-1.5, 1.5], z: [1.3, 1.6], layer: 1, color: palette.stone, faces: { top: palette.coliseum },
+        inset: { front: -0.1, back: -0.1, left: -0.1, right: -0.1 } },
+      { u: [-0.35, 0.35], v: [-0.35, 0.35], z: [1.6, 2.4], layer: 2, color: palette.plasterShade },
+      { u: [-0.7, 0.7], v: [-0.7, 0.7], z: [2.4, 2.6], layer: 3, color: palette.stone, faces: { top: palette.coliseum } },
+      { u: [-0.12, 0.12], v: [-0.12, 0.12], z: [2.6, 3.1], layer: 4, color: palette.glint },
+    ],
+  };
+}
+
 function copyKioskModel(palette: Palette): Model {
   return {
     footprint: { u: [-1.65, 1.65], v: [-3, 3] },
@@ -2212,6 +2330,12 @@ function collectSceneItems(
   if (scene.medicine) {
     addModel('medicine-bust', scene.medicine.bust, medicineBustModel(palette), 1.25, [0.74, 0.673]);
     addModel('copy-kiosk', scene.medicine.kiosk, copyKioskModel(palette), 1, [0, 1]);
+  }
+  if (scene.armsPlazaOrigin) {
+    const [x, y] = scene.armsPlazaOrigin;
+    armsPlaza.obelisks.forEach(([east, south], index) =>
+      addModel(`plaza-obelisco-${index}`, [x + east, y + south], obeliskModel(palette), 1, [1, 0]));
+    addModel('plaza-fuente', [x, y], fountainPedestalModel(palette), 1, [1, 0]);
   }
   if (scene.childrenParkOrigin) {
     const [x, y] = scene.childrenParkOrigin;
