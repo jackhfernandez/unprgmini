@@ -234,7 +234,7 @@ const colors = {
     slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
     yellow: '#f4c84e', yellowShade: '#dca737', galleryWall: '#c2b191', door: '#513c32',
     galleryBack: '#636b68', galleryDark: '#3f4a4d', galleryGlow: 'rgba(255,232,175,0)',
-    wallYellow: '#d6a94a', wallYellowShade: '#b98d38', wallBeige: '#e6d7b4',
+    wallYellow: '#d6a94a', wallYellowShade: '#b98d38', wallBeige: '#e6d7b4', white: '#f2eee4', whiteShade: '#cdc8bc',
   },
   night: {
     grove: '#3a5448', bareGround: '#625e50',
@@ -249,7 +249,7 @@ const colors = {
     slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
     yellow: '#a67d37', yellowShade: '#806133', galleryWall: '#655947', door: '#342d2a',
     galleryBack: '#303b42', galleryDark: '#263139', galleryGlow: 'rgba(223,170,105,0.22)',
-    wallYellow: '#8a6d3e', wallYellowShade: '#6f5733', wallBeige: '#8e8572',
+    wallYellow: '#8a6d3e', wallYellowShade: '#6f5733', wallBeige: '#8e8572', white: '#8a877f', whiteShade: '#6b6963',
   },
 };
 
@@ -456,7 +456,10 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const ochre = lit ? palette.facadeOchre : palette.ochreShade;
     const plaster = lit ? palette.plaster : palette.plasterShade;
     const slate = lit ? palette.slate : palette.slateShade;
-    const wall = !facade ? (lit ? palette.concrete : palette.plasterShade) : facade === 'fins' ? ochre : plaster;
+    const body = art?.body === 'amarillo' ? (lit ? palette.yellow : palette.yellowShade)
+      : art?.body === 'blanco' ? (lit ? palette.white : palette.whiteShade)
+      : art?.body === 'menta' ? (lit ? palette.mint : palette.mintShade) : undefined;
+    const wall = !facade ? (lit ? palette.concrete : palette.plasterShade) : facade === 'fins' ? ochre : body ?? plaster;
     fill(context, face, wall);
     const at = (along: number, z: number): Point => [x + dx * along, y + dy * along - z];
     const strip = (start: number, end: number, low: number, high: number, color: string) =>
@@ -685,7 +688,9 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     } else if (length > 4 && facade === 'reticula') {
       const floors = Math.max(1, Math.round(h / 3.6));
       const floorHeight = h / floors;
-      const frame = art?.trim === 'menta' ? (lit ? palette.mint : palette.mintShade) : ochre;
+      // Con paño de color propio, el remate gris enmarca en gris; sin él conserva el ocre original.
+      const frame = art?.trim === 'menta' ? (lit ? palette.mint : palette.mintShade)
+        : art?.trim === 'gris' && art.body ? slate : ochre;
       const bays = Math.max(1, Math.round(length / 4.6));
       for (let floor = 0; floor < floors; floor++) {
         const base = floor * floorHeight;
@@ -1416,6 +1421,8 @@ function paintWallPiece(context: CanvasRenderingContext2D, piece: WallPiece, tur
     lit ? palette.wallYellow : palette.wallYellowShade);
   fill(context, [project(a, turn, height - band), project(b, turn, height - band), project(b, turn, height), project(a, turn, height)],
     palette.wallBeige);
+  // Zócalo gris al pie del muro.
+  fill(context, [project(a, turn), project(b, turn), project(b, turn, 0.35), project(a, turn, 0.35)], lit ? palette.slate : palette.slateShade);
   const back = (point: Point): Point => [point[0] - nx * shift * 2, point[1] - ny * shift * 2];
   fill(context, [project(a, turn, height), project(b, turn, height), project(back(b), turn, height), project(back(a), turn, height)], palette.stone);
   context.restore();

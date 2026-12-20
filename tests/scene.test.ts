@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
 import {
-  armsPlaza, buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
+  armsPlaza, buildingArt, buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
   posgradoGate, removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
 import { modelPolygons } from '../src/map/models.ts';
@@ -893,5 +893,17 @@ test('el muro perimetral rodea el campus, se abre en la entrada y los portones y
     assert.ok(front > 50 && front < wall.length - 50, `giro ${turn}: ${front} tramos de frente`);
     const ids = new Set(sceneDrawOrder(scene, turn).map(({ id }) => id).filter((id) => id.startsWith('muro-')));
     assert.equal(ids.size, wall.length);
+  }
+});
+
+test('los paños de color de las fachadas de referencia usan la retícula sobre huellas OSM dibujadas', () => {
+  const colored = Object.entries(buildingArt).filter(([, art]) => art?.body);
+  assert.ok(colored.length >= 12);
+  for (const [id, art] of colored) {
+    assert.equal(art?.facade, 'reticula', id);
+    const area = scene.areas.find((candidate) => candidate.id === id);
+    assert.ok(area && area.kind === 'building', `${id} no es una huella de edificio`);
+    assert.ok(isDrawn(area, scene), `${id} no se dibuja`);
+    assert.equal(area.height, art?.height);
   }
 });

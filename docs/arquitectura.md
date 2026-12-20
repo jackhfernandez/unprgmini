@@ -74,3 +74,5 @@ El Parque Infantil usa `childrenPark` de `src/data/landmarks.ts` y toma como ori
 La Plaza de Armas usa `armsPlaza` y el centro del recuadro de la relación OSM 1337429. Los jardines contraen ese contorno y `armsPlazaWalks` traza los ejes y las diagonales hasta su borde. `paintUrbanPark` pinta la base de losetas, los jardines, los sardineles y la fuente. Los obeliscos y el pedestal de la fuente son modelos de bloques. `createScene` refleja el arbolado del cuadrante noroeste en los otros tres.
 
 `makePerimeterWall` divide el perímetro del campus en tramos de hasta 6 m, con la normal hacia afuera, y omite los que caen en las aberturas. Cada tramo es un elemento de profundidad (`muro-*`). `wallFacing` indica si la cara exterior mira a la cámara en el giro actual. Esos tramos del frente se pintan casi transparentes para no tapar el campus y los del fondo quedan opacos. El modo Radiografía no dibuja el muro.
+
+`BuildingArt.body` pinta el paño de la fachada `reticula` en amarillo, blanco o menta. Si un edificio tiene paño propio, el remate `gris` enmarca en gris; sin `body`, la retícula conserva el marco ocre. El muro perimetral lleva un zócalo gris al pie.
