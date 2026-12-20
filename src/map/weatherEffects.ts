@@ -1,5 +1,5 @@
 import { baseScale, project, type Camera, type Viewport } from './projection.ts';
-import { themeForTimeOfDay, windAt, type TimeOfDay, type Weather } from './weather.ts';
+import { BASE_WIND_DIRECTION, themeForTimeOfDay, windTravel, type TimeOfDay, type Weather } from './weather.ts';
 
 function unitHash(seed: number): number {
   let x = (seed ^ 0x9e3779b9) >>> 0;
@@ -88,13 +88,20 @@ export function paintWeatherEffects(
   if (width <= 0 || height <= 0) return;
 
   const t = timeMs / 1000;
-  const wind = windAt(timeMs);
-  const projectedWind = project(wind.direction, camera.turn);
+  // Cada capa recorre la integral de su velocidad, `base × (calma + ráfaga × intensidad del viento)`.
+  // Multiplicar la velocidad del instante por `t` hacía subir la lluvia cada vez que amainaba una ráfaga,
+  // y más cuanto más tiempo llevaba lloviendo.
+  const gustTravel = windTravel(timeMs);
+  const travel = (base: number, calm: number, gust: number) => base * (calm * t + gust * gustTravel);
+  // Dirección del viento base en este giro: el vaivén de ±5° de `windAt`, multiplicado por todo
+  // el recorrido acumulado, también barría las partículas de lado.
+  const projectedWind = project(BASE_WIND_DIRECTION, camera.turn);
   const windLen = Math.hypot(projectedWind[0], projectedWind[1]) || 1;
   const wx = projectedWind[0] / windLen;
   const wy = projectedWind[1] / windLen;
 
   const scale = baseScale(view) * camera.zoom;
+  // El zoom alarga gotas, motas y trazos, pero no el recorrido: así acercar o alejar no los hace saltar.
   const zoomFactor = clamp(0.8 + camera.zoom * 0.18, 0.85, 1.45);
   const projectedCenter = project(camera.center, camera.turn);
   const camX = projectedCenter[0] * scale;
@@ -115,7 +122,7 @@ export function paintWeatherEffects(
     const dirLen = Math.hypot(dx, dy);
     const ux = dx / dirLen;
     const uy = dy / dirLen;
-    const fallSpeed = 145 * (0.85 + 0.15 * wind.strength) * zoomFactor;
+    const fall = travel(145, 0.85, 0.15);
 
     context.beginPath();
     context.strokeStyle = colors.drizzle;
@@ -127,9 +134,9 @@ export function paintWeatherEffects(
       const ry = unitHash(seed + 1);
       const rv = unitHash(seed + 2);
       const dropLen = (3 + rv * 3) * clamp(zoomFactor, 0.9, 1.25);
-      const speed = fallSpeed * (0.8 + rv * 0.4);
-      const px = wrap(rx * width + ux * speed * t - camX * 0.65, width);
-      const py = wrap(ry * height + uy * speed * t - camY * 0.65, height);
+      const distance = fall * (0.8 + rv * 0.4);
+      const px = wrap(rx * width + ux * distance - camX * 0.65, width);
+      const py = wrap(ry * height + uy * distance - camY * 0.65, height);
       const ex = clamp(px + ux * dropLen, 0, width);
       const ey = clamp(py + uy * dropLen, 0, height);
       context.moveTo(px, py);
@@ -146,7 +153,7 @@ export function paintWeatherEffects(
 
     // Capa trasera (más fina y lenta).
     const farCount = particleCount(area, 0.00022, 80, 210);
-    const farSpeed = 360 * (0.82 + 0.24 * wind.strength) * zoomFactor;
+    const farFall = travel(360, 0.82, 0.24);
     context.beginPath();
     context.strokeStyle = colors.rainFar;
     context.lineWidth = 0.9;
@@ -157,9 +164,9 @@ export function paintWeatherEffects(
       const ry = unitHash(seed + 1);
       const rv = unitHash(seed + 2);
       const dropLen = (11 + rv * 6) * zoomFactor;
-      const speed = farSpeed * (0.85 + rv * 0.3);
-      const px = wrap(rx * width + ux * speed * t - camX * 0.45, width);
-      const py = wrap(ry * height + uy * speed * t - camY * 0.45, height);
+      const distance = farFall * (0.85 + rv * 0.3);
+      const px = wrap(rx * width + ux * distance - camX * 0.45, width);
+      const py = wrap(ry * height + uy * distance - camY * 0.45, height);
       const ex = clamp(px + ux * dropLen, 0, width);
       const ey = clamp(py + uy * dropLen, 0, height);
       context.moveTo(px, py);
@@ -169,7 +176,7 @@ export function paintWeatherEffects(
 
     // Capa principal (trazos largos y densos inclinados).
     const nearCount = particleCount(area, 0.00032, 120, 320);
-    const nearSpeed = 520 * (0.82 + 0.26 * wind.strength) * zoomFactor;
+    const nearFall = travel(520, 0.82, 0.26);
     context.beginPath();
     context.strokeStyle = colors.rainNear;
     context.lineWidth = 1.25;
@@ -180,9 +187,9 @@ export function paintWeatherEffects(
       const ry = unitHash(seed + 1);
       const rv = unitHash(seed + 2);
       const dropLen = (16 + rv * 10) * zoomFactor;
-      const speed = nearSpeed * (0.85 + rv * 0.3);
-      const px = wrap(rx * width + ux * speed * t - camX * 0.85, width);
-      const py = wrap(ry * height + uy * speed * t - camY * 0.85, height);
+      const distance = nearFall * (0.85 + rv * 0.3);
+      const px = wrap(rx * width + ux * distance - camX * 0.85, width);
+      const py = wrap(ry * height + uy * distance - camY * 0.85, height);
       const ex = clamp(px + ux * dropLen, 0, width);
       const ey = clamp(py + uy * dropLen, 0, height);
       context.moveTo(px, py);
@@ -222,7 +229,7 @@ export function paintWeatherEffects(
 
     // Motas de arena/polvo en un solo lote de fill.
     const speckCount = particleCount(area, 0.00018, 60, 170);
-    const speckSpeed = 240 * (0.7 + 0.65 * wind.strength) * zoomFactor;
+    const speckDrift = travel(240, 0.7, 0.65);
     context.beginPath();
     context.fillStyle = colors.speck;
     for (let i = 0; i < speckCount; i++) {
@@ -230,17 +237,17 @@ export function paintWeatherEffects(
       const rx = unitHash(seed);
       const ry = unitHash(seed + 1);
       const rv = unitHash(seed + 2);
-      const speed = speckSpeed * (0.7 + rv * 0.7);
+      const distance = speckDrift * (0.7 + rv * 0.7);
       const size = (1 + rv * 1.4) * clamp(zoomFactor, 0.85, 1.3);
-      const px = wrap(rx * width + ux * speed * t - camX * 0.75, width);
-      const py = wrap(ry * height + uy * speed * t - camY * 0.75, height);
+      const px = wrap(rx * width + ux * distance - camX * 0.75, width);
+      const py = wrap(ry * height + uy * distance - camY * 0.75, height);
       context.rect(clamp(px, 0, Math.max(0, width - size)), clamp(py, 0, Math.max(0, height - size)), size, size * 0.75);
     }
     context.fill();
 
     // Leves cintas/ráfagas ocres muy sutiles que no tapan edificios ni interfaz.
     const streakCount = particleCount(area, 0.000022, 8, 22);
-    const streakSpeed = 320 * (0.75 + 0.6 * wind.strength) * zoomFactor;
+    const streakDrift = travel(320, 0.75, 0.6);
     context.beginPath();
     context.strokeStyle = colors.streak;
     context.lineWidth = 1.6;
@@ -251,9 +258,9 @@ export function paintWeatherEffects(
       const ry = unitHash(seed + 1);
       const rv = unitHash(seed + 2);
       const len = (36 + rv * 54) * zoomFactor;
-      const speed = streakSpeed * (0.8 + rv * 0.45);
-      const px = wrap(rx * width + ux * speed * t - camX * 0.4, width);
-      const py = wrap(ry * height + uy * speed * t - camY * 0.4, height);
+      const distance = streakDrift * (0.8 + rv * 0.45);
+      const px = wrap(rx * width + ux * distance - camX * 0.4, width);
+      const py = wrap(ry * height + uy * distance - camY * 0.4, height);
       const ex = clamp(px + ux * len, 0, width);
       const ey = clamp(py + uy * len, 0, height);
       context.moveTo(px, py);
