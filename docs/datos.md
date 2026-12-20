@@ -92,3 +92,9 @@ El colaborador identificó una imagen de la Virgen a la izquierda del vestíbulo
 Las panorámicas compartidas por el colaborador se usaron como referencia visual para arte original. No se incorporaron fotografías ni trazados de Google Maps. Los senderos y la calzada de la plaza proceden de OSM. Las veredas junto a las vías 1181202671 y 1582400543 y los dos cruces de la animación son aproximaciones gráficas, sin confirmación de señalización o accesibilidad.
 
 El paradero de recojo conserva su ubicación local y ahora tiene dos cubiertas, paneles claros y baranda azul. El frente ocre con celosías del Comedor se representa provisionalmente en H038 (OSM 1209870897), por su frente largo junto a Emiliano Niño y la referencia del plano señalizado. Falta confirmar el contorno en campo para vincular la ficha.
+
+### Frente ocre de Medicina Veterinaria
+
+La observación F095 del 19 de diciembre y la panorámica compartida por el colaborador distinguen el bloque rotulado de tres niveles de los edificios verde claro del entorno. El colaborador confirmó que la vegetación sigue como en la referencia. El panel ocre, los marcos crema, el jardín, la palmera baja, los árboles altos y los arbustos rojizos son arte original aproximado. No se incorporan imágenes ni trazados de Google Maps.
+
+La asociación visual a H064 (OSM 1209870924) junto a la vía 498416241 sigue pendiente de comprobación en campo. El plano señala varios bloques de la facultad con el número 37. La ficha conserva su ID sin pin y las veredas del dibujo quedan fuera del cálculo de rutas.

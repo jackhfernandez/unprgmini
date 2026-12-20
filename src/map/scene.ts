@@ -2,7 +2,7 @@ import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain
 import {
   buildingArt, buildingPassages, busArrivalArea, busGate, busStop, closedKiosk, coliseumCourtId, courtyardShrine, drinkingFountain, entrance,
   hedgedFootways, landmarkTrees, parkPaths, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
-  sportsWalks, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
+  sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import { fieldAccesses, fieldSurfaces, fieldWalkways, type FieldSurface } from '../data/levantamiento.ts';
 import {
@@ -18,7 +18,7 @@ import { coliseumExit, coliseumModel, practiceWallModel, southward, volleyballNe
 
 export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number; urban?: true };
 type Street = { id: string; points: Point[]; surface?: FieldSurface } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
-type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean };
+type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean; red?: boolean };
 const plazaPathId = 'osm-way-1209870952';
 const plazaPerimeterId = 'osm-way-369938579';
 const streetLabels: Readonly<Record<string, LonLat>> = {
@@ -110,6 +110,27 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     return [shrine[0] + Math.cos(angle) * 5.5, shrine[1] + Math.sin(angle) * 5.5];
   })];
   const trees = plantTrees(areas, [...streets, ...passages], coverage, plaza?.perimeter, [...patches, arrivalArea]);
+  // Jardín compuesto a mano después de la siembra automática para dejar libre el ingreso.
+  const veterinary = areas.find(({ id }) => buildingArt[id]?.facade === 'veterinaria');
+  if (veterinary) {
+    const ring = veterinary.ring;
+    const index = ring.findIndex(([x], i) => x - ring[(i + 1) % ring.length][0] > 18);
+    if (index >= 0) {
+      const [x, y] = ring[index];
+      const [endX, endY] = ring[(index + 1) % ring.length];
+      const angle = Math.atan2(endY - y, endX - x);
+      const at = (u: number, v: number): Point => [
+        x + u * Math.cos(angle) - v * Math.sin(angle), y + u * Math.sin(angle) + v * Math.cos(angle),
+      ];
+      areas.push({ id: 'jardin-veterinaria', kind: 'green', height: 0,
+        ring: [at(-23, -14), at(-1, -14), at(0, 0), at(24, 0), at(24, 7), at(-23, 11)] });
+      passages.push(
+        { id: 'vereda-veterinaria', kind: 'path', highway: 'footway', points: [at(-23, 11), at(24, 7)] },
+        { id: 'frente-veterinaria', kind: 'path', highway: 'footway', points: [at(17, 0), at(17, 7.6)] },
+      );
+      for (const { u, v, ...plant } of veterinaryGarden.trees) trees.push({ ...plant, position: at(u, v) });
+    }
+  }
   const walkway: Tree[] = [
     ...walkwayPlants.map(({ position, radius, rise }) => ({ position: toWorld(position), radius, rise, shrub: true })),
     ...hedgeFootways(areas, [...streets, ...passages]),
@@ -147,7 +168,7 @@ const colors = {
     coliseum: '#5896af', volleyball: '#aba897',
     path: '#eee1c8', curb: '#aba08a', stripe: '#d8c9a7', shadow: '#6f63514a',
     roof: ['#c17d61', '#e0b98b', '#b0adb0', '#b96c50', '#e1cead'],
-    window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374',
+    window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374', redLeaf: '#843e3a', redLight: '#be6943',
     ochre: '#b68a50', facadeOchre: '#c49346', ochreShade: '#a47639', plaster: '#e2dac9', plasterShade: '#bdb4a4',
     slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
     galleryBack: '#636b68', galleryDark: '#3f4a4d', galleryGlow: 'rgba(255,232,175,0)',
@@ -159,7 +180,7 @@ const colors = {
     coliseum: '#3e6881', volleyball: '#6e756b',
     path: '#89806a', curb: '#5e5e53', stripe: '#938269', shadow: '#14262c75',
     roof: ['#745c5b', '#817465', '#677582', '#725656', '#867d6b'],
-    window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66',
+    window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66', redLeaf: '#512e39', redLight: '#845044',
     ochre: '#8e6948', facadeOchre: '#8e6948', ochreShade: '#6e533c', plaster: '#817c75', plasterShade: '#645e59',
     slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
     galleryBack: '#303b42', galleryDark: '#263139', galleryGlow: 'rgba(223,170,105,0.22)',
@@ -379,7 +400,36 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const h = area.height;
     const [u0, v0] = layout ? toLocal(layout, area.ring[index]) : [0, 0];
     const [u1, v1] = layout ? toLocal(layout, area.ring[next]) : [0, 0];
-    if (length > 4 && facade === 'comedor') {
+    if (length > 4 && facade === 'veterinaria') {
+      const front = area.ring[index][0] - area.ring[next][0] > 18;
+      const bays = front ? 4 : Math.max(1, Math.round(length / 5));
+      for (let bay = 0; bay < bays; bay++) {
+        const a = (bay + 0.06) / bays;
+        const b = (bay + 0.94) / bays;
+        for (let floor = 0; floor < 3; floor++) {
+          const z = floor * h / 3;
+          strip(a, b, z + 0.16, z + 3.54, ochre);
+          strip(a, b, z + (floor ? 1.48 : 0.25), z + 3.54, palette.galleryDark);
+          if (detailed) {
+            strip(a, b, z + 1.58, z + 3.28, palette.window);
+            strip((a + b) / 2, (a + b) / 2 + 0.14 / length, z + 0.25, z + 3.54, palette.curb);
+          }
+        }
+      }
+      if (front) {
+        // Acceso en sombra bajo el panel enmarcado. Escudo y letras sugeridos.
+        strip(0.53, 0.96, 0, 3.6, palette.passage);
+        strip(0.72, 0.77, 0, 3.6, palette.plasterShade);
+        strip(0.51, 0.98, 0, 0.28, palette.stone);
+        strip(0.49, 1, 3.55, 8.74, palette.glint);
+        strip(0.52, 0.97, 3.96, 8.38, ochre);
+        ellipse(context, ...at(0.59, 6.2), Math.abs(dx) * 0.043, 1.17, palette.galleryDark);
+        ellipse(context, ...at(0.59, 6.2), Math.abs(dx) * 0.022, 0.7, palette.glint);
+        strip(0.66, 0.93, 6.72, 7.11, palette.lamp);
+        strip(0.71, 0.88, 5.95, 6.34, palette.lamp);
+        strip(0.75, 0.84, 5.18, 5.57, palette.lamp);
+      }
+    } else if (length > 4 && facade === 'comedor') {
       // La cara larga que va de este a oeste mira a Emiliano Niño.
       const front = area.ring[index][0] - area.ring[next][0] > 40;
       const bays = front ? 11 : Math.max(1, Math.round(length / 6));
@@ -1091,12 +1141,14 @@ export function projectTrees(trees: readonly Tree[], turn: number) {
 }
 
 function paintTrees(context: CanvasRenderingContext2D, trees: ReturnType<typeof projectTrees>, palette: Palette) {
-  for (const { x, y, radius, rise, palm, shrub, canopy } of trees) {
+  for (const { x, y, radius, rise, palm, shrub, red, canopy } of trees) {
     ellipse(context, x + 2.4, y + 0.3, radius, radius * 0.45, palette.shadow);
     context.fillStyle = palm ? palette.stone : palette.border;
     if (!shrub) context.fillRect(x - 0.42, y - rise, 0.84, rise);
+    const light = red ? palette.redLight : palette.foliageLight;
+    const dark = red ? palette.redLeaf : palette.foliage;
     canopy.forEach((leaf, index) => ellipse(context, leaf.x, leaf.y, leaf.rx, leaf.ry,
-      index % 2 ? palette.foliageLight : palette.foliage, leaf.rotation));
+      index % 2 ? light : dark, leaf.rotation));
   }
 }
 

@@ -232,8 +232,8 @@
     "name": "Facultad de Medicina Veterinaria",
     "category": "Facultad",
     "aliases": ["FMV", "veterinaria"],
-    "description": "El letrero está en un bloque con tres niveles visibles, marcos verde claro y ocre, y paneles crema. Su huella exacta está pendiente de confirmar.",
-    "source": { "label": "Foto del letrero del 17 de diciembre de 2026 · ubicación exacta pendiente" }
+    "description": "El frente de tres niveles tiene marcos crema y un panel ocre con el escudo y el nombre de la facultad sobre el ingreso. Falta confirmar la huella exacta.",
+    "source": { "label": "Foto F095 del 19 de diciembre de 2026 · ubicación exacta pendiente" }
   },
   {
     "id": "agronomia",

@@ -42,8 +42,22 @@ test('la Plaza del Saber separa el anillo peatonal y la calzada perimetral', () 
   const plazaPin = places.find(({ id }) => id === 'plaza-del-saber')?.position;
   assert.ok(plazaPin);
   assert.deepEqual(center, toWorld(plazaPin));
-  assert.equal(scene.trees.filter(({ palm }) => palm).length, 6);
-  assert.ok(scene.trees.filter(({ palm }) => palm).every(({ position }) => pointInRing(position, path)));
+  assert.equal(scene.trees.filter(({ palm, position }) => palm && pointInRing(position, path)).length, 6);
+});
+
+test('el jardín de Veterinaria deja libres la vereda y el ingreso bajo el panel ocre', () => {
+  const garden = scene.areas.find(({ id }) => id === 'jardin-veterinaria')!;
+  const plants = scene.trees.filter(({ position }) => pointInRing(position, garden.ring));
+  assert.equal(plants.length, 10);
+  assert.equal(plants.filter(({ palm }) => palm).length, 1);
+  assert.equal(plants.filter(({ red }) => red).length, 4);
+  for (const { position } of plants) {
+    assert.ok(pointInRing(position, scene.coverage));
+    assert.ok(!scene.areas.some(({ kind, ring }) => kind === 'building' && pointInRing(position, ring)));
+    for (const path of scene.passages.filter(({ id }) => id.endsWith('-veterinaria'))) {
+      assert.ok(distance(position, path.points) > 1.5);
+    }
+  }
 });
 
 const distance = (point: Point, points: readonly Point[]) => Math.min(...points.slice(1).map((end, index) => {

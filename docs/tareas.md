@@ -140,3 +140,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Mantener los nueve paseos de ambientación alejados de la calzada. Verificar las ocho rutas de los pabellones y limitar el paso por la calzada a los dos cruces de la rotonda.
 - [x] Dibujar las cubiertas y la baranda del paradero de recojo y la fachada provisional del Comedor en H038. Revisadas las tres vistas en móvil y escritorio con Playwright. Pasaron tipos, compilación, 50 pruebas unitarias y 24 de navegador.
 - [ ] Confirmar en campo las veredas y cruces representados en la animación.
+
+### Jardín y fachada de Veterinaria
+
+- [x] Representar provisionalmente en H064 el frente ocre de F095, el jardín y la vereda. Comprobar que la vegetación deja libres la fachada y los pasos, y que las seis palmeras de la plaza se mantienen en su anillo.
+- [x] Verificar en móvil y escritorio el jardín y el enlace directo de Veterinaria sin pin. Pasaron tipos, compilación, 51 pruebas unitarias y 24 de navegador.
