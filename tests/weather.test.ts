@@ -16,6 +16,7 @@ import {
   treeSwayShift,
   weatherSpeedScale,
   windAt,
+  windTravel,
   type TimeOfDay,
   type Weather,
 } from '../src/map/weather.ts';
@@ -98,6 +99,33 @@ function createMockContext() {
   };
 }
 
+// Punto de partida de cada gota, mota o ráfaga, agrupado por lote (`beginPath` … `stroke`/`fill`).
+// Se omiten el recorte del viewport y las salpicaduras, que no se desplazan.
+function particleBatches(calls: readonly RecordedCall[]): Array<Array<readonly [number, number]>> {
+  const batches: Array<Array<readonly [number, number]>> = [];
+  let points: Array<readonly [number, number]> = [];
+  let splash = false;
+  for (const call of calls) {
+    if (call[0] === 'beginPath') {
+      points = [];
+      splash = false;
+    } else if (call[0] === 'moveTo' || call[0] === 'rect') {
+      points.push([call[1] / 100, call[2] / 100]);
+    } else if (call[0] === 'ellipse') {
+      splash = true;
+    } else if ((call[0] === 'stroke' || call[0] === 'fill') && !splash) {
+      batches.push(points);
+    }
+  }
+  return batches;
+}
+
+// Paso más corto entre dos posiciones que el efecto envuelve dentro de `span`.
+function wrappedStep(from: number, to: number, span: number): number {
+  const d = (to - from) % span;
+  return d >= span / 2 ? d - span : d < -span / 2 ? d + span : d;
+}
+
 test('opciones, derivación de tema y alternancia día/noche', () => {
   assert.deepEqual(TIME_OF_DAY_OPTIONS, ['amanecer', 'dia', 'anochecer', 'noche']);
   assert.deepEqual(WEATHER_OPTIONS, ['despejado', 'nublado', 'garua', 'lluvia', 'ventarron']);
@@ -138,6 +166,20 @@ test('windAt es determinista, unitario, en [0.25, 1.0] y varía entre t y t + 50
     if (Math.abs(next.strength - a.strength) > 0.03) significantDiffs++;
   }
   assert.ok(significantDiffs >= samples * 0.8, `demasiados pares sin variación: ${significantDiffs}/${samples}`);
+});
+
+test('windTravel es la integral exacta de la intensidad de windAt y siempre crece', () => {
+  assert.equal(windTravel(0), 0);
+  let previous = 0;
+  for (let i = 1; i <= 400; i++) {
+    const ms = i * 9_137; // ~1 h, en pasos que no coinciden con las ondas del viento
+    const travel = windTravel(ms);
+    assert.ok(travel > previous, `windTravel no crece en ${ms} ms`);
+    const rate = (windTravel(ms + 1) - windTravel(ms - 1)) / 0.002;
+    const { strength } = windAt(ms);
+    assert.ok(Math.abs(rate - strength) < 1e-5, `derivada ${rate} ≠ intensidad ${strength} en ${ms} ms`);
+    previous = travel;
+  }
 });
 
 test('swayVariantIndex cubre 0..3 y treeSwayShift escala palmera > árbol > arbusto en los 8 giros', () => {
@@ -283,5 +325,71 @@ test('paintWeatherEffects es determinista, por lotes (≤ 6 draw calls) y dentro
     paintWeatherEffects(a.context, view, camera, 1000, weather, 'dia');
     paintWeatherEffects(b.context, view, camera, 1500, weather, 'dia');
     assert.notDeepEqual(a.calls, b.calls, `${weather} no avanza con timeMs`);
+  }
+});
+
+test('la garúa y la lluvia siempre caen y el polvo del ventarrón no retrocede, aun tras una hora de animación', () => {
+  const view: Viewport = { width: 1000, height: 600 };
+  const camera: Camera = { center: [12, -24], zoom: 1.48, turn: 3 };
+  const frameMs = 42; // ritmo de la capa animada en MapSurface
+  const frame = (weather: Weather, ms: number) => {
+    const mock = createMockContext();
+    paintWeatherEffects(mock.context, view, camera, ms, weather, 'dia');
+    return particleBatches(mock.calls);
+  };
+
+  for (const weather of ['garua', 'lluvia', 'ventarron'] as Weather[]) {
+    for (const startMs of [0, 20_000, 300_000, 3_600_000]) {
+      let previous = frame(weather, startMs);
+      assert.equal(previous.length, weather === 'garua' ? 1 : 2);
+      const reference: Array<readonly [number, number]> = [];
+      // 160 cuadros (6,7 s) cubren la envolvente de 6,4 s y varias ráfagas de 1,9 s.
+      for (let i = 1; i <= 160; i++) {
+        const ms = startMs + i * frameMs;
+        const next = frame(weather, ms);
+        next.forEach((points, b) => {
+          assert.equal(points.length, previous[b].length);
+          points.forEach(([x, y], j) => {
+            const [px, py] = previous[b][j];
+            const dx = wrappedStep(px, x, view.width);
+            const dy = wrappedStep(py, y, view.height);
+            const at = `${weather}, lote ${b}, partícula ${j}, ${ms / 1000} s`;
+            if (weather === 'ventarron') {
+              // Las motas junto al borde se sujetan al viewport; ahí su paso no es el del viento.
+              if (Math.max(x, px) >= view.width - 4 || Math.max(y, py) >= view.height - 4) return;
+              const ref = (reference[b] ??= [dx, dy]);
+              assert.ok(dx * ref[0] + dy * ref[1] > 0, `${at}: el polvo retrocede (${dx}, ${dy})`);
+              assert.ok(Math.hypot(dx, dy) < 40, `${at}: el polvo salta ${Math.hypot(dx, dy)} px`);
+            } else {
+              assert.ok(dy > 0 && dy < 40, `${at}: la gota se mueve ${dy} px en vertical`);
+              assert.ok(Math.abs(dx) < 20, `${at}: la gota se mueve ${dx} px de lado`);
+            }
+          });
+        });
+        previous = next;
+      }
+    }
+  }
+});
+
+test('acercar o alejar la cámara no hace saltar la lluvia, la garúa ni el polvo', () => {
+  const view: Viewport = { width: 1000, height: 600 };
+  const camera: Camera = { center: [12, -24], zoom: 1.48, turn: 3 };
+  const zoomed: Camera = { ...camera, zoom: 1.5 };
+  for (const weather of ['garua', 'lluvia', 'ventarron'] as Weather[]) {
+    for (const ms of [20_000, 600_000]) {
+      const a = createMockContext();
+      const b = createMockContext();
+      paintWeatherEffects(a.context, view, camera, ms, weather, 'dia');
+      paintWeatherEffects(b.context, view, zoomed, ms, weather, 'dia');
+      const before = particleBatches(a.calls);
+      const after = particleBatches(b.calls);
+      assert.equal(after.length, before.length);
+      before.forEach((points, i) => points.forEach(([x, y], j) => {
+        const [x2, y2] = after[i][j];
+        const shift = Math.hypot(wrappedStep(x, x2, view.width), wrappedStep(y, y2, view.height));
+        assert.ok(shift < 3, `${weather} a ${ms / 1000} s: la partícula ${j} del lote ${i} salta ${shift} px`);
+      }));
+    }
   }
 });

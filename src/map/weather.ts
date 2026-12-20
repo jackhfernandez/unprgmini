@@ -22,12 +22,15 @@ export const BASE_WIND_DIRECTION: Point = [0.8191520442889918, -0.57357643635104
 
 const TAU = Math.PI * 2;
 const MAX_WIND_ANGLE_OFFSET = (5 * Math.PI) / 180;
+const WIND_ENVELOPE_RATE = TAU / 6.4;
+const WIND_GUST_RATE = TAU / 1.9;
+const WIND_GUST_PHASE = 1.1;
 
 export function windAt(timeMs: number): WindSample {
   const t = timeMs / 1000;
   // Dos ondas inconmensurables (~6.4 s y ~1.9 s) para ráfagas naturales y variación clara cada 0.5 s.
-  const envelope = Math.sin(t * (TAU / 6.4));
-  const gust = Math.sin(t * (TAU / 1.9) + 1.1);
+  const envelope = Math.sin(t * WIND_ENVELOPE_RATE);
+  const gust = Math.sin(t * WIND_GUST_RATE + WIND_GUST_PHASE);
   const rawStrength = 0.5 + 0.28 * envelope + 0.22 * gust;
   const strength = Math.max(0.25, Math.min(1.0, 0.25 + 0.75 * rawStrength));
 
@@ -43,6 +46,19 @@ export function windAt(timeMs: number): WindSample {
   const direction: Point = [rx / len, ry / len];
 
   return { direction, strength };
+}
+
+/**
+ * Recorrido del viento entre 0 y `timeMs`: la integral exacta de `windAt(t).strength`, en segundos a intensidad 1.
+ * Siempre crece, porque la intensidad nunca baja de 0.25; lo que avanza con este recorrido nunca retrocede.
+ */
+export function windTravel(timeMs: number): number {
+  const t = timeMs / 1000;
+  // strength = 0.25 + 0.75 · (0.5 + 0.28 · envolvente + 0.22 · ráfaga) = 0.625 + 0.21 · sin(a·t) + 0.165 · sin(b·t + φ);
+  // su recorte a [0.25, 1] nunca actúa.
+  return 0.625 * t
+    + (0.21 / WIND_ENVELOPE_RATE) * (1 - Math.cos(t * WIND_ENVELOPE_RATE))
+    + (0.165 / WIND_GUST_RATE) * (Math.cos(WIND_GUST_PHASE) - Math.cos(t * WIND_GUST_RATE + WIND_GUST_PHASE));
 }
 
 export const SWAY_LEVELS = [0.2, 0.52, 0.84, 1.16] as const;
