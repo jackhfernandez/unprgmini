@@ -12,7 +12,9 @@ import {
 import { preparePavilionPeople } from '../src/map/pavilionPeople.ts';
 import { closestPointOnSegment, pointInRing, toWorld } from '../src/map/projection.ts';
 import { createScene, isDrawn } from '../src/map/scene.ts';
-import { walkingSpeed } from '../src/map/traffic.ts';
+import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
+import { campusTraffic, walkingSpeed } from '../src/map/traffic.ts';
+import { campusPeopleVisibleInWeather } from '../src/map/weather.ts';
 
 const load = (name: string): CampusFeature[] =>
   JSON.parse(readFileSync(new URL(`../src/data/${name}.geojson`, import.meta.url), 'utf8')).features;
@@ -251,4 +253,119 @@ test('la animación del campus es determinista', () => {
     assert.deepEqual(campusPeopleFrame(again, time, 'day', 0), campusPeopleFrame(plan, time, 'day', 0));
   }
   assert.deepEqual(campusPeopleFrame(again, 0, 'night', 31_000), campusPeopleFrame(plan, 0, 'night', 31_000));
+});
+
+test('en lluvia se suspenden los deportes, no salen grupos y solo circula cerca de la mitad sin afectar el almuerzo', () => {
+  const { bus } = campusTraffic(scene);
+  const pickup = prepareSportsPickup(scene, bus);
+  assert.ok(pickup);
+  for (const elapsed of [0, 10_000, 45_000, 55_000, pickup.arriveAt - 1, pickup.boardAt + 500, bus.period + 12_000]) {
+    const rainFrame = sportsFrame(pickup, elapsed, 'lluvia');
+    assert.equal(rainFrame.activeGames.length, 0, `partidos activos en lluvia (${elapsed} ms)`);
+    assert.equal(rainFrame.walkers.length, 0, `jugadores caminando en lluvia (${elapsed} ms)`);
+    assert.equal(rainFrame.time, elapsed % pickup.period);
+  }
+
+  const groupIds = new Set(plan.actors.filter((actor) => actor.group).map(({ id }) => id));
+  const commuterIds = new Set(plan.actors.filter((actor) => !actor.group).map(({ id }) => id));
+  assert.ok(groupIds.size > 0);
+  assert.ok(commuterIds.size > 0);
+
+  const visibleCommuters = [...commuterIds].filter((id) => campusPeopleVisibleInWeather(id, 'lluvia'));
+  const ratio = visibleCommuters.length / commuterIds.size;
+  assert.ok(ratio >= 0.35 && ratio <= 0.65, `proporción de estudiantes visibles en lluvia fuera de rango: ${ratio.toFixed(2)}`);
+
+  const lunch = plan.lunch;
+  assert.ok(lunch);
+  let longestQueue = 0;
+  let seenRegularInRain = 0;
+  let seenRegularInClear = 0;
+  for (let time = 0; time < 300_000; time += 500) {
+    const rainPeople = campusPeopleFrame(plan, time, 'day', 0, 'lluvia');
+    const clearPeople = campusPeopleFrame(plan, time, 'day', 0, 'despejado');
+    for (const person of rainPeople) {
+      assert.ok(!groupIds.has(person.id), `grupo ${person.id} presente bajo la lluvia (${time} ms)`);
+      if (commuterIds.has(person.id)) {
+        assert.ok(campusPeopleVisibleInWeather(person.id, 'lluvia'), `${person.id} no debería salir en lluvia`);
+        seenRegularInRain++;
+      }
+    }
+    seenRegularInClear += clearPeople.filter((person) => commuterIds.has(person.id)).length;
+    const queue = rainPeople.filter(({ activity }) => activity === 'queue');
+    longestQueue = Math.max(longestQueue, queue.length);
+    for (let a = 0; a < queue.length; a++) {
+      for (let b = a + 1; b < queue.length; b++) {
+        assert.ok(distance(queue[a].point, queue[b].point) >= lunch.spacing - 0.05, `fila apretada en lluvia (${time} ms)`);
+      }
+    }
+  }
+  const activeRatio = seenRegularInRain / seenRegularInClear;
+  assert.ok(activeRatio >= 0.35 && activeRatio <= 0.65, `actividad regular en lluvia fuera de rango: ${activeRatio.toFixed(2)}`);
+  assert.ok(longestQueue >= 5 && longestQueue <= 12, `la fila del almuerzo en lluvia llega a ${longestQueue}`);
+  // De noche bajo la lluvia la evacuación continúa sin almuerzo.
+  assert.ok(campusPeopleFrame(plan, 0, 'night', 10_000, 'lluvia').length > plan.actors.length * 0.8);
+  assert.ok(!campusPeopleFrame(plan, 0, 'night', 10_000, 'lluvia').some(({ id }) => id.startsWith('comedor-')));
+});
+
+test('en ventarrón las personas y los deportes avanzan un 15 % más lento sin saltos', () => {
+  const { bus } = campusTraffic(scene);
+  const pickup = prepareSportsPickup(scene, bus);
+  assert.ok(pickup);
+  assert.deepEqual(sportsFrame(pickup, 50_000, 'ventarron'), sportsFrame(pickup, 50_000 * 0.85, 'despejado'));
+
+  const t0 = 100_000;
+  const dt = 1000;
+  const clear0 = new Map(campusPeopleFrame(plan, t0, 'day', 0, 'despejado').map((p) => [p.id, p]));
+  const clear1 = new Map(campusPeopleFrame(plan, t0 + dt, 'day', 0, 'despejado').map((p) => [p.id, p]));
+  const wind0 = new Map(campusPeopleFrame(plan, t0, 'day', 0, 'ventarron').map((p) => [p.id, p]));
+  const wind1 = new Map(campusPeopleFrame(plan, t0 + dt, 'day', 0, 'ventarron').map((p) => [p.id, p]));
+  assert.deepEqual(
+    campusPeopleFrame(plan, t0, 'day', 0, 'ventarron'),
+    campusPeopleFrame(plan, t0 * 0.85, 'day', 0, 'despejado'),
+  );
+
+  // Suma de distancias recorridas por los mismos caminantes en el mismo intervalo [t0, t0 + dt].
+  const tWindStart = t0 / 0.85;
+  const windAtSameStart0 = new Map(campusPeopleFrame(plan, tWindStart, 'day', 0, 'ventarron').map((p) => [p.id, p]));
+  const windAtSameStart1 = new Map(campusPeopleFrame(plan, tWindStart + dt, 'day', 0, 'ventarron').map((p) => [p.id, p]));
+  let clearTotal = 0;
+  let windTotal = 0;
+  let compared = 0;
+  for (const [id, p0] of clear0) {
+    const p1 = clear1.get(id);
+    const w0 = windAtSameStart0.get(id);
+    const w1 = windAtSameStart1.get(id);
+    if (!p1 || !w0 || !w1 || p0.activity !== 'walking' || p1.activity !== 'walking') continue;
+    clearTotal += distance(p0.point, p1.point);
+    windTotal += distance(w0.point, w1.point);
+    compared++;
+  }
+  assert.ok(compared >= 10, `pocos caminantes comparados: ${compared}`);
+  const speedRatio = windTotal / clearTotal;
+  assert.ok(speedRatio >= 0.8 && speedRatio <= 0.9, `relación de velocidad en ventarrón inesperada: ${speedRatio.toFixed(3)}`);
+  // Comprueba también sin saltos entre wind0 y wind1 (solo para usar las variables y validar continuidad).
+  for (const [id, w0] of wind0) {
+    const w1 = wind1.get(id);
+    if (w1) assert.ok(distance(w0.point, w1.point) <= 2, `${id} salta en ventarrón`);
+  }
+});
+
+test('en lluvia y ventarrón nadie pisa edificios, canchas, árboles ni objetos ni cruza el muro', () => {
+  const fifteenMin = 15 * 60_000;
+  for (const weather of ['lluvia', 'ventarron'] as const) {
+    const dayChecked = walkThrough((function* () {
+      for (let time = 0; time < fifteenMin; time += 500) {
+        yield { label: `${weather} día ${time} ms`, people: campusPeopleFrame(plan, time, 'day', 0, weather) };
+      }
+    })());
+    assert.ok(dayChecked > 10_000, `pocas posiciones comprobadas en ${weather} día: ${dayChecked}`);
+
+    const nightLimit = weather === 'ventarron' ? Math.ceil(plan.nightExitMs / 0.85) + 500 : plan.nightExitMs + 500;
+    const nightChecked = walkThrough((function* () {
+      for (let time = 0; time <= nightLimit; time += 500) {
+        yield { label: `${weather} noche ${time} ms`, people: campusPeopleFrame(plan, 0, 'night', time, weather) };
+      }
+    })());
+    assert.ok(nightChecked > 1000, `pocas posiciones comprobadas en ${weather} noche: ${nightChecked}`);
+  }
 });

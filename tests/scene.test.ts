@@ -23,6 +23,7 @@ import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/ma
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
 import { routeLength, samplePath, shuttleSample } from '../src/map/sprites.ts';
 import { campusTraffic, walkingDuration } from '../src/map/traffic.ts';
+import { BASE_WIND_DIRECTION } from '../src/map/weather.ts';
 
 const { features }: { features: CampusFeature[] } = JSON.parse(
   readFileSync(new URL('../src/data/campus.geojson', import.meta.url), 'utf8'),
@@ -931,4 +932,114 @@ test('los árboles que tapan la portada principal se velan solo en los giros que
   // La arboleda queda al sur de la portada: la tapa al mirar hacia el norte (giro 0) y no al mirar desde la calle.
   assert.ok(veiledTurns.has(0), 'el giro 0 vela la arboleda delante de la portada');
   assert.ok(veiledTurns.size < 8, 'hay giros sin velo');
+});
+
+test('el viento desplaza las copas de árboles y palmeras sin mover la base y apenas mueve los arbustos', () => {
+  const sway = { direction: BASE_WIND_DIRECTION, strength: 1 };
+  for (let turn = 0; turn < 8; turn++) {
+    const still = projectTrees(scene.trees, turn);
+    const windy = projectTrees(scene.trees, turn, sway);
+    assert.equal(windy.length, still.length);
+    let maxTreeShift = 0;
+    let maxPalmShift = 0;
+    let maxShrubShift = 0;
+    windy.forEach((tree, index) => {
+      const base = still[index];
+      assert.deepEqual([tree.x, tree.y], [base.x, base.y]);
+      assert.deepEqual([tree.x, tree.y], project(tree.position, turn));
+      const leafShift = Math.hypot(tree.canopy[0].x - base.canopy[0].x, tree.canopy[0].y - base.canopy[0].y);
+      if (tree.palm) {
+        maxPalmShift = Math.max(maxPalmShift, leafShift);
+        for (let i = 0; i < tree.canopy.length; i++) {
+          assert.ok(Math.abs((tree.canopy[i].x - base.canopy[i].x) - tree.swayX) < 1e-9);
+          assert.ok(Math.abs((tree.canopy[i].y - base.canopy[i].y) - tree.swayY) < 1e-9);
+        }
+      } else if (tree.shrub) {
+        maxShrubShift = Math.max(maxShrubShift, leafShift);
+      } else {
+        maxTreeShift = Math.max(maxTreeShift, leafShift);
+        assert.ok(Math.abs((tree.canopy[1].x - base.canopy[1].x) - tree.swayX * 1.15) < 1e-9);
+        assert.ok(Math.abs((tree.canopy[1].y - base.canopy[1].y) - tree.swayY * 1.15) < 1e-9);
+      }
+    });
+    assert.ok(maxTreeShift > 0.4, `giro ${turn}: desplazamiento árbol ${maxTreeShift}`);
+    assert.ok(maxPalmShift > 0.4, `giro ${turn}: desplazamiento palmera ${maxPalmShift}`);
+    assert.ok(maxShrubShift < maxTreeShift * 0.25, `giro ${turn}: arbusto ${maxShrubShift} vs árbol ${maxTreeShift}`);
+  }
+});
+
+test('el orden de profundidad conserva las relaciones entre edificios y árboles con viento fuerte en los ocho giros', () => {
+  const sway = { direction: BASE_WIND_DIRECTION, strength: 1 };
+  const yAtX = (ring: readonly Point[], x: number) => {
+    const ys: number[] = [];
+    for (let index = 0; index < ring.length; index++) {
+      const [ax, ay] = ring[index];
+      const [bx, by] = ring[(index + 1) % ring.length];
+      if ((ax > x) !== (bx > x)) ys.push(ay + (by - ay) * (x - ax) / (bx - ax));
+    }
+    return ys;
+  };
+  for (let turn = 0; turn < 8; turn++) {
+    const stillOrder = sceneDrawOrder(scene, turn, 'day');
+    const windyOrder = sceneDrawOrder(scene, turn, 'day', undefined, sway);
+    const stillById = new Map(stillOrder.map((item) => [item.id, item]));
+    for (const item of windyOrder) {
+      if (!item.id.startsWith('tree:') && !item.id.startsWith('walkway:')) continue;
+      const original = stillById.get(item.id)!;
+      assert.deepEqual(item.base, original.base);
+      assert.equal(item.depth, original.depth);
+    }
+    for (let i = 0; i < windyOrder.length; i++) {
+      const a = windyOrder[i];
+      for (let j = i + 1; j < windyOrder.length; j++) {
+        const b = windyOrder[j];
+        if (a.screenBox[1] < b.screenBox[0] || b.screenBox[1] < a.screenBox[0]
+          || a.screenBox[3] < b.screenBox[2] || b.screenBox[3] < a.screenBox[2]) continue;
+        if (a.base.length === 1 && b.base.length >= 3) {
+          const [tx, ty] = a.base[0];
+          const ys = yAtX(b.base, tx);
+          if (ys.length) assert.ok(ty <= Math.max(...ys) + 0.15, `árbol ${a.id} tapado por ${b.id} en giro ${turn}`);
+        } else if (b.base.length === 1 && a.base.length >= 3) {
+          const [tx, ty] = b.base[0];
+          const ys = yAtX(a.base, tx);
+          if (ys.length) assert.ok(ty >= Math.min(...ys) - 0.15, `árbol ${b.id} sobre ${a.id} en giro ${turn}`);
+        }
+      }
+    }
+  }
+  for (const [turn, treesInFront] of [[1, true], [3, false], [5, false], [7, true]] as const) {
+    const trees = projectTrees(scene.trees, turn, sway);
+    const ordered = sceneDrawOrder(scene, turn, 'day', trees, sway);
+    const warehouse = ordered.findIndex(({ id }) => id === 'osm-way-1209870978');
+    assert.ok(warehouse >= 0);
+    for (const landmark of landmarkTrees.slice(0, 3)) {
+      const [wx, wy] = toWorld(landmark.position);
+      const treeIndex = trees.findIndex(({ position }) => Math.hypot(position[0] - wx, position[1] - wy) < 1e-4);
+      assert.ok(treeIndex >= 0);
+      assert.equal(ordered.findIndex(({ id }) => id === `tree:${treeIndex}`) > warehouse, treesInFront, `árbol ${treeIndex} vs almacén giro ${turn}`);
+    }
+  }
+});
+
+test('el velo de la portada principal en el giro 0 se conserva con árboles desplazados', () => {
+  if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
+  const field = createScene([...features, ...fieldBuildings, ...fieldGroves], campus.geometry.coordinates[0]);
+  const sway = { direction: BASE_WIND_DIRECTION, strength: 1 };
+  const stillOrder = sceneDrawOrder(field, 0, 'day');
+  const windyOrder = sceneDrawOrder(field, 0, 'day', undefined, sway);
+  const portada = windyOrder.find((item) => item.id === 'entrance');
+  assert.ok(portada);
+  const stillVeiled = new Set(stillOrder.filter((item) => (item.id.startsWith('tree:') || item.id.startsWith('walkway:')) && item.veiled).map(({ id }) => id));
+  const windyTrees = windyOrder.filter((item) => item.id.startsWith('tree:') || item.id.startsWith('walkway:'));
+  const windyVeiled = new Set(windyTrees.filter((item) => item.veiled).map(({ id }) => id));
+  assert.ok(stillVeiled.size > 0);
+  for (const tree of windyTrees) {
+    assert.equal(Boolean(tree.veiled), coversKeyPlace(tree, [portada]), tree.id);
+    if (tree.veiled) {
+      assert.ok(tree.depth > portada.depth);
+      assert.ok(windyOrder.indexOf(tree) > windyOrder.indexOf(portada));
+    }
+  }
+  assert.ok(windyVeiled.size > 0);
+  for (const id of stillVeiled) assert.ok(windyVeiled.has(id), `${id} debería seguir velado con viento`);
 });

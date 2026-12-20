@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight, Bike, Box, CircleHelp, Compass, Footprints, House, Layers, Link2, MapPin, Maximize, Minus, Moon, Play, Plus,
   RotateCcw, RotateCw, Search, Sun, Tag, X,
@@ -16,7 +16,11 @@ import type { Camera, Viewport } from './map/projection.ts';
 import { campusRoute } from './map/route.ts';
 import type { TravelMode } from './map/route.ts';
 import { createScene } from './map/scene.ts';
-import type { MapMode, Theme } from './map/scene.ts';
+import type { MapMode } from './map/scene.ts';
+import { themeForTimeOfDay, toggleTimeOfDay } from './map/weather.ts';
+import type { TimeOfDay, Weather } from './map/weather.ts';
+
+const AmbientePanel = lazy(() => import('./map/AmbientePanel.tsx'));
 
 const scene = createScene([...campus, ...fieldBuildings, ...fieldGroves], coverage, urbanFeatures);
 const motionPreference = '(prefers-reduced-motion: reduce)';
@@ -38,7 +42,9 @@ export function App() {
   const [selected, setSelected] = useState(placeFromLocation);
   const [camera, setCamera] = useState(() => focusPlace(homeCamera, placeFromLocation()));
   const [view, setView] = useState<Viewport>({ width: 0, height: 0 });
-  const [theme, setTheme] = useState<Theme>('day');
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('dia');
+  const [weather, setWeather] = useState<Weather>('despejado');
+  const [ambienteOpen, setAmbienteOpen] = useState(false);
   const [mode, setMode] = useState<MapMode>('map');
   const [labels, setLabels] = useState(false);
   const [animation, setAnimation] = useState(() => !matchMedia(motionPreference).matches);
@@ -49,10 +55,13 @@ export function App() {
   const [explorerMode, setExplorerMode] = useState<TravelMode>();
   const searchToggle = useRef<HTMLButtonElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
+  const ambienteToggle = useRef<HTMLButtonElement>(null);
+  const ambientePanel = useRef<HTMLDivElement>(null);
   const detailClose = useRef<HTMLButtonElement>(null);
   const selectedFrom = useRef<HTMLElement | null>(null);
   const help = useRef<HTMLDialogElement>(null);
   const helpToggle = useRef<HTMLButtonElement>(null);
+  const theme = themeForTimeOfDay(timeOfDay);
   const matches = searchPlaces(directory, query);
   const destination = selected?.id === 'entrada-juan-xxiii' || selected?.outsideCampus ? undefined : selected?.position;
   const route = useMemo(() => destination && travelMode
@@ -65,6 +74,7 @@ export function App() {
     setCopyStatus('');
     if (place) {
       setSearchOpen(false);
+      setAmbienteOpen(false);
       setCamera((current) => focusPlace(current, place));
     }
     const url = placeUrl(window.location.href, place?.id);
@@ -77,9 +87,29 @@ export function App() {
     else searchToggle.current?.focus();
   }
 
+  function openSearch() {
+    setAmbienteOpen(false);
+    setSearchOpen(true);
+  }
+
   function closeSearch() {
     setSearchOpen(false);
     searchToggle.current?.focus();
+  }
+
+  function openAmbiente() {
+    setSearchOpen(false);
+    setAmbienteOpen(true);
+  }
+
+  function closeAmbiente() {
+    setAmbienteOpen(false);
+    ambienteToggle.current?.focus();
+  }
+
+  function openHelp() {
+    setAmbienteOpen(false);
+    help.current?.showModal();
   }
 
   function changeZoom(factor: number) {
@@ -94,12 +124,23 @@ export function App() {
   }
 
   function toggleTheme() {
-    setTheme((current) => current === 'day' ? 'night' : 'day');
+    setTimeOfDay((current) => toggleTimeOfDay(current));
   }
 
   useEffect(() => {
     if (searchOpen) searchField.current?.focus();
   }, [searchOpen]);
+
+  useEffect(() => {
+    if (!ambienteOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (ambientePanel.current?.contains(target) || ambienteToggle.current?.contains(target)) return;
+      setAmbienteOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [ambienteOpen]);
 
   useEffect(() => {
     if (selected) detailClose.current?.focus();
@@ -131,7 +172,8 @@ export function App() {
     function shortcut(event: KeyboardEvent) {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || help.current?.open) return;
       if (event.key === 'Escape') {
-        if (searchOpen) closeSearch();
+        if (ambienteOpen) closeAmbiente();
+        else if (searchOpen) closeSearch();
         else if (selected) closeDetail();
         else if (explorerMode) setExplorerMode(undefined);
         return;
@@ -143,7 +185,7 @@ export function App() {
         if (view.width && view.height) setCamera((current) => panCamera(current, arrows[event.key], view));
       } else {
         switch (key) {
-          case '/': setSearchOpen(true); break;
+          case '/': openSearch(); break;
           case 'q': setCamera((current) => rotateCamera(current, -1)); break;
           case 'e': setCamera((current) => rotateCamera(current, 1)); break;
           case 'h': case '0': resetView(); break;
@@ -152,7 +194,7 @@ export function App() {
           case 'n': toggleTheme(); break;
           case 'l': setLabels((current) => !current); break;
           case 'a': setAnimation((current) => !current); break;
-          case '?': help.current?.showModal(); break;
+          case '?': openHelp(); break;
           default: return;
         }
       }
@@ -172,7 +214,7 @@ export function App() {
   }
 
   return (
-    <main className="viewer" data-theme={theme} data-mode={mode}>
+    <main className="viewer" data-theme={theme} data-time={timeOfDay} data-weather={weather} data-mode={mode}>
       <MapSurface
         view={view}
         camera={camera}
@@ -180,6 +222,8 @@ export function App() {
         onResize={setView}
         scene={scene}
         theme={theme}
+        timeOfDay={timeOfDay}
+        weather={weather}
         mode={mode}
         labels={labels}
         animation={animation}
@@ -203,11 +247,11 @@ export function App() {
           aria-label="Buscar un lugar"
           aria-expanded={searchOpen}
           aria-controls="place-search"
-          onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)}
+          onClick={() => searchOpen ? closeSearch() : openSearch()}
         >
           <Search size={17} aria-hidden="true" /> <span>Buscar</span><kbd>/</kbd>
         </button>
-        <button className="icon-button" type="button" ref={helpToggle} title="Cómo moverse" aria-label="Cómo moverse" onClick={() => help.current?.showModal()}>
+        <button className="icon-button" type="button" ref={helpToggle} title="Cómo moverse" aria-label="Cómo moverse" onClick={openHelp}>
           <CircleHelp size={18} aria-hidden="true" />
         </button>
       </div>
@@ -273,12 +317,33 @@ export function App() {
         <button className="tool-button" type="button" aria-label="Etiquetas" aria-pressed={labels} onClick={() => setLabels((current) => !current)}>
           <Tag size={16} aria-hidden="true" /> <span>Etiquetas</span>
         </button>
-        <button className="tool-button theme-toggle" type="button" onClick={toggleTheme} aria-label="Modo nocturno" aria-pressed={theme === 'night'}>
+        <button
+          ref={ambienteToggle}
+          className="tool-button ambiente-toggle"
+          type="button"
+          onClick={() => ambienteOpen ? closeAmbiente() : openAmbiente()}
+          aria-label="Ambiente"
+          aria-expanded={ambienteOpen}
+          aria-controls="ambiente-panel"
+        >
           {theme === 'day' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-          <span>{theme === 'day' ? 'Día' : 'Noche'}</span>
+          {weather !== 'despejado' && <i className="ambiente-dot" aria-hidden="true" />}
+          <span>Ambiente</span>
         </button>
         {mode === 'layers' && <p className="layer-key"><i /> Caminos resaltados <i /> Edificios con fachadas de referencia</p>}
       </nav>
+
+      {ambienteOpen && (
+        <Suspense fallback={null}>
+          <AmbientePanel
+            panelRef={ambientePanel}
+            timeOfDay={timeOfDay}
+            weather={weather}
+            onTimeOfDay={setTimeOfDay}
+            onWeather={setWeather}
+          />
+        </Suspense>
+      )}
 
       <nav className="explore-tools" aria-label="Explorar la maqueta">
         <button className="tool-button" type="button" aria-pressed={explorerMode === 'walking'} onClick={() => setExplorerMode((current) => current === 'walking' ? undefined : 'walking')}>
@@ -350,6 +415,7 @@ export function App() {
           <dt>Explorar la maqueta</dt><dd>Elige Caminar o Bicicleta y toca el mapa para colocar al personaje (<kbd>Intro</kbd> lo coloca en el centro). Muévete con las flechas o los botones de dirección; la cámara te acompaña.</dd>
           <dt>Acercar y alejar</dt><dd>Rueda, pellizco o <kbd>+</kbd> <kbd>−</kbd>.</dd>
           <dt>Girar la vista</dt><dd>Botones de giro o <kbd>Q</kbd> <kbd>E</kbd>.</dd>
+          <dt>Día y noche</dt><dd><kbd>N</kbd> para alternar día y noche, o usa Ambiente.</dd>
           <dt>Buscar y volver</dt><dd><kbd>/</kbd> para buscar, <kbd>H</kbd> para volver.</dd>
         </dl>
         <p>Los edificios sin ficha son volúmenes orientativos tomados de OpenStreetMap.</p>

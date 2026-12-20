@@ -10,6 +10,7 @@ import { closestPointOnSegment, pointInRing, toWorld } from './projection.ts';
 import { isDrawn, type Area, type ComedorFrontage, type Scene, type WallPiece } from './scene.ts';
 import { createSeed, routeLength, samplePath } from './sprites.ts';
 import { walkingSpeed, walkingStepMs } from './traffic.ts';
+import { campusPeopleVisibleInWeather, weatherSpeedScale, type Weather } from './weather.ts';
 
 /*
  * Estudiantes de ambientación fuera de los pabellones en Z. Entran y salen de las facultades y unidades
@@ -1032,11 +1033,14 @@ export function lunchRoundAt(plan: LunchPlan, elapsedMs: number) {
 }
 
 export function campusPeopleFrame(
-  plan: CampusPeoplePlan, elapsedMs: number, theme: 'day' | 'night', nightElapsedMs: number,
+  plan: CampusPeoplePlan, elapsedMs: number, theme: 'day' | 'night', nightElapsedMs: number, weather: Weather = 'despejado',
 ): CampusPersonPose[] {
+  const speed = weatherSpeedScale(weather);
+  const effectiveElapsed = elapsedMs * speed;
+  const effectiveNight = nightElapsedMs * speed;
   const people: CampusPersonPose[] = [];
   if (theme === 'night') {
-    const time = Math.max(0, nightElapsedMs);
+    const time = Math.max(0, effectiveNight);
     if (time >= plan.nightExitMs) return people;
     for (const actor of plan.actors) {
       if (time < actor.night.startMs || time >= actor.night.endMs) continue;
@@ -1047,17 +1051,19 @@ export function campusPeopleFrame(
   }
   for (const actor of plan.actors) {
     if (actor.group) {
-      people.push(groupPose(actor, actor.group, elapsedMs));
+      if (weather === 'lluvia') continue;
+      people.push(groupPose(actor, actor.group, effectiveElapsed));
       continue;
     }
-    const local = ((elapsedMs + actor.offsetMs) % actor.cycleMs + actor.cycleMs) % actor.cycleMs;
+    if (!campusPeopleVisibleInWeather(actor.id, weather)) continue;
+    const local = ((effectiveElapsed + actor.offsetMs) % actor.cycleMs + actor.cycleMs) % actor.cycleMs;
     const walk = actor.walks.find(({ startMs, endMs }) => local >= startMs && local < endMs);
     const pose = walk && poseOnWalk(actor.id, walk, local);
     if (pose) people.push(pose);
   }
   const lunch = plan.lunch;
   if (lunch?.rounds.length) {
-    const { index, time } = lunchRoundAt(lunch, elapsedMs);
+    const { index, time } = lunchRoundAt(lunch, effectiveElapsed);
     for (const shift of [-1, 0, 1]) {
       const round = index + shift;
       const variant = ((round % lunch.rounds.length) + lunch.rounds.length) % lunch.rounds.length;

@@ -15,8 +15,14 @@ test('dibuja el campus completo y permite girar y cambiar de tema', async ({ pag
   await expect(page.getByLabel('Ángulo de giro')).toHaveText('45°');
   await page.getByRole('button', { name: 'Restablecer orientación' }).click();
   await expect(page.getByLabel('Ángulo de giro')).toHaveText('0°');
-  await page.getByRole('button', { name: 'Modo nocturno' }).click();
-  await expect(page.getByRole('button', { name: 'Modo nocturno' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Ambiente' }).click();
+  const ambiente = page.getByRole('dialog', { name: 'Ambiente' });
+  await expect(ambiente).toBeVisible();
+  await ambiente.getByRole('button', { name: 'Noche', exact: true }).click();
+  await expect(ambiente.getByRole('button', { name: 'Noche', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.viewer')).toHaveAttribute('data-theme', 'night');
+  await page.keyboard.press('Escape');
+  await expect(ambiente).toBeHidden();
   await page.getByRole('button', { name: 'Cómo moverse' }).click();
   await expect(page.getByRole('dialog')).toContainText('volúmenes orientativos');
   await page.getByRole('button', { name: 'Cerrar ayuda' }).click();
@@ -364,11 +370,53 @@ test('anima estudiantes en los pabellones y evacúa las aulas en modo nocturno',
   await page.getByRole('button', { name: 'Radiografía' }).click();
   await page.getByRole('button', { name: 'Animación' }).click();
 
-  await page.getByRole('button', { name: 'Modo nocturno' }).click();
-  await expect(page.getByRole('button', { name: 'Modo nocturno' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Ambiente' }).click();
+  const ambiente = page.getByRole('dialog', { name: 'Ambiente' });
+  await expect(ambiente).toBeVisible();
+  await ambiente.getByRole('button', { name: 'Noche', exact: true }).click();
+  await expect(ambiente.getByRole('button', { name: 'Noche', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.viewer')).toHaveAttribute('data-theme', 'night');
+  await page.keyboard.press('Escape');
   await expect(dynamic).toBeVisible();
   await expect.poll(async () => Number((await snapshot()).split(':')[0])).toBeGreaterThan(50);
   const firstNight = await snapshot();
   await expect.poll(snapshot).not.toBe(firstNight);
   expect(errors).toEqual([]);
+});
+
+test('alterna día y noche con N, selecciona climas en Ambiente y oculta efectos en Radiografía', async ({ page }) => {
+  await page.goto('./');
+  const viewer = page.locator('.viewer');
+  const dynamic = page.getByRole('region', { name: 'Maqueta interactiva' }).locator('canvas').nth(1);
+  const toggle = page.getByRole('button', { name: 'Ambiente' });
+  const ambiente = page.getByRole('dialog', { name: 'Ambiente' });
+
+  await expect(viewer).toHaveAttribute('data-theme', 'day');
+  await expect(viewer).toHaveAttribute('data-time', 'dia');
+  await expect(viewer).toHaveAttribute('data-weather', 'despejado');
+
+  await page.keyboard.press('n');
+  await expect(viewer).toHaveAttribute('data-theme', 'night');
+  await expect(viewer).toHaveAttribute('data-time', 'noche');
+  await page.keyboard.press('n');
+  await expect(viewer).toHaveAttribute('data-theme', 'day');
+  await expect(viewer).toHaveAttribute('data-time', 'dia');
+
+  await toggle.click();
+  await expect(ambiente).toBeVisible();
+  await ambiente.getByRole('button', { name: 'Lluvia', exact: true }).click();
+  await expect(ambiente.getByRole('button', { name: 'Lluvia', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewer).toHaveAttribute('data-weather', 'lluvia');
+
+  await ambiente.getByRole('button', { name: 'Ventarrón', exact: true }).click();
+  await expect(ambiente.getByRole('button', { name: 'Ventarrón', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewer).toHaveAttribute('data-weather', 'ventarron');
+
+  await page.keyboard.press('Escape');
+  await expect(ambiente).toBeHidden();
+  await expect(toggle).toBeFocused();
+
+  await expect(dynamic).toBeVisible();
+  await page.getByRole('button', { name: 'Radiografía' }).click();
+  await expect(dynamic).toHaveCount(0);
 });

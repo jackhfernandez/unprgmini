@@ -7,8 +7,10 @@ import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherBuildings, paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, projectTrees, renderBase } from './scene.ts';
 import type { MapMode, PavilionEntry, Scene, Theme } from './scene.ts';
 import { pavilionExposedWing, stairSize, toPlan, type PavilionLayout } from './pavilion.ts';
-import { pavilionPeopleFrame, preparePavilionPeople } from './pavilionPeople.ts';
+type PavilionPeopleModule = typeof import('./pavilionPeople.ts');
 type CampusPeopleModule = typeof import('./campusPeople.ts');
+type WeatherEffectsModule = typeof import('./weatherEffects.ts');
+import { BASE_WIND_DIRECTION, SWAY_LEVELS, swayVariantIndex, weatherSpeedScale, type TimeOfDay, type TreeSway, type Weather } from './weather.ts';
 import { drawBusSprite, drawCarSprite, drawCyclist, drawPersonModel, drawPersonSprite, rasterizePendingSprites, walkPhase, type Pose } from './models.ts';
 import { carPalette, personPalette, pickCarStyle, sampleRoute, shuttleSample, type PersonPalette, type RouteSample } from './sprites.ts';
 import { courtBall, courtPlayersAt, type CourtPlayerPose } from './sports.ts';
@@ -24,6 +26,8 @@ type Props = {
   view: Viewport;
   scene: Scene;
   theme: Theme;
+  timeOfDay?: TimeOfDay;
+  weather?: Weather;
   mode: MapMode;
   labels: boolean;
   animation: boolean;
@@ -60,9 +64,62 @@ function overlaps(a: DOMRect, b: DOMRect): boolean {
 
 type BaseBitmap = NonNullable<ReturnType<typeof renderBase>> & { requestedDensity: number };
 
+type SwayCache = {
+  base: BaseBitmap;
+  variants: (BaseBitmap | null)[];
+  count: number;
+};
+
+function releaseSwayCache(cache: SwayCache | null) {
+  if (!cache) return;
+  for (const item of cache.variants) {
+    if (item && item !== cache.base) {
+      item.bitmap.width = 0;
+      item.bitmap.height = 0;
+    }
+  }
+  cache.variants = [];
+  cache.count = 0;
+}
+
+function pickClosestReadyVariant(variants: (BaseBitmap | null)[], targetIdx: number, fallback: number): number {
+  if (variants[targetIdx]) return targetIdx;
+  for (let dist = 1; dist < variants.length; dist++) {
+    const low = targetIdx - dist;
+    if (low >= 0 && variants[low]) return low;
+    const high = targetIdx + dist;
+    if (high < variants.length && variants[high]) return high;
+  }
+  return fallback;
+}
+
+function drawBaseBitmap(
+  target: HTMLCanvasElement | null,
+  bitmap: BaseBitmap | null,
+  view: Viewport,
+  centerX: number,
+  centerY: number,
+  scale: number,
+  dpr: number,
+) {
+  const context = target?.getContext('2d');
+  if (!context || !bitmap || !scale) return;
+  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+  context.clearRect(0, 0, view.width, view.height);
+  context.imageSmoothingEnabled = false;
+  const left = view.width / 2 + (bitmap.left - centerX) * scale;
+  const top = view.height / 2 + (bitmap.top - centerY) * scale;
+  context.drawImage(bitmap.bitmap, left, top, bitmap.bitmap.width * bitmap.unitsPerPixel * scale, bitmap.bitmap.height * bitmap.unitsPerPixel * scale);
+}
+
 export function MapSurface({
-  camera, onCamera, onResize, view, scene, theme, mode, labels, animation, route, explorerMode, places, selected, onSelect,
+  camera, onCamera, onResize, view, scene, theme, timeOfDay, weather = 'despejado', mode, labels, animation, route, explorerMode, places, selected, onSelect,
 }: Props) {
+  const effectiveTimeOfDay: TimeOfDay = timeOfDay ?? (theme === 'night' ? 'noche' : 'dia');
+  const hasWeatherEffects = weather === 'garua' || weather === 'lluvia' || weather === 'ventarron';
+  const swayAnimated = weather === 'ventarron' && animation && mode !== 'layers';
+  const swayVariantsRef = useRef<SwayCache | null>(null);
+  const displayedVariantRef = useRef(0);
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const traffic = useRef<HTMLCanvasElement>(null);
@@ -89,17 +146,48 @@ export function MapSurface({
     return () => window.clearTimeout(timer);
   }, [scale, spriteScale]);
   const ready = view.width > 0 && view.height > 0;
-  const trees = useMemo(() => projectTrees(scene.trees, camera.turn), [scene.trees, camera.turn]);
-  const walkway = useMemo(() => projectTrees(scene.walkway, camera.turn), [scene.walkway, camera.turn]);
+  const fixedSwayVariant = useMemo(() => swayVariantIndex(0), []);
+  const initialSwayVariant = swayAnimated ? 0 : fixedSwayVariant;
+  // En ventarrón animado se memorizan las 4 fases de balanceo por (escena, giro) para no recalcular en cada cuadro.
+  const swayTreeSets = useMemo(() => {
+    if (!swayAnimated) return null;
+    return SWAY_LEVELS.map((strength) => {
+      const sway: TreeSway = { direction: BASE_WIND_DIRECTION, strength };
+      return {
+        sway,
+        trees: projectTrees(scene.trees, camera.turn, sway),
+        walkway: projectTrees(scene.walkway, camera.turn, sway),
+      };
+    });
+  }, [camera.turn, scene.trees, scene.walkway, swayAnimated]);
+  const baseSway = useMemo<TreeSway | undefined>(() => {
+    if (weather !== 'ventarron' || mode === 'layers') return undefined;
+    if (swayTreeSets) return swayTreeSets[initialSwayVariant].sway;
+    return { direction: BASE_WIND_DIRECTION, strength: SWAY_LEVELS[fixedSwayVariant] };
+  }, [fixedSwayVariant, initialSwayVariant, mode, swayTreeSets, weather]);
+  const trees = useMemo(() => {
+    if (swayTreeSets) return swayTreeSets[initialSwayVariant].trees;
+    if (baseSway) return projectTrees(scene.trees, camera.turn, baseSway);
+    return projectTrees(scene.trees, camera.turn);
+  }, [baseSway, camera.turn, initialSwayVariant, scene.trees, swayTreeSets]);
+  const walkway = useMemo(() => {
+    if (swayTreeSets) return swayTreeSets[initialSwayVariant].walkway;
+    if (baseSway) return projectTrees(scene.walkway, camera.turn, baseSway);
+    return projectTrees(scene.walkway, camera.turn);
+  }, [baseSway, camera.turn, initialSwayVariant, scene.walkway, swayTreeSets]);
   const densityRef = useRef(density);
   densityRef.current = density;
-  // Ante un cambio de escena, giro, tema, modo, árboles o recorrido se dibuja enseguida con la densidad actual.
+  // Ante un cambio de escena, giro, tema, hora, clima, modo, árboles o recorrido se dibuja enseguida con la densidad actual.
   const immediateBase = useMemo<BaseBitmap | null>(() => {
     if (!ready) return null;
     const requested = densityRef.current;
-    const raster = renderBase(scene, camera.turn, theme, requested, mode, trees, route);
+    const raster = renderBase(scene, camera.turn, theme, requested, mode, trees, route, {
+      timeOfDay: effectiveTimeOfDay,
+      weather,
+      sway: baseSway,
+    });
     return raster ? { ...raster, requestedDensity: requested } : null;
-  }, [ready, scene, camera.turn, theme, mode, trees, route]);
+  }, [ready, scene, camera.turn, theme, effectiveTimeOfDay, weather, mode, trees, route, baseSway]);
   const [delayedBase, setDelayedBase] = useState<{ immediate: BaseBitmap | null; base: BaseBitmap } | null>(null);
   const base = delayedBase && delayedBase.immediate === immediateBase ? delayedBase.base : immediateBase;
   const detailed = base ? base.requestedDensity >= 2.4 : false;
@@ -107,18 +195,99 @@ export function MapSurface({
     if (!ready || !immediateBase || !base || base.requestedDensity === density) return;
     // Solo cambió la densidad: se mantiene el bitmap actual y se regenera tras 150 ms estable.
     const timer = window.setTimeout(() => {
-      const raster = renderBase(scene, camera.turn, theme, density, mode, trees, route);
+      const raster = renderBase(scene, camera.turn, theme, density, mode, trees, route, {
+        timeOfDay: effectiveTimeOfDay,
+        weather,
+        sway: baseSway,
+      });
       if (raster) setDelayedBase({ immediate: immediateBase, base: { ...raster, requestedDensity: density } });
     }, 150);
     return () => window.clearTimeout(timer);
-  }, [base, camera.turn, density, immediateBase, mode, ready, route, scale, scene, theme, trees]);
+  }, [base, baseSway, camera.turn, density, effectiveTimeOfDay, immediateBase, mode, ready, route, scale, scene, theme, trees, weather]);
+  // En ventarrón animado se preparan en segundo plano las 3 variantes restantes del bitmap base, cediendo el hilo entre cada una.
+  useEffect(() => {
+    if (!swayAnimated || !swayTreeSets || !base) {
+      displayedVariantRef.current = weather === 'ventarron' && mode !== 'layers' ? fixedSwayVariant : 0;
+      if (canvas.current) {
+        canvas.current.dataset.baseVariants = base ? '1' : '0';
+        if (weather === 'ventarron') canvas.current.dataset.swayVariant = String(displayedVariantRef.current);
+        else delete canvas.current.dataset.swayVariant;
+      }
+      return;
+    }
+    const variants: (BaseBitmap | null)[] = [null, null, null, null];
+    variants[initialSwayVariant] = base;
+    const cache: SwayCache = { base, variants, count: 1 };
+    swayVariantsRef.current = cache;
+    displayedVariantRef.current = initialSwayVariant;
+    if (canvas.current) {
+      canvas.current.dataset.baseVariants = '1';
+      canvas.current.dataset.swayVariant = String(initialSwayVariant);
+    }
+    const pendingIndices = [0, 1, 2, 3].filter((idx) => idx !== initialSwayVariant);
+    let cancelled = false;
+    let timer: number | undefined;
+    let raf: number | undefined;
+    const buildNext = () => {
+      if (cancelled) return;
+      const nextIdx = pendingIndices.shift();
+      if (nextIdx === undefined) return;
+      const entry = swayTreeSets[nextIdx];
+      const raster = renderBase(scene, camera.turn, theme, base.requestedDensity, mode, entry.trees, route, {
+        timeOfDay: effectiveTimeOfDay,
+        weather,
+        sway: entry.sway,
+      });
+      if (cancelled) {
+        if (raster) {
+          raster.bitmap.width = 0;
+          raster.bitmap.height = 0;
+        }
+        return;
+      }
+      if (raster && swayVariantsRef.current === cache) {
+        cache.variants[nextIdx] = { ...raster, requestedDensity: base.requestedDensity };
+        cache.count += 1;
+        if (canvas.current) {
+          canvas.current.dataset.baseVariants = String(cache.count);
+        }
+      }
+      if (pendingIndices.length > 0) {
+        raf = requestAnimationFrame(() => {
+          if (!cancelled) timer = window.setTimeout(buildNext, 0);
+        });
+      }
+    };
+    timer = window.setTimeout(buildNext, 0);
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (raf !== undefined) cancelAnimationFrame(raf);
+      releaseSwayCache(cache);
+      if (swayVariantsRef.current === cache) {
+        swayVariantsRef.current = null;
+      }
+    };
+  }, [base, camera.turn, effectiveTimeOfDay, fixedSwayVariant, initialSwayVariant, mode, route, scene, swayAnimated, swayTreeSets, theme, weather]);
   const silhouettes = useMemo(() => buildingSilhouettes(scene, camera.turn), [scene, camera.turn]);
   const obstacles = useMemo(() => scene.areas.filter((area) => (area.kind === 'building' || area.kind === 'court') && isDrawn(area, scene))
     .map(({ ring }) => ring), [scene]);
   const trafficActors = useMemo(() => campusTraffic(scene), [scene]);
   const pickup = useMemo(() => prepareSportsPickup(scene, trafficActors.bus), [scene, trafficActors.bus]);
   const pavilionEntries = useMemo(() => pavilionAreas(scene), [scene]);
-  const pavilionPlan = useMemo(() => preparePavilionPeople(scene), [scene]);
+  // Los estudiantes de pabellones y del resto del campus son ambientación: sus módulos llegan en paralelo
+  // sin retrasar el primer dibujo ni engrosar el paquete inicial.
+  const [pavilionPeople, setPavilionPeople] = useState<PavilionPeopleModule>();
+  useEffect(() => {
+    let active = true;
+    void import('./pavilionPeople.ts').then((module) => {
+      if (active) setPavilionPeople(module);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const pavilionPlan = useMemo(() => pavilionPeople?.preparePavilionPeople(scene), [pavilionPeople, scene]);
   const preparedVehicles = useMemo(() => trafficActors.vehicles.map((vehicle) => {
     const style = pickCarStyle(vehicle.id, vehicle.variant);
     return { ...vehicle, variant: style.variant, palette: carPalette(theme, style.colorIndex, style.variant) };
@@ -127,10 +296,9 @@ export function MapSurface({
     ...person,
     palette: personPalette(theme, person.id),
   })), [theme, trafficActors.pedestrians]);
-  const pavilionPalettes = useMemo(() => new Map(pavilionPlan.actors.map((actor) => [actor.id, personPalette(theme, actor.id)])),
-    [pavilionPlan.actors, theme]);
-  // Los estudiantes del resto del campus son ambientación: su simulación llega en un módulo aparte, sin
-  // retrasar el primer dibujo del mapa.
+  const pavilionPalettes = useMemo(() => new Map(pavilionPlan
+    ? pavilionPlan.actors.map((actor) => [actor.id, personPalette(theme, actor.id)]) : []),
+    [pavilionPlan, theme]);
   const [campusPeople, setCampusPeople] = useState<CampusPeopleModule>();
   useEffect(() => {
     let active = true;
@@ -141,9 +309,22 @@ export function MapSurface({
       active = false;
     };
   }, []);
-  const campusPlan = useMemo(() => campusPeople?.prepareCampusPeople(scene, pavilionPlan), [campusPeople, scene, pavilionPlan]);
+  const campusPlan = useMemo(() => campusPeople && pavilionPlan
+    ? campusPeople.prepareCampusPeople(scene, pavilionPlan) : undefined, [campusPeople, pavilionPlan, scene]);
   const campusPalettes = useMemo(() => new Map(campusPeople && campusPlan
     ? campusPeople.campusPersonIds(campusPlan).map((id) => [id, personPalette(theme, id)]) : []), [campusPeople, campusPlan, theme]);
+  // Los efectos de clima (garúa, lluvia, ventarrón) se cargan bajo demanda para no engrosar el paquete inicial.
+  const [weatherEffects, setWeatherEffects] = useState<WeatherEffectsModule>();
+  useEffect(() => {
+    if (!hasWeatherEffects || weatherEffects) return;
+    let active = true;
+    void import('./weatherEffects.ts').then((module) => {
+      if (active) setWeatherEffects(module);
+    });
+    return () => {
+      active = false;
+    };
+  }, [hasWeatherEffects, weatherEffects]);
   const pavilionById = useMemo(() => new Map(pavilionEntries.map((entry) => [entry.id, entry])), [pavilionEntries]);
   const sportsPalettes = useMemo(() => new Map(pickup?.courts.map(({ id, game }) => [
     id,
@@ -168,14 +349,12 @@ export function MapSurface({
   }, [onResize]);
 
   useLayoutEffect(() => {
-    const context = canvas.current?.getContext('2d');
-    if (!context || !base || !scale) return;
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    context.clearRect(0, 0, view.width, view.height);
-    context.imageSmoothingEnabled = false;
-    const left = view.width / 2 + (base.left - centerX) * scale;
-    const top = view.height / 2 + (base.top - centerY) * scale;
-    context.drawImage(base.bitmap, left, top, base.bitmap.width * base.unitsPerPixel * scale, base.bitmap.height * base.unitsPerPixel * scale);
+    if (!base || !scale) return;
+    const cache = swayVariantsRef.current;
+    const activeBitmap = cache && cache.base === base
+      ? (cache.variants[displayedVariantRef.current] ?? base)
+      : base;
+    drawBaseBitmap(canvas.current, activeBitmap, view, centerX, centerY, scale, dpr);
   }, [base, centerX, centerY, dpr, scale, view]);
 
   // La etiqueta se coloca a la izquierda del pin si el borde derecho no deja espacio.
@@ -210,9 +389,9 @@ export function MapSurface({
 
   // La cámara, la vista y el personaje cambian en cada gesto: el bucle los lee de aquí en cada cuadro
   // en lugar de reiniciarse y redibujar toda la capa dentro del commit de React.
-  const live = useRef({ camera, view, scale, centerX, centerY, explorer, steering, spriteScale });
+  const live = useRef({ camera, view, scale, centerX, centerY, explorer, steering, spriteScale, base });
   useLayoutEffect(() => {
-    live.current = { camera, view, scale, centerX, centerY, explorer, steering, spriteScale };
+    live.current = { camera, view, scale, centerX, centerY, explorer, steering, spriteScale, base };
   });
   const syncTraffic = useRef<() => void>(undefined);
 
@@ -237,7 +416,9 @@ export function MapSurface({
     let offsetX = 0;
     let offsetY = 0;
     let treeForeground: ReturnType<typeof projectForeground> = [];
-    const projectForeground = () => [...trees, ...walkway].map((tree) => {
+    let foregroundCache: (ReturnType<typeof projectForeground> | null)[] = [null, null, null, null];
+    let lastForegroundVariant = -1;
+    const projectForeground = (treeList: typeof trees, walkwayList: typeof walkway) => [...treeList, ...walkwayList].map((tree) => {
       const x = offsetX + tree.x * scale;
       const y = offsetY + tree.y * scale;
       return {
@@ -337,12 +518,14 @@ export function MapSurface({
     const started = performance.now();
     function draw(time: number) {
       const state = live.current;
-      if (!drawn || drawn.camera !== state.camera || drawn.view !== state.view) {
+      const cameraChanged = !drawn || drawn.camera !== state.camera || drawn.view !== state.view;
+      if (cameraChanged) {
         ({ camera, view, scale } = state);
         margin = Math.max(48, 15 * scale);
         offsetX = view.width / 2 - state.centerX * scale;
         offsetY = view.height / 2 - state.centerY * scale;
-        treeForeground = projectForeground();
+        foregroundCache = [null, null, null, null];
+        lastForegroundVariant = -1;
       }
       ({ explorer, steering, spriteScale } = state);
       drawn = state;
@@ -352,6 +535,40 @@ export function MapSurface({
       const delta = ambient ? Math.max(0, time - started) : 0;
       const elapsed = ambientElapsed.current + delta;
       const currentNightElapsed = theme === 'night' ? nightElapsed.current + delta : 0;
+      const speedScale = weatherSpeedScale(weather);
+      const scaledElapsed = elapsed * speedScale;
+      const scaledNightElapsed = currentNightElapsed * speedScale;
+      if (swayAnimated && swayTreeSets) {
+        const targetVariant = swayVariantIndex(elapsed);
+        const cache = swayVariantsRef.current;
+        let resolvedVariant = initialSwayVariant;
+        if (cache && cache.base === state.base) {
+          resolvedVariant = pickClosestReadyVariant(cache.variants, targetVariant, initialSwayVariant);
+          if (resolvedVariant !== displayedVariantRef.current) {
+            const bitmap = cache.variants[resolvedVariant];
+            if (bitmap) {
+              displayedVariantRef.current = resolvedVariant;
+              drawBaseBitmap(canvas.current, bitmap, view, state.centerX, state.centerY, scale, dpr);
+              if (canvas.current) {
+                canvas.current.dataset.swayVariant = String(resolvedVariant);
+                canvas.current.dataset.baseVariants = String(cache.count);
+              }
+            }
+          }
+        }
+        if (cameraChanged || lastForegroundVariant !== resolvedVariant) {
+          let fg = foregroundCache[resolvedVariant];
+          if (!fg) {
+            const treeSet = swayTreeSets[resolvedVariant];
+            fg = projectForeground(treeSet.trees, treeSet.walkway);
+            foregroundCache[resolvedVariant] = fg;
+          }
+          treeForeground = fg;
+          lastForegroundVariant = resolvedVariant;
+        }
+      } else if (cameraChanged) {
+        treeForeground = projectForeground(trees, walkway);
+      }
       rasterizePendingSprites();
       // Al cambiar el tamaño del lienzo se reinicia su estado, así que se fija en cada cuadro.
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -395,14 +612,14 @@ export function MapSurface({
         });
       }
       for (const person of ambient ? preparedPedestrians : []) {
-        const sample = sampleRoute(person.route, elapsed + person.offset, person.duration, {
+        const sample = sampleRoute(person.route, scaledElapsed + person.offset, person.duration, {
           reverse: person.reverse,
           roundTrip: person.roundTrip,
         });
         if (!sample) continue;
         addActor(sample.position, (x, y) => {
           const pose = { x, y, scale, turn: camera.turn, tangent: sample.tangent };
-          drawPerson(pose, walkPhase(elapsed + person.offset, walkingStepMs), person.palette);
+          drawPerson(pose, walkPhase(scaledElapsed + person.offset, walkingStepMs), person.palette);
         }, 'person');
       }
       const busSample = mode !== 'layers' && pickup && (ambient || elapsed > 0)
@@ -414,7 +631,7 @@ export function MapSurface({
         });
       }
       if (pickup && mode !== 'layers') {
-        const sports = sportsFrame(pickup, elapsed);
+        const sports = sportsFrame(pickup, elapsed, weather);
         for (const { court: { id, game } } of sports.activeGames) {
           const ball = courtBall(game.ball, sports.time, game.sport);
           const poses = courtPlayersAt(game, sports.time, ball.position);
@@ -433,11 +650,11 @@ export function MapSurface({
           }, 'ball');
         }
         for (const player of sports.walkers) {
-          addPlayer(player.courtId, player.pose, player.index, ambient && player.moving ? walkPhase(elapsed, walkingStepMs) : 0);
+          addPlayer(player.courtId, player.pose, player.index, ambient && player.moving ? walkPhase(scaledElapsed, walkingStepMs) : 0);
         }
       }
-      if (mode !== 'layers') {
-        const pavilionFrame = pavilionPeopleFrame(pavilionPlan, elapsed, theme, currentNightElapsed);
+      if (mode !== 'layers' && pavilionPeople && pavilionPlan) {
+        const pavilionFrame = pavilionPeople.pavilionPeopleFrame(pavilionPlan, scaledElapsed, theme, scaledNightElapsed);
         const insideByPavilion = new Map<string, typeof pavilionFrame.people>();
         for (const person of pavilionFrame.people) {
           if (!person.inPavilion) {
@@ -456,7 +673,7 @@ export function MapSurface({
           group.push(person);
         }
         const campusFrame = campusPeople && campusPlan
-          ? campusPeople.campusPeopleFrame(campusPlan, elapsed, theme, currentNightElapsed) : [];
+          ? campusPeople.campusPeopleFrame(campusPlan, elapsed, theme, currentNightElapsed, weather) : [];
         for (const person of campusFrame) {
           const palette = campusPalettes.get(person.id);
           if (!palette) continue;
@@ -558,6 +775,9 @@ export function MapSurface({
         if (explorerMode === 'walking') drawPersonModel(context, pose, phase, explorerPalette);
         else drawCyclist(context, pose, phase, explorerPalette);
       }
+      if (mode !== 'layers' && hasWeatherEffects && weatherEffects) {
+        weatherEffects.paintWeatherEffects(context, view, camera, elapsed, weather, effectiveTimeOfDay);
+      }
     }
     function tick(time: number) {
       frame = ambient ? requestAnimationFrame(tick) : 0;
@@ -601,8 +821,10 @@ export function MapSurface({
       context.clearRect(0, 0, element.width, element.height);
     };
   }, [
-    animation, campusPalettes, campusPeople, campusPlan, detailed, dpr, explorerMode, explorerPalette, mode, pavilionById, pavilionPalettes,
-    pavilionPlan, pickup, preparedPedestrians, preparedVehicles, ready, silhouettes, sportsPalettes, theme, trafficActors, trees, walkway,
+    animation, campusPalettes, campusPeople, campusPlan, detailed, dpr, effectiveTimeOfDay, explorerMode, explorerPalette,
+    hasWeatherEffects, initialSwayVariant, mode, pavilionById, pavilionPalettes, pavilionPeople, pavilionPlan, pickup, preparedPedestrians,
+    preparedVehicles, ready, silhouettes, sportsPalettes, swayAnimated, swayTreeSets, theme, trafficActors, trees, walkway,
+    weather, weatherEffects,
   ]);
 
   useLayoutEffect(() => syncTraffic.current?.(), [camera, view, explorer, steering, spriteScale]);
@@ -802,7 +1024,19 @@ export function MapSurface({
       onPointerCancel={(event) => finishPointer(event, true)}
       onLostPointerCapture={(event) => finishPointer(event, true)}
     >
-      <canvas aria-hidden="true" ref={canvas} width={pixelWidth} height={pixelHeight} data-density={base ? (1 / base.unitsPerPixel).toFixed(2) : undefined} />
+      <canvas
+        aria-hidden="true"
+        ref={canvas}
+        width={pixelWidth}
+        height={pixelHeight}
+        data-density={base ? (1 / base.unitsPerPixel).toFixed(2) : undefined}
+        data-time={effectiveTimeOfDay}
+        data-weather={weather}
+        data-sway-variant={weather === 'ventarron'
+          ? (swayAnimated ? (swayVariantsRef.current?.base === base ? displayedVariantRef.current : initialSwayVariant) : fixedSwayVariant)
+          : undefined}
+        data-base-variants={base ? (swayAnimated && swayVariantsRef.current?.base === base ? swayVariantsRef.current.count : 1) : 0}
+      />
       {(mode !== 'layers' || explorerMode) && <canvas aria-hidden="true" ref={traffic} width={pixelWidth} height={pixelHeight} data-ambient={animation && mode !== 'layers' ? 'moving' : 'still'} />}
       {(highlightRings.length > 0 || highlightPoint) && (
         <svg className="map-highlight" aria-hidden="true">
