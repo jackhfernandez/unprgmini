@@ -16,7 +16,7 @@ import {
 } from './pavilion.ts';
 import { walkPhase } from './models.ts';
 import { toWorld } from './projection.ts';
-import { campusRoute } from './route.ts';
+import { trailRoute } from './route.ts';
 import { isDrawn, type Scene } from './scene.ts';
 import { createSeed, routeLength, samplePath } from './sprites.ts';
 import { walkingSpeed, walkingStepMs } from './traffic.ts';
@@ -219,8 +219,8 @@ function buildWingGeometry(
   const routeTarget = wing === 'north'
     ? toPlan(layout, stair.center, facadeV + outward * 8.0)
     : toPlan(layout, span[1] - 2.0, facadeV + outward * 8.0);
-  const osmRoute = campusRoute(scene, entranceWorld, routeTarget, 'walking')?.points;
-  const route = compactPath(osmRoute && osmRoute.length >= 2 ? osmRoute : [entranceWorld, routeTarget]);
+  const pedestrianRoute = trailRoute(scene.pavilionPaths, entranceWorld, routeTarget)?.points;
+  const route = compactPath(pedestrianRoute ?? [routeTarget]);
 
   const routeEnd = route.at(-1)!;
   const routeEndLocal = toLocal(layout, routeEnd);

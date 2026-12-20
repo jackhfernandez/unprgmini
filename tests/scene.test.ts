@@ -11,6 +11,7 @@ import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, stairFootprint, stairPointAt, toLocal, toPlan,
 } from '../src/map/pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
+import { preparePavilionPeople } from '../src/map/pavilionPeople.ts';
 import { campusRoute } from '../src/map/route.ts';
 import {
   buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
@@ -30,19 +31,62 @@ const campus = features.find((feature) => feature.properties.kind === 'campus');
 if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
 const scene = createScene(features, campus.geometry.coordinates[0]);
 
-test('la Plaza del Saber tiene un solo anillo dibujado y conserva las conexiones del perímetro', () => {
+test('la Plaza del Saber separa el anillo peatonal y la calzada perimetral', () => {
   assert.ok(scene.plaza);
   const { path, perimeter, center } = scene.plaza;
   assert.deepEqual(path[0], path.at(-1));
   assert.ok(pointInRing(center, path));
   assert.ok(scene.mapStreets.some(({ points }) => points === path));
-  assert.ok(!scene.mapStreets.some(({ points }) => points === perimeter));
+  assert.ok(scene.mapStreets.some(({ points, kind }) => points === perimeter && kind === 'road'));
   assert.ok(scene.streets.some(({ points }) => points === perimeter));
   const plazaPin = places.find(({ id }) => id === 'plaza-del-saber')?.position;
   assert.ok(plazaPin);
   assert.deepEqual(center, toWorld(plazaPin));
   assert.equal(scene.trees.filter(({ palm }) => palm).length, 6);
   assert.ok(scene.trees.filter(({ palm }) => palm).every(({ position }) => pointInRing(position, path)));
+});
+
+const distance = (point: Point, points: readonly Point[]) => Math.min(...points.slice(1).map((end, index) => {
+  const near = closestPointOnSegment(point, points[index], end);
+  return Math.hypot(point[0] - near[0], point[1] - near[1]);
+}));
+
+test('los paseos ambientales se mantienen fuera de la calzada, incluso en los extremos', () => {
+  const roads = scene.mapStreets.filter(({ kind }) => kind === 'road');
+  const { pedestrians } = campusTraffic(scene);
+  assert.equal(pedestrians.length, 9);
+  for (const { id, route } of pedestrians) {
+    assert.ok(route && routeLength(route) > 20, id);
+    const length = routeLength(route);
+    for (let step = 0; step <= Math.ceil(length); step++) {
+      const point = samplePath(route, Math.min(step, length))!.position;
+      for (const road of roads) {
+        const margin = ['primary', 'secondary', 'trunk', 'tertiary'].includes(road.highway) ? 7 : 4.5;
+        assert.ok(distance(point, road.points) > margin, `${id} sobre ${road.id} a ${step} m`);
+      }
+    }
+  }
+});
+
+test('los estudiantes de los pabellones solo pisan la calzada en los dos cruces de la plaza', () => {
+  const roads = scene.mapStreets.filter(({ kind }) => kind === 'road');
+  const routes = new Set(preparePavilionPeople(scene).actors.map(({ route }) => route));
+  assert.equal(routes.size, 8);
+  for (const route of routes) {
+    const crossed = new Set<number>();
+    const length = routeLength(route);
+    for (let step = 0; step <= length; step++) {
+      const point = samplePath(route, step)!.position;
+      for (const road of roads) {
+        if (distance(point, road.points) >= 3.85) continue;
+        assert.equal(road.id, 'osm-way-369938579');
+        const crossing = scene.crossings.findIndex((line) => distance(point, line) < 1.5);
+        assert.ok(crossing >= 0, `Fuera del cruce en ${point}`);
+        crossed.add(crossing);
+      }
+    }
+    assert.equal(crossed.size, 2);
+  }
 });
 
 test('las copas conservan la posición de sus árboles y se ordenan por profundidad en los ocho giros', () => {
@@ -310,10 +354,6 @@ test('los arbustos junto a una fachada se pintan detrás o delante según el lad
 test('el parque frente a la Biblioteca tiene caminos en cruz, el altar en el cruce y el bebedero sin edificio', () => {
   const park = scene.areas.find(({ id }) => id === 'osm-way-1582400545');
   assert.ok(park);
-  const distance = (point: Point, points: readonly Point[]) => Math.min(...points.slice(1).map((end, index) => {
-    const near = closestPointOnSegment(point, points[index], end);
-    return Math.hypot(point[0] - near[0], point[1] - near[1]);
-  }));
   const paths = scene.passages.filter(({ id }) => /^paso-\d+$/.test(id)).slice(buildingPassages.length);
   assert.equal(paths.length, 3);
   // Los caminos quedan dentro del parque (hasta 2 m fuera de su borde) y no entran en los recorridos.

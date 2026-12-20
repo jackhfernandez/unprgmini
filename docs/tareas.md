@@ -133,3 +133,10 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Diferenciar las fachadas de 708346933 y 708346934. Revisadas con Playwright en escritorio y móvil desde dos ángulos, con compilación, tipos, 48 pruebas unitarias y 24 de navegador correctas.
 - [ ] Confirmar en campo la correspondencia de las fachadas y localizar el quiosco azul y el bloque naranja del fondo antes de intervenirlos.
 - [x] Dibujar la hornacina de la Virgen junto al vestíbulo. Verificada de frente en móvil y escritorio y comprobada la presencia de ambos altares en los ocho giros.
+
+### Plaza del Saber y edificios de referencia
+
+- [x] Separar la calzada perimetral del anillo peatonal y proyectar el ancho de las vías según el giro de la maqueta.
+- [x] Mantener los nueve paseos de ambientación alejados de la calzada. Verificar las ocho rutas de los pabellones y limitar el paso por la calzada a los dos cruces de la rotonda.
+- [x] Dibujar las cubiertas y la baranda del paradero de recojo y la fachada provisional del Comedor en H038. Revisadas las tres vistas en móvil y escritorio con Playwright. Pasaron tipos, compilación, 50 pruebas unitarias y 24 de navegador.
+- [ ] Confirmar en campo las veredas y cruces representados en la animación.
