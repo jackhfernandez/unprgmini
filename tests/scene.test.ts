@@ -16,7 +16,7 @@ import { campusRoute } from '../src/map/route.ts';
 import {
   buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
   paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, posgradoGateModel,
-  armsPlazaWalks, projectTrees, propSlots, sceneDrawOrder,
+  armsPlazaWalks, projectTrees, propSlots, sceneDrawOrder, wallFacing,
 } from '../src/map/scene.ts';
 import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
@@ -865,5 +865,31 @@ test('la Plaza de Armas deja libres sus paseos, la explanada y la fuente, y proy
   for (let turn = 0; turn < 8; turn++) {
     const ids = sceneDrawOrder(city, turn).map(({ id }) => id);
     for (const id of ['plaza-obelisco-0', 'plaza-obelisco-1', 'plaza-fuente']) assert.equal(ids.filter((item) => item === id).length, 1);
+  }
+});
+
+test('el muro perimetral rodea el campus, se abre en la entrada y los portones y deja transparente el frente según el giro', () => {
+  const wall = scene.perimeterWall;
+  const ring = scene.campus.ring;
+  assert.ok(wall.length > 300);
+  const length = wall.reduce((sum, { a, b }) => sum + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+  assert.ok(length > 2000, `muro corto: ${length.toFixed(0)} m`);
+  for (const { a, b, normal } of wall) {
+    const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    assert.ok(!pointInRing([middle[0] + normal[0], middle[1] + normal[1]], ring), 'la normal debe apuntar afuera');
+    assert.ok(pointInRing([middle[0] - normal[0], middle[1] - normal[1]], ring));
+  }
+  const near = (at: Point, radius: number) => wall.some(({ a, b }) => {
+    const [x, y] = closestPointOnSegment(at, a, b);
+    return Math.hypot(x - at[0], y - at[1]) < radius;
+  });
+  for (const [at, radius] of [[toWorld(entrance), 11], [toWorld(posgradoGate.position), 5.5], [toWorld(busGate.position), 4.5]] as const) {
+    assert.ok(!near(at, radius), 'el muro no debe cerrar la entrada ni los portones');
+  }
+  for (let turn = 0; turn < 8; turn++) {
+    const front = wall.filter((piece) => wallFacing(piece, turn) > 0.02).length;
+    assert.ok(front > 50 && front < wall.length - 50, `giro ${turn}: ${front} tramos de frente`);
+    const ids = new Set(sceneDrawOrder(scene, turn).map(({ id }) => id).filter((id) => id.startsWith('muro-')));
+    assert.equal(ids.size, wall.length);
   }
 });
