@@ -179,6 +179,9 @@ export const parkPaths: readonly (readonly LonLat[])[] = [
   [[-79.9057989, -6.7075033], [-79.9057998, -6.7077602]],
 ];
 
+// Hornacina junto al vestíbulo de 708346933. Posición artística frente al muro norte.
+export const courtyardShrine: LonLat = [-79.908469, -6.707616];
+
 // Pequeño altar de la Virgen en el cruce de los caminos: vitrina sobre pedestal (observación
 // plaza-virgencita del levantamiento). El pin de la ficha conserva su coordenada de campo.
 export const virginShrine: { position: LonLat; tangent: readonly [number, number] } = {

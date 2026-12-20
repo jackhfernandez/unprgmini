@@ -1,6 +1,6 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
-  buildingArt, buildingPassages, busArrivalArea, busGate, busStop, closedKiosk, coliseumCourtId, drinkingFountain, entrance,
+  buildingArt, buildingPassages, busArrivalArea, busGate, busStop, closedKiosk, coliseumCourtId, courtyardShrine, drinkingFountain, entrance,
   hedgedFootways, landmarkTrees, parkPaths, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
@@ -1250,6 +1250,34 @@ export function busGateModel(theme: Theme): Model {
   };
 }
 
+// Hornacina de piedra del patio. El arco y la imagen miran hacia la explanada.
+function courtyardShrineModel(palette: Palette): Model {
+  const stone = palette.slateShade;
+  const niche: Decal[] = [
+    { face: 'front', span: [-0.4, 0.4], z: [0.57, 1.92], color: palette.passage },
+    { face: 'front', span: [-0.26, 0.26], z: [1.91, 2.06], color: palette.passage },
+    { face: 'front', span: [-0.29, 0.29], z: [0.63, 1.14], color: '#80a4bc' },
+    { face: 'front', span: [-0.19, 0.19], z: [1.12, 1.71], color: palette.lamp },
+    { face: 'front', span: [-0.11, 0.11], z: [0.63, 1.2], color: palette.glint },
+    { face: 'front', span: [-0.1, 0.1], z: [1.35, 1.57], color: '#ca936a' },
+  ];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const v = side * (i % 2 ? 0.47 : 0.55);
+      niche.push({ face: 'front', span: [v - 0.07, v + 0.07], z: [0.62 + i * 0.3, 0.78 + i * 0.3], color: palette.curb });
+    }
+  }
+  return {
+    footprint: { u: [-0.5, 0.5], v: [-0.8, 0.8] },
+    blocks: [
+      { u: [-0.5, 0.5], v: [-0.8, 0.8], z: [0, 0.48], layer: 0, color: palette.border,
+        decals: [{ face: 'front', span: [-0.3, 0.3], z: [0.06, 0.38], color: palette.plaster }] },
+      { u: [-0.38, 0.38], v: [-0.64, 0.64], z: [0.48, 2.07], layer: 1, color: stone, decals: niche },
+      { u: [-0.4, 0.4], v: [-0.65, 0.65], z: [2.07, 2.36], layer: 2, color: stone, inset: { left: 0.3, right: 0.3 } },
+    ],
+  };
+}
+
 // Altar de la Virgen: pedestal claro con una vitrina y la imagen dentro (arte aproximado).
 function shrineModel(palette: Palette): Model {
   const glass = '#a9c6cf';
@@ -1699,6 +1727,7 @@ function collectSceneItems(
     });
   }
   if (scene.plaza) addModel('monument', scene.plaza.center, monumentModel(palette), 1.3, [1, 0]);
+  addModel('courtyard-shrine', toWorld(courtyardShrine), courtyardShrineModel(palette), 1.6, [0, -1]);
   addModel('virgin-shrine', toWorld(virginShrine.position), shrineModel(palette), 1.7, virginShrine.tangent);
   addModel('drinking-fountain', toWorld(drinkingFountain.position), fountainModel(palette), 1.4, drinkingFountain.tangent);
   addModel('bus-stop', toWorld(busStop), busStopModel(palette), 1.25, [0.334, 0.942]);
