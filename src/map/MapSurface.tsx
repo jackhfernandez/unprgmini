@@ -8,6 +8,7 @@ import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherB
 import type { MapMode, PavilionEntry, Scene, Theme } from './scene.ts';
 import { pavilionExposedWing, stairSize, toPlan, type PavilionLayout } from './pavilion.ts';
 import { pavilionPeopleFrame, preparePavilionPeople } from './pavilionPeople.ts';
+type CampusPeopleModule = typeof import('./campusPeople.ts');
 import { drawBusSprite, drawCarSprite, drawCyclist, drawPersonModel, drawPersonSprite, rasterizePendingSprites, walkPhase, type Pose } from './models.ts';
 import { carPalette, personPalette, pickCarStyle, sampleRoute, shuttleSample, type PersonPalette, type RouteSample } from './sprites.ts';
 import { courtBall, courtPlayersAt, type CourtPlayerPose } from './sports.ts';
@@ -128,6 +129,21 @@ export function MapSurface({
   })), [theme, trafficActors.pedestrians]);
   const pavilionPalettes = useMemo(() => new Map(pavilionPlan.actors.map((actor) => [actor.id, personPalette(theme, actor.id)])),
     [pavilionPlan.actors, theme]);
+  // Los estudiantes del resto del campus son ambientación: su simulación llega en un módulo aparte, sin
+  // retrasar el primer dibujo del mapa.
+  const [campusPeople, setCampusPeople] = useState<CampusPeopleModule>();
+  useEffect(() => {
+    let active = true;
+    void import('./campusPeople.ts').then((module) => {
+      if (active) setCampusPeople(module);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const campusPlan = useMemo(() => campusPeople?.prepareCampusPeople(scene, pavilionPlan), [campusPeople, scene, pavilionPlan]);
+  const campusPalettes = useMemo(() => new Map(campusPeople && campusPlan
+    ? campusPeople.campusPersonIds(campusPlan).map((id) => [id, personPalette(theme, id)]) : []), [campusPeople, campusPlan, theme]);
   const pavilionById = useMemo(() => new Map(pavilionEntries.map((entry) => [entry.id, entry])), [pavilionEntries]);
   const sportsPalettes = useMemo(() => new Map(pickup?.courts.map(({ id, game }) => [
     id,
@@ -439,6 +455,15 @@ export function MapSurface({
           }
           group.push(person);
         }
+        const campusFrame = campusPeople && campusPlan
+          ? campusPeople.campusPeopleFrame(campusPlan, elapsed, theme, currentNightElapsed) : [];
+        for (const person of campusFrame) {
+          const palette = campusPalettes.get(person.id);
+          if (!palette) continue;
+          addActor(person.point, (x, y) => {
+            drawPerson({ x, y, scale, turn: camera.turn, tangent: person.tangent }, person.phase, palette);
+          }, 'person');
+        }
         for (const pavilion of pavilionPlan.pavilions) {
           const entry = pavilionById.get(pavilion.id);
           if (!entry) continue;
@@ -576,8 +601,8 @@ export function MapSurface({
       context.clearRect(0, 0, element.width, element.height);
     };
   }, [
-    animation, detailed, dpr, explorerMode, explorerPalette, mode, pavilionById, pavilionPalettes, pavilionPlan,
-    pickup, preparedPedestrians, preparedVehicles, ready, silhouettes, sportsPalettes, theme, trafficActors, trees, walkway,
+    animation, campusPalettes, campusPeople, campusPlan, detailed, dpr, explorerMode, explorerPalette, mode, pavilionById, pavilionPalettes,
+    pavilionPlan, pickup, preparedPedestrians, preparedVehicles, ready, silhouettes, sportsPalettes, theme, trafficActors, trees, walkway,
   ]);
 
   useLayoutEffect(() => syncTraffic.current?.(), [camera, view, explorer, steering, spriteScale]);

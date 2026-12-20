@@ -300,6 +300,15 @@ export const drinkingFountain: { position: LonLat; tangent: readonly [number, nu
   tangent: [1, 0],
 };
 
+// Portón peatonal junto a la esquina oeste del Comedor: el sendero OSM 1209870923 cruza aquí el cerco
+// hacia Emiliano Niño (nodo compartido con 1209870976). Por él salen los estudiantes a la fila del
+// almuerzo, que se forma en la vereda frente al ingreso. La fila y su hora son ambientación.
+export const comedorGate: LonLat = [-79.9097777, -6.7056594];
+
+// Paso por suelo abierto detrás del Comedor, entre los nodos de los senderos OSM 1209870884 y 1209870976.
+// Solo lo usa la animación para llegar al portón; no se dibuja ni entra en las indicaciones al visitante.
+export const comedorApproach: readonly LonLat[] = [[-79.9091829, -6.7058018], [-79.909788, -6.7057999]];
+
 // Composición orientativa del Parque Infantil de Lambayeque (relación OSM 1338542), en metros al
 // este y al sur del centro de su recuadro. Se tomó de una vista satelital y de una panorámica de la
 // esquina Junín con Emiliano Niño (febrero de 2025) como referencia visual: no son mediciones, no se

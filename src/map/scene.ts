@@ -1,6 +1,6 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
-  armsPlaza, buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, courtyardShrine, drinkingFountain, entrance,
+  armsPlaza, buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, comedorGate, courtyardShrine, drinkingFountain, entrance,
   hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
@@ -111,7 +111,12 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     const angle = index / 20 * Math.PI * 2;
     return [shrine[0] + Math.cos(angle) * 5.5, shrine[1] + Math.sin(angle) * 5.5];
   })];
-  const trees = plantTrees(areas, [...streets, ...passages], coverage, plaza?.perimeter, [...patches, arrivalArea]);
+  // El Comedor da a Emiliano Niño: su fachada hace de cerco y una vereda la recorre desde el portón peatonal.
+  const comedor = comedorFrontage(areas, toWorld(comedorGate));
+  const sidewalks: Street[] = comedor
+    ? [{ id: 'vereda-comedor', kind: 'path', highway: 'footway', surface: 'concreto', points: comedor.sidewalk }]
+    : [];
+  const trees = plantTrees(areas, [...streets, ...passages, ...sidewalks], coverage, plaza?.perimeter, [...patches, arrivalArea]);
   const pavilion = areas.find(({ id }) => id === pavilionCourtyard.building);
   const courtyard = pavilion && makePavilionCourtyard(pavilion);
   if (courtyard) trees.push(...courtyard.trees);
@@ -164,7 +169,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
       trees.push({ position: [x + east, y - 4.1], radius: 2.1, rise: 1.9, shrub: true });
     }
   }
-  const perimeterWall = makePerimeterWall(campus.ring, mapStreets);
+  const perimeterWall = makePerimeterWall(campus.ring, mapStreets, sidewalks.map(({ points }) => points));
   const labels = Object.entries(streetLabels).map(([name, position]) => ({ name, position: toWorld(position) }));
   const accesses = fieldAccesses.map(({ position, kind }) => ({ position: toWorld(position), kind }))
     .filter(({ position }) => pointInRing(position, coverage));
@@ -191,7 +196,55 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
       }
     }
   }
-  return { campus, courtyard, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin, perimeterWall };
+  return { campus, courtyard, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, sidewalks, comedor, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin, perimeterWall };
+}
+
+export type ComedorFrontage = {
+  id: string;
+  /** Esquinas este y oeste de la fachada a Emiliano Niño. */
+  east: Point;
+  west: Point;
+  length: number;
+  /** Unitario de este a oeste a lo largo de la fachada. */
+  along: Point;
+  /** Unitario hacia la calle. */
+  normal: Point;
+  /** Punto a `fromEast` metros de la esquina este, desplazado `out` metros desde la fachada hacia la calle. */
+  at: (fromEast: number, out: number) => Point;
+  /** Centro del ingreso acristalado (bahías 5 a 7 de 11 del dibujo), en metros desde la esquina este. */
+  doorFromEast: number;
+  gate: Point;
+  /** Portón proyectado sobre la línea de la fachada, en metros desde la esquina este. */
+  gateFromEast: number;
+  /** Eje de la vereda de 2,5 m: del portón a la esquina este, a 1,25 m de la fachada. */
+  sidewalk: Point[];
+};
+
+/**
+ * Frente largo del Comedor, el mismo que pinta su fachada. El ingreso da a Emiliano Niño, así que la fachada
+ * hace de cerco: el muro se abre a lo largo de la vereda que va del portón peatonal a la esquina este.
+ */
+export function comedorFrontage(areas: readonly Area[], gate: Point): ComedorFrontage | undefined {
+  const area = areas.find(({ id, kind }) => kind === 'building' && buildingArt[id]?.facade === 'comedor');
+  if (!area) return undefined;
+  const { ring } = area;
+  const index = ring.findIndex(([x], i) => x - ring[(i + 1) % ring.length][0] > 40);
+  if (index < 0) return undefined;
+  const east = ring[index];
+  const west = ring[(index + 1) % ring.length];
+  const length = Math.hypot(west[0] - east[0], west[1] - east[1]);
+  const along: Point = [(west[0] - east[0]) / length, (west[1] - east[1]) / length];
+  let normal: Point = [-along[1], along[0]];
+  const middle: Point = [(east[0] + west[0]) / 2 + normal[0] * 0.5, (east[1] + west[1]) / 2 + normal[1] * 0.5];
+  if (pointInRing(middle, ring)) normal = [-normal[0], -normal[1]];
+  const at = (fromEast: number, out: number): Point => [
+    east[0] + along[0] * fromEast + normal[0] * out, east[1] + along[1] * fromEast + normal[1] * out,
+  ];
+  const gateFromEast = (gate[0] - east[0]) * along[0] + (gate[1] - east[1]) * along[1];
+  return {
+    id: area.id, east, west, length, along, normal, at, doorFromEast: length * 6 / 11, gate, gateFromEast,
+    sidewalk: [gate, at(gateFromEast, 1.25), at(0, 1.25)],
+  };
 }
 
 function makePavilionCourtyard(area: Area) {
@@ -1354,9 +1407,12 @@ export const perimeterWallHeight = 3;
 
 /**
  * Muro del campus sobre el perímetro OSM, en tramos cortos para ordenarlos por profundidad. Se abre en
- * la entrada, los portones y donde una calle o un sendero cruza el perímetro. `normal` apunta afuera.
+ * la entrada, los portones y donde una calle o un sendero cruza el perímetro. Tampoco se levanta junto a
+ * `frontages`, las veredas de una fachada que hace de cerco (el Comedor). `normal` apunta afuera.
  */
-export function makePerimeterWall(ring: readonly Point[], streets: readonly Street[]): WallPiece[] {
+export function makePerimeterWall(
+  ring: readonly Point[], streets: readonly Street[], frontages: readonly (readonly Point[])[] = [],
+): WallPiece[] {
   const openings: { at: Point; radius: number }[] = [
     { at: toWorld(entrance), radius: 12.5 },
     { at: toWorld(posgradoGate.position), radius: 7 },
@@ -1379,6 +1435,10 @@ export function makePerimeterWall(ring: readonly Point[], streets: readonly Stre
     }
   });
   const closed = (point: Point) => openings.some(({ at, radius }) => Math.hypot(point[0] - at[0], point[1] - at[1]) < radius);
+  const fronted = (point: Point) => frontages.some((line) => line.slice(1).some((end, index) => {
+    const [x, y] = closestPointOnSegment(point, line[index], end);
+    return Math.hypot(point[0] - x, point[1] - y) < 3.2;
+  }));
   const pieces: WallPiece[] = [];
   ring.forEach((a, index) => {
     const b = ring[(index + 1) % ring.length];
@@ -1391,7 +1451,8 @@ export function makePerimeterWall(ring: readonly Point[], streets: readonly Stre
     for (let step = 0; step < count; step++) {
       const start: Point = [a[0] + (b[0] - a[0]) * step / count, a[1] + (b[1] - a[1]) * step / count];
       const end: Point = [a[0] + (b[0] - a[0]) * (step + 1) / count, a[1] + (b[1] - a[1]) * (step + 1) / count];
-      if (closed(start) || closed(end) || closed([(start[0] + end[0]) / 2, (start[1] + end[1]) / 2])) continue;
+      const middle: Point = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2];
+      if (closed(start) || closed(end) || closed(middle) || fronted(middle)) continue;
       pieces.push({ a: start, b: end, normal });
     }
   });
@@ -2684,6 +2745,8 @@ export function renderBase(
   }
   context.restore();
   context.restore();
+  // La vereda del Comedor cubre el borde de Emiliano Niño: va sobre la calzada y fuera del recorte del campus.
+  paintStreets(context, scene.sidewalks, turn, routePalette);
   // El recorrido se dibuja en el suelo, antes de todos los volúmenes.
   if (route && route.length > 1) {
     const points = route.map((point) => project(point, turn));
