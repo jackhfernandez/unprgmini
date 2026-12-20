@@ -459,7 +459,7 @@ test('el orden unificado de escena y fachadas cóncavas evita oclusiones inverti
     const ordered = sceneDrawOrder(scene, turn, 'day', trees);
     assert.equal(ordered.filter(({ id }) => id === 'closed-kiosk').length, 1);
     assert.equal(ordered.filter(({ id }) => id === 'walkway-kiosk').length, 1);
-    for (const id of ['bus-stop', 'coliseum', 'practice-wall', 'posgrado-gate', 'bus-gate', 'entrance']) {
+    for (const id of ['courtyard-shrine', 'virgin-shrine', 'bus-stop', 'coliseum', 'practice-wall', 'posgrado-gate', 'bus-gate', 'entrance']) {
       assert.equal(ordered.filter((item) => item.id === id).length, 1, `${id} giro ${turn}`);
     }
 

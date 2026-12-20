@@ -132,3 +132,4 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 
 - [x] Diferenciar las fachadas de 708346933 y 708346934. Revisadas con Playwright en escritorio y móvil desde dos ángulos, con compilación, tipos, 48 pruebas unitarias y 24 de navegador correctas.
 - [ ] Confirmar en campo la correspondencia de las fachadas y localizar el quiosco azul y el bloque naranja del fondo antes de intervenirlos.
+- [x] Dibujar la hornacina de la Virgen junto al vestíbulo. Verificada de frente en móvil y escritorio y comprobada la presencia de ambos altares en los ocho giros.

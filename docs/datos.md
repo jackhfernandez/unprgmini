@@ -83,3 +83,5 @@ En un mensaje se pueden escribir coordenadas como `latitud, longitud`. Al incorp
 ### Patio occidental
 
 Las huellas OSM 708346933 y 708346934 reciben arte original de vestíbulo acristalado y galería, respectivamente. La panorámica de septiembre de 2021 compartida por el colaborador, quien indicó que el aspecto se mantiene, sirvió solo de referencia visual. La asignación a las huellas, las alturas gráficas y las caras ocultas son aproximadas. No se incorporaron imágenes ni geometría de Google Maps.
+
+El colaborador identificó una imagen de la Virgen a la izquierda del vestíbulo. La hornacina de piedra se dibuja a escala ampliada con posición aproximada, sin ficha propia. Es independiente del altar de la Plaza de la Virgencita.
