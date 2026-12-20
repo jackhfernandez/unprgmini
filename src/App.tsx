@@ -6,7 +6,7 @@ import {
 import type { ComponentProps } from 'react';
 import { campus, coverage, directory, urbanFeatures } from './data/campus.ts';
 import { entrance } from './data/landmarks.ts';
-import { fieldBuildings } from './data/levantamiento.ts';
+import { fieldBuildings, fieldGroves } from './data/levantamiento.ts';
 import { placeUrl, searchPlaces } from './domain/campus.ts';
 import type { Place, Point } from './domain/campus.ts';
 import { MapSurface } from './map/MapSurface.tsx';
@@ -18,7 +18,7 @@ import type { TravelMode } from './map/route.ts';
 import { createScene } from './map/scene.ts';
 import type { MapMode, Theme } from './map/scene.ts';
 
-const scene = createScene([...campus, ...fieldBuildings], coverage, urbanFeatures);
+const scene = createScene([...campus, ...fieldBuildings, ...fieldGroves], coverage, urbanFeatures);
 const motionPreference = '(prefers-reduced-motion: reduce)';
 
 function placeFromLocation(): Place | undefined {

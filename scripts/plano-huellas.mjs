@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { removedBuildings, splitBuildings } from '../src/data/landmarks.ts';
-import { fieldBuildings } from '../src/data/levantamiento.ts';
+import { fieldBuildings, fieldGroves } from '../src/data/levantamiento.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
 
 const repo = (path) => new URL(`../${path}`, import.meta.url);
@@ -56,7 +56,7 @@ const pieces = [
   `<polygon points="${path(boundary)}" fill="#ede6d6" stroke="#777064" stroke-width="2"/>`,
 ];
 
-for (const feature of features) {
+for (const feature of [...features, ...fieldGroves]) {
   const { kind } = feature.properties;
   if (feature.geometry.type === 'LineString') {
     pieces.push(`<polyline points="${path(feature.geometry.coordinates.map(toWorld))}" fill="none" stroke="${kind === 'road' ? '#b2b9b6' : '#c9b99e'}" stroke-width="${kind === 'road' ? 3 : 1.3}"/>`);

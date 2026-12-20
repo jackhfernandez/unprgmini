@@ -4,14 +4,14 @@ import { test } from 'node:test';
 import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
 import { buildingArt, busGate, closedKiosk, posgradoGate } from '../src/data/landmarks.ts';
-import { fieldBuildings } from '../src/data/levantamiento.ts';
+import { fieldBuildings, fieldGroves } from '../src/data/levantamiento.ts';
 import { pavilionLayout, stairFootprint } from '../src/map/pavilion.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
 
 const directory: Place[] = JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url), 'utf8'));
 const loadGeometry = (name: string): CampusFeature[] =>
   JSON.parse(readFileSync(new URL(`../src/data/${name}.geojson`, import.meta.url), 'utf8')).features;
-const features = [...loadGeometry('campus'), ...fieldBuildings, ...loadGeometry('lambayeque')];
+const features = [...loadGeometry('campus'), ...fieldBuildings, ...fieldGroves, ...loadGeometry('lambayeque')];
 
 test('el directorio contiene referencias consistentes a la geometría', () => {
   assert.equal(new Set(features.map(({ id }) => id)).size, features.length);
@@ -62,7 +62,7 @@ test('los cuatro pabellones en Z tienen huellas distintas y los lugares pendient
     assert.equal(place?.featureId, `osm-way-${id}`);
     assert.equal(buildingArt[place.featureId]?.facade, 'gallery');
   });
-  for (const id of ['ingenieria-computacion-informatica', 'losa-comedor', 'medicina-veterinaria', 'agronomia', 'faceac']) {
+  for (const id of ['ingenieria-computacion-informatica', 'losa-comedor', 'agronomia', 'faceac']) {
     const place = directory.find((item) => item.id === id);
     assert.ok(place, id);
     assert.equal(place.position, undefined, id);

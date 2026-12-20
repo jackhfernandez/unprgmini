@@ -12,7 +12,10 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
   - Avance: el segundo levantamiento documenta letreros y entradas en Rectorado, Vicerrectorado, Bienestar, Posgrado y Arquitectura. Falta completar las mediciones y los accesos de otros sitios.
 - [x] Incorporar los cuatro pabellones en Z: OSM [708346927](https://www.openstreetmap.org/way/708346927), [708346929](https://www.openstreetmap.org/way/708346929), [708346928](https://www.openstreetmap.org/way/708346928) y [708346932](https://www.openstreetmap.org/way/708346932), de este a oeste. El primero cuenta con foto y coordenada de campo.
 - [ ] Identificar las facultades de las huellas [708346946](https://www.openstreetmap.org/way/708346946) y [708346948](https://www.openstreetmap.org/way/708346948); una de ellas sería Ingeniería Mecánica, sin confirmar cuál.
-- [ ] Confirmar las áreas administrativas del oeste del sector piloto: huellas [708346941](https://www.openstreetmap.org/way/708346941), [1209870892](https://www.openstreetmap.org/way/1209870892), [1209870893](https://www.openstreetmap.org/way/1209870893), [1209870894](https://www.openstreetmap.org/way/1209870894), [1209870914](https://www.openstreetmap.org/way/1209870914), [1209870915](https://www.openstreetmap.org/way/1209870915) y [1209870916](https://www.openstreetmap.org/way/1209870916).
+  - Avance: se añadieron perfiles de color a partir de F249–F254, sin atribuirles un nombre.
+- [ ] Confirmar las áreas administrativas del oeste del sector piloto: huellas [1209870892](https://www.openstreetmap.org/way/1209870892), [1209870893](https://www.openstreetmap.org/way/1209870893), [1209870894](https://www.openstreetmap.org/way/1209870894), [1209870914](https://www.openstreetmap.org/way/1209870914) y [1209870915](https://www.openstreetmap.org/way/1209870915).
+  - Avance: F015 y F075 identifican las huellas `708346941` (Entomología) y `1209870916` (Microbiología) a lados opuestos del sendero; F095–F097 identifican el frente de Veterinaria `1209870924`.
+- [ ] Confirmar las huellas de las nuevas fichas creadas por letrero: FEDURG, talleres de Enfermería, Responsabilidad Social, Fitopatología, Escuela de Arte, FACHSE, FICSA, LIBUN y Laboratorio de Pesquería A.
 - [x] Incorporar la puerta, las plazas, el Coliseo, las tres losas y Vicerrectorado a partir del levantamiento propio.
 - [x] Vincular Rectorado y Vicerrectorado a su huella compartida e incorporar un contorno aproximado para Arquitectura con base en la hoja y el nuevo recorrido fotográfico.
 - [ ] Medir el contorno y la altura de Arquitectura y confirmar el nombre del edificio donde funciona el Centro de Idiomas.
@@ -21,7 +24,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Registrar en OpenStreetMap `building:levels` de los edificios identificados y volver a importar con `npm run data:osm`.
 - [x] Revisar las fotos propias y la hoja de coordenadas de `../fotos_unprg/`.
 - [x] Clasificar las 131 fotos del 17 de diciembre y registrar pisos visibles, colores, diseño y correspondencias en los [CSV del levantamiento](levantamientos/2026-12-17-fotos.csv). Añadir fichas sin pin para Veterinaria, Agronomía y FACEAC a partir de sus letreros.
-- [ ] Confirmar las huellas de Veterinaria, Agronomía, FACEAC y los bloques sin identificar del levantamiento; separar por edificio las fotos de entorno antes de reutilizar sus alturas.
+- [ ] Confirmar el contorno exacto del bloque verde de Veterinaria y las huellas de Agronomía, FACEAC y los bloques sin identificar del levantamiento; separar por edificio las fotos de entorno antes de reutilizar sus alturas.
 - [x] Identificar la losa de vóley frente al Coliseo con la huella OSM [1582400540](https://www.openstreetmap.org/way/1582400540) y la indicación local.
 
 ## 2. Maqueta y cobertura
@@ -39,6 +42,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Confirmar con medidas el ancho del pasillo y verificar la posición de las escaleras para los Pabellones 2–4. Las fotos nuevas muestran las escaleras de ida y vuelta en el Pabellón 1.
 - [x] Actualizar las fachadas de los pabellones en Z, Biblioteca, Vicerrectorado, Idiomas, Posgrado y el almacén con colores y patrones del levantamiento.
 - [x] Actualizar Arquitectura, Biblioteca y Bienestar con el segundo levantamiento; dibujar las huellas sin perfil de campo con colores neutros. Registrar tramos de concreto, senderos y puntos de rampa o rebaje que se localizaron en las fotos.
+- [ ] Verificar en navegador la arboleda del Vicerrectorado hasta el óvalo, los perfiles de fachada contrastados con las fotos y los enlaces a las fichas identificadas por sus rótulos.
 - [x] Incorporar el Parque Infantil, la Plaza de Armas y la iglesia San Pedro como entorno urbano con fichas y enlaces directos.
 - [x] Dibujar las gradas y los muros del Coliseo al aire libre, la cancha con red de vóley y el muro turquesa delante de las losas.
 - [ ] Medir en campo el contorno y la altura de los muros deportivos y la posición exacta del muro turquesa.

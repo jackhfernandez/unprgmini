@@ -125,6 +125,16 @@
     "source": { "label": "Foto y coordenada de campo" }
   },
   {
+    "id": "arboleda-vicerrectorado",
+    "name": "Arboleda frente al Vicerrectorado",
+    "category": "Espacio común",
+    "aliases": ["área verde", "bosque", "zoológico", "arboleda del óvalo"],
+    "position": [-79.906021, -6.706759],
+    "featureId": "campo-arboleda-vicerrectorado",
+    "description": "Área verde entre la entrada y el óvalo de la Plaza del Saber, frente al Vicerrectorado. Las fotos muestran árboles grandes, tramos de césped, claros de tierra y una vereda junto a la calzada.",
+    "source": { "label": "Fotos F221–F233 e indicación local · contorno aproximado de campo" }
+  },
+  {
     "id": "vicerrectorado",
     "name": "Vicerrectorado",
     "category": "Administración",
@@ -232,8 +242,11 @@
     "name": "Facultad de Medicina Veterinaria",
     "category": "Facultad",
     "aliases": ["FMV", "veterinaria"],
-    "description": "El letrero está en un bloque con tres niveles visibles, marcos verde claro y ocre, y paneles crema. Su huella exacta está pendiente de confirmar.",
-    "source": { "label": "Foto del letrero del 17 de diciembre de 2026 · ubicación exacta pendiente" }
+    "position": [-79.909788, -6.706898],
+    "featureId": "osm-way-1209870924",
+    "description": "El ingreso rotulado junto al final de la vía de servicio tiene marcos ocres, paños crema y un pórtico gris. En el mismo sector hay otro bloque de Veterinaria con marcos verde claro y escalera exterior.",
+    "accessibility": "En la foto se ve un rebaje azul junto al ingreso principal.",
+    "source": { "label": "Letrero de fachada F095 y F097 · plano señalizado F075 y huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870924" }
   },
   {
     "id": "agronomia",
@@ -242,6 +255,103 @@
     "aliases": [],
     "description": "La facultad se reconoce por el letrero y el mural pintado sobre una fachada baja, crema y ocre. Su huella exacta está pendiente de confirmar.",
     "source": { "label": "Foto del letrero del 17 de diciembre de 2026 · ubicación exacta pendiente" }
+  },
+  {
+    "id": "fedurg",
+    "name": "FEDURG — Sindicato de Docentes UNPRG",
+    "category": "Administración",
+    "aliases": ["sindicato docente", "sindicato de docentes"],
+    "description": "El local rotulado FEDURG tiene dos plantas visibles, un frente crema con franjas granates y una hilera de ventanales oscuros. Está junto a los talleres de Enfermería.",
+    "accessibility": "Se observa una rampa azul junto a la fachada.",
+    "source": { "label": "Letrero de fachada F009 y plano señalizado F075 · huella por confirmar" }
+  },
+  {
+    "id": "talleres-enfermeria",
+    "name": "Talleres de la Facultad de Enfermería",
+    "category": "Académico",
+    "aliases": ["enfermería", "taller 1", "taller 2"],
+    "description": "Las puertas junto al local FEDURG llevan los rótulos «Taller N.º 1» y «Taller N.º 2». El frente es bajo, de color crema y ocre, con rejas oscuras.",
+    "source": { "label": "Rótulos de las puertas en F009 · huella por confirmar" }
+  },
+  {
+    "id": "responsabilidad-social",
+    "name": "Dirección de Responsabilidad Social Universitaria",
+    "category": "Administración",
+    "aliases": ["DRSU", "responsabilidad social"],
+    "description": "Local de una planta con letrero sobre la puerta, pilares ocres, paños crema y rejas oscuras. El plano señalizado lo identifica con el número 55.",
+    "accessibility": "Se ve un escalón en el frente fotografiado.",
+    "source": { "label": "Letrero de fachada F019 y plano señalizado F075 · huella por confirmar" }
+  },
+  {
+    "id": "microbiologia-ciencias-biologicas",
+    "name": "Microbiología — Facultad de Ciencias Biológicas",
+    "category": "Académico",
+    "aliases": ["laboratorio de microbiología", "ciencias biológicas", "FCCBB"],
+    "position": [-79.907929, -6.706429],
+    "featureId": "osm-way-1209870916",
+    "description": "El rótulo azul «Microbiología · Ciencias Biológicas» está en un frente crema enmarcado en ocre, junto al sendero que lo separa del Laboratorio de Entomología.",
+    "accessibility": "Se ve un rebaje azul en el acceso al sendero.",
+    "source": { "label": "Rótulo F015 y edificio 50 del plano señalizado F075 · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870916" }
+  },
+  {
+    "id": "laboratorio-entomologia",
+    "name": "Laboratorio de Entomología — Facultad de Agronomía",
+    "category": "Académico",
+    "aliases": ["entomología", "laboratorio de agronomía"],
+    "position": [-79.907951, -6.706568],
+    "featureId": "osm-way-708346941",
+    "description": "El letrero está sobre la entrada en el flanco que da al sendero de Microbiología. El volumen más alto tiene tres niveles visibles, con paños crema y marcos ocres y grises.",
+    "accessibility": "El sendero contiguo tiene un rebaje señalado en azul.",
+    "source": { "label": "Rótulo F015 y edificio 49 del plano señalizado F075 · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346941" }
+  },
+  {
+    "id": "laboratorio-fitopatologia",
+    "name": "Laboratorio de Fitopatología — Facultad de Agronomía",
+    "category": "Académico",
+    "aliases": ["fitopatología", "mural de agronomía"],
+    "description": "El nombre del laboratorio figura dentro del escudo pintado en una fachada baja, crema y ocre, con un mural de plantas. Es un frente de Agronomía.",
+    "source": { "label": "Rótulo y mural en F043 · huella por confirmar" }
+  },
+  {
+    "id": "escuela-arte",
+    "name": "Escuela Profesional de Arte",
+    "category": "Académico",
+    "aliases": ["arte", "escuela profesional arte"],
+    "description": "El nombre de la escuela está en letras claras sobre un paño gris oscuro. El volumen blanco es de una planta y tiene una cubierta liviana.",
+    "accessibility": "Hay un rebaje azul frente al letrero.",
+    "source": { "label": "Letrero de fachada F033 y plano señalizado F075 · huella por confirmar" }
+  },
+  {
+    "id": "fachse",
+    "name": "Facultad de Ciencias Histórico Sociales y Educación",
+    "category": "Facultad",
+    "aliases": ["FACHSE", "histórico sociales", "educación"],
+    "description": "El panel de bienvenida identifica un bloque de tres niveles, con marcos ocres, paños crema y una escalera exterior gris. El plano señalizado muestra más de un bloque de la facultad.",
+    "source": { "label": "Panel de fachada F048 y plano señalizado F075 · huella por confirmar" }
+  },
+  {
+    "id": "ficsa",
+    "name": "Facultad de Ingeniería Civil, Sistemas y Arquitectura",
+    "category": "Facultad",
+    "aliases": ["FICSA", "ingeniería civil", "ingeniería de sistemas"],
+    "description": "El letrero pintado está en el extremo crema de un pabellón con marcos ocres, junto a un sendero arbolado. Es distinto del edificio blanco nuevo de Arquitectura.",
+    "source": { "label": "Letrero de fachada F167 y plano señalizado F075 · huella por confirmar" }
+  },
+  {
+    "id": "libreria-universitaria",
+    "name": "Librería Universitaria UNPRG (LIBUN)",
+    "category": "Servicio",
+    "aliases": ["LIBUN", "librería"],
+    "description": "La entrada con puertas de vidrio está bajo una galería de color crema y ocre, frente a un patio.",
+    "source": { "label": "Letrero de entrada F190 · pabellón por confirmar" }
+  },
+  {
+    "id": "laboratorio-pesqueria-a",
+    "name": "Laboratorio de Pesquería A — Facultad de Ciencias Biológicas",
+    "category": "Académico",
+    "aliases": ["pesquería", "pesquería A", "SL01LA76"],
+    "description": "Una placa azul identifica el Laboratorio de Pesquería A junto a una puerta de reja oscura y un pilar ocre.",
+    "source": { "label": "Placa de entrada F146 · pabellón por confirmar" }
   },
   {
     "id": "faceac",

@@ -1,8 +1,11 @@
 import type { LonLat } from '../domain/campus.ts';
 
-type Facade = 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo';
+type Facade = 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
-type BuildingArt = { facade: Facade; height: number; plan?: 'z'; roof?: 'slate'; };
+type BuildingArt = {
+  facade: Facade; height: number; plan?: 'z';
+  roof?: 'slate' | 'terracota'; trim?: 'menta' | 'gris';
+};
 
 // Alturas de dibujo orientativas. No representan mediciones ni se muestran en las fichas.
 export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
@@ -10,12 +13,18 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-708346929': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346928': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346932': { facade: 'gallery', height: 7.2, plan: 'z' },
+  'osm-way-708346941': { facade: 'reticula', height: 10.8, trim: 'gris' }, // Entomología, F014–F015.
+  'osm-way-708346946': { facade: 'reticula', height: 7.4, trim: 'gris' }, // F249–F251, bloque frente al cerco.
   'osm-way-708346947': { facade: 'bands', height: 15 },
+  'osm-way-708346948': { facade: 'reticula', height: 11.4 }, // F252–F254, alas del patio.
+  'osm-way-1209870916': { facade: 'reticula', height: 7.3 }, // Microbiología, F015.
+  'osm-way-1209870919': { facade: 'reticula', height: 10.8, trim: 'menta' }, // F078–F080 y F098–F100.
+  'osm-way-1209870924': { facade: 'reticula', height: 11.4, trim: 'gris' }, // F095 y F097, frente a la calle sin salida.
   'osm-way-1209870972': { facade: 'fins', height: 14 },
   'osm-way-1209870942': { facade: 'portico', height: 4.2 },
   'osm-way-1209870969': { facade: 'portico', height: 4.4, roof: 'slate' },
   'osm-way-1209870979': { facade: 'portico', height: 6.3, roof: 'slate' },
-  'osm-way-1209870978': { facade: 'warehouse', height: 5 },
+  'osm-way-1209870978': { facade: 'warehouse', height: 5, roof: 'terracota' },
   'campo-arquitectura': { facade: 'lamas-horizontales', height: 19, roof: 'slate' },
   'osm-way-91235681': { facade: 'templo', height: 13.5 },
 };
