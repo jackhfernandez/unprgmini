@@ -29,7 +29,7 @@ Otra captura anotada (diciembre de 2026) ajusta el parque frente a la Biblioteca
 
 El directorio incluye las plazas, el Coliseo al aire libre, las tres losas numeradas, la losa de vóley, Vicerrectorado y los cuatro pabellones en Z. El pin de Pabellón 1 proviene de la hoja; para 2–4 se usa un punto interior de cada huella, en el orden este–oeste confirmado localmente. El nuevo levantamiento confirma que Rectorado y Vicerrectorado comparten la huella `1209870942`; el plano los reúne en el número 18 y las fotos muestran sus entradas. Arquitectura se reconoce desde el Pabellón 1 y el pasaje al sur; se dibuja con un contorno orientativo de campo, independiente de OSM.
 
-El [perímetro OSM `369938579`](https://www.openstreetmap.org/way/369938579) de la Plaza del Saber se conserva como superficie y conexión de las vías. Los partidos en las losas y el básquet en el Coliseo son ambientación, sin atribuir horarios ni disponibilidad. El uso de vóley en la [losa `1582400540`](https://www.openstreetmap.org/way/1582400540) frente al Coliseo se basa en una indicación local, no en la animación.
+El [perímetro OSM `369938579`](https://www.openstreetmap.org/way/369938579) de la Plaza del Saber se dibuja como calzada alrededor del sendero peatonal. Los partidos en las losas y el básquet en el Coliseo son ambientación, sin atribuir horarios ni disponibilidad. El uso de vóley en la [losa `1582400540`](https://www.openstreetmap.org/way/1582400540) frente al Coliseo se basa en una indicación local, no en la animación.
 
 El importador guarda `bicycle` cuando OSM identifica una ciclovía o permite expresamente circular en bicicleta, y `oneWayForBicycles` cuando hay sentido restringido. El visor calcula recorridos a pie orientativos sobre vías interiores conectadas. La consulta OSM del 17 de diciembre de 2026 no confirmó una conexión ciclista desde la puerta; tampoco acredita el permiso de ingreso al campus.
 
@@ -85,3 +85,10 @@ En un mensaje se pueden escribir coordenadas como `latitud, longitud`. Al incorp
 Las huellas OSM 708346933 y 708346934 reciben arte original de vestíbulo acristalado y galería, respectivamente. La panorámica de septiembre de 2021 compartida por el colaborador, quien indicó que el aspecto se mantiene, sirvió solo de referencia visual. La asignación a las huellas, las alturas gráficas y las caras ocultas son aproximadas. No se incorporaron imágenes ni geometría de Google Maps.
 
 El colaborador identificó una imagen de la Virgen a la izquierda del vestíbulo. La hornacina de piedra se dibuja a escala ampliada con posición aproximada, sin ficha propia. Es independiente del altar de la Plaza de la Virgencita.
+
+
+### Plaza del Saber, paradero y Comedor
+
+Las panorámicas compartidas por el colaborador se usaron como referencia visual para arte original. No se incorporaron fotografías ni trazados de Google Maps. Los senderos y la calzada de la plaza proceden de OSM. Las veredas junto a las vías 1181202671 y 1582400543 y los dos cruces de la animación son aproximaciones gráficas, sin confirmación de señalización o accesibilidad.
+
+El paradero de recojo conserva su ubicación local y ahora tiene dos cubiertas, paneles claros y baranda azul. El frente ocre con celosías del Comedor se representa provisionalmente en H038 (OSM 1209870897), por su frente largo junto a Emiliano Niño y la referencia del plano señalizado. Falta confirmar el contorno en campo para vincular la ficha.

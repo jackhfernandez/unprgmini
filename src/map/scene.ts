@@ -10,7 +10,7 @@ import {
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
 } from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
-import { sampleRoute } from './sprites.ts';
+import { offsetPolyline, sampleRoute } from './sprites.ts';
 import { drawModel, modelPolygons } from './models.ts';
 import type { Block, Decal, Model } from './models.ts';
 import { courtLayout, type CourtLayout } from './sports.ts';
@@ -52,8 +52,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   const plazaPerimeter = streets.find(({ id }) => id === plazaPerimeterId)?.points;
   const plaza = plazaPath && plazaPerimeter ? { path: plazaPath, perimeter: plazaPerimeter, center: toWorld(plazaDelSaber) } : undefined;
   const lineKeys = new Set<string>();
-  const mapStreets = streets.filter(({ id, points, kind }) => {
-    if (plaza && id === plazaPerimeterId) return false;
+  const mapStreets = streets.filter(({ points, kind }) => {
     const forward = points.join(';');
     const backward = points.slice().reverse().join(';');
     const key = `${kind}:${forward < backward ? forward : backward}`;
@@ -82,6 +81,28 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
       points: [coliseumExit(coliseum)[1], toWorld(sportsCourtEntrances[coliseumCourtId])],
     });
   }
+  // Veredas de ambientación. Se apoyan en los ejes OSM y no forman parte de
+  // las indicaciones al visitante. Los cruces de la rotonda quedan transversales.
+  const pavilionPaths = streets.filter(({ kind }) => kind === 'path').map(({ points }) => points);
+  const approach = streets.find(({ id }) => id === 'osm-way-1181202671')?.points;
+  const east = streets.find(({ id }) => id === 'osm-way-1582400543')?.points;
+  const promenade = streets.find(({ id }) => id === 'osm-way-1209870948')?.points;
+  const crossings: Point[][] = [];
+  if (plaza && approach && plaza.path[12]) {
+    const sidewalk = offsetPolyline(approach.slice().reverse(), -4.9);
+    const [x, y] = plaza.center;
+    const entry: Point[] = [...sidewalk.slice(0, -1), [x + 8, y - 23], plaza.path[12]];
+    passages.push({ id: 'vereda-entrada', kind: 'path', highway: 'footway', points: entry });
+    pavilionPaths.push(entry);
+    crossings.push([[x + 7.9, y - 22], [x + 7.35, y - 13.6]], [[x, y + 15], [x, y + 22.5]]);
+  }
+  if (east && east.length >= 2 && promenade && promenade.length >= 2) {
+    const sidewalk = offsetPolyline(east.slice(-2), 6);
+    const junction = closestPointOnSegment(sidewalk[0], promenade.at(-2)!, promenade.at(-1)!);
+    const path = [junction, sidewalk[1]];
+    passages.push({ id: 'vereda-pabellon', kind: 'path', highway: 'footway', points: path });
+    pavilionPaths.push([promenade.at(-2)!, ...path]);
+  }
   // Explanada redonda alrededor del altar, en el cruce de los caminos del parque.
   const shrine = toWorld(virginShrine.position);
   const patches: Point[][] = [Array.from({ length: 20 }, (_, index): Point => {
@@ -106,7 +127,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   const accesses = fieldAccesses.map(({ position, kind }) => ({ position: toWorld(position), kind }))
     .filter(({ position }) => pointInRing(position, coverage));
   const urbanParks = areas.filter(({ urban, kind }) => urban && kind === 'green');
-  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks };
+  return { campus, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -358,7 +379,43 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const h = area.height;
     const [u0, v0] = layout ? toLocal(layout, area.ring[index]) : [0, 0];
     const [u1, v1] = layout ? toLocal(layout, area.ring[next]) : [0, 0];
-    if (length > 4 && facade === 'vestibulo') {
+    if (length > 4 && facade === 'comedor') {
+      // La cara larga que va de este a oeste mira a Emiliano Niño.
+      const front = area.ring[index][0] - area.ring[next][0] > 40;
+      const bays = front ? 11 : Math.max(1, Math.round(length / 6));
+      strip(0, 1, 0, h, ochre);
+      for (let bay = 0; bay < bays; bay++) {
+        const a = (bay + 0.07) / bays;
+        const b = (bay + 0.93) / bays;
+        const grille = front && (bay === 4 || bay === 7);
+        for (let floor = 0; floor < 3; floor++) {
+          const z = floor * h / 3;
+          strip(a, b, z + 0.24, z + 3.55, grille ? palette.galleryBack : plaster);
+          if (grille) {
+            if (detailed) for (let i = 1; i < 7; i++) {
+              const t = a + (b - a) * i / 7;
+              strip(t, t + 0.16 / length, z + 0.24, z + 3.55, palette.curb);
+              strip(a, b, z + i * 0.5, z + i * 0.5 + 0.11, palette.curb);
+            }
+          } else {
+            strip(a, b, z + 1, z + 3.4, palette.galleryDark);
+            strip(a, b, z + 1.2, z + 2.1, palette.window);
+            strip(a, b, z + 2.06, z + 2.32, palette.slateShade);
+          }
+        }
+      }
+      if (front) {
+        const left = 5 / bays;
+        const right = 7 / bays;
+        strip(left, right, 0, 3.5, palette.passage);
+        strip(left, right, 0, 0.32, palette.stone);
+        strip(left, right, 4, 9.3, palette.glint);
+        strip(left + 0.035, right - 0.01, 7.6, 10.8, palette.slateShade);
+        // Dos líneas de rotulación sugeridas a escala de la maqueta.
+        strip(0.47, 0.62, 5.5, 6.1, palette.galleryDark);
+        strip(0.52, 0.57, 4.8, 5.2, palette.galleryDark);
+      }
+    } else if (length > 4 && facade === 'vestibulo') {
       // El tramo norte retranqueado termina en el vestíbulo, en el extremo oeste.
       const [east, south] = area.ring[index];
       const [endEast, endSouth] = area.ring[next];
@@ -832,11 +889,19 @@ function streetStyle(street: Street) {
 function paintStreets(
   context: CanvasRenderingContext2D, streets: readonly Street[], turn: number, palette: Palette, patches: readonly (readonly Point[])[] = [],
 ) {
+  // Aplicar la inclinación también al ancho evita que una calzada tape
+  // el sendero paralelo al girar la cámara.
+  context.save();
+  context.scale(1, tilt);
+  const ground = (point: Point): Point => {
+    const [x, y] = project(point, turn);
+    return [x, y / tilt];
+  };
   const lines = streets.map((street) => ({
-    ...streetStyle(street), surface: street.surface, points: street.points.map((point) => project(point, turn)),
+    ...streetStyle(street), surface: street.surface, points: street.points.map(ground),
   }));
-  const areas = patches.map((patch) => patch.map((point) => project(point, turn)));
-  for (const path of [false, true]) {
+  const areas = patches.map((patch) => patch.map(ground));
+  for (const path of [true, false]) {
     const group = lines.filter((line) => line.path === path);
     for (const { points, casing } of group) segment(context, points, palette.curb, casing);
     if (path) for (const area of areas) segment(context, [...area, area[0]], palette.curb, 0.6);
@@ -851,6 +916,7 @@ function paintStreets(
       context.setLineDash([]);
     }
   }
+  context.restore();
 }
 
 function ellipse(context: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string, rotation = 0) {
@@ -1072,19 +1138,34 @@ function monumentModel(palette: Palette): Model {
 
 // Paradero de los buses universitarios (arte aproximado).
 function busStopModel(palette: Palette): Model {
-  const post = (u: number, v: number): Block => ({ u: [u - 0.12, u + 0.12], v: [v - 0.12, v + 0.12], z: [0, 2.7], layer: 1, color: '#59666c' });
-  return {
-    footprint: { u: [-2.4, 2.4], v: [-1.1, 1.1] },
-    blocks: [
-      { u: [-2.6, 2.6], v: [-1.3, 1.3], z: [0, 0.15], layer: 0, color: palette.stone },
-      post(-2.1, 0.8), post(2.1, 0.8), post(-2.1, -0.8), post(2.1, -0.8),
-      { u: [-2.1, 2.1], v: [0.82, 0.95], z: [0.5, 2.3], layer: 1, color: '#8fb8c2', faces: { top: '#59666c' } },
-      { u: [-1.7, 1.7], v: [0.25, 0.75], z: [0.45, 0.65], layer: 1, color: '#8a6a4a' },
-      { u: [-2.5, 2.5], v: [-1.2, 1.2], z: [2.7, 2.95], layer: 2, color: '#2f6db5' },
-      { u: [2.55, 2.75], v: [-1.15, -0.95], z: [0, 3.6], layer: 1, color: '#59666c' },
-      { u: [2.45, 2.85], v: [-1.35, -0.75], z: [3.6, 4.4], layer: 2, color: '#2f6db5', decals: [{ face: 'left', span: [2.55, 2.75], z: [3.8, 4.2], color: '#f1f1e8' }] },
-    ],
-  };
+  const blue = '#347dac';
+  const steel = '#344e63';
+  const blocks: Block[] = [
+    { u: [-6, 6], v: [-1.65, 1.65], z: [0, 0.18], layer: 0, color: palette.stone },
+    { u: [-5.8, -0.45], v: [1.12, 1.34], z: [0.18, 2.76], layer: 1, color: palette.plaster,
+      decals: [
+        { face: 'left', span: [-5.8, -0.45], z: [1.42, 1.5], color: palette.curb },
+        { face: 'left', span: [-2.3, -0.55], z: [0.46, 2.6], color: palette.glint },
+        { face: 'left', span: [-2.1, -0.75], z: [2.05, 2.22], color: '#994d38' },
+        { face: 'left', span: [-1.9, -0.95], z: [0.52, 0.94], color: blue },
+      ] },
+    { u: [0.4, 5.8], v: [0.55, 1.12], z: [0.44, 0.69], layer: 1, color: palette.slate },
+  ];
+  for (const u of [-5.8, -3.1, -0.45, 0.4, 3.1, 5.8]) {
+    blocks.push({ u: [u - 0.09, u + 0.09], v: [1, 1.18], z: [0.18, 2.96], layer: 2, color: steel });
+  }
+  for (let i = 0; i <= 5; i++) {
+    const u = 0.4 + i * 1.08;
+    blocks.push({ u: [u - 0.07, u + 0.07], v: [-1.42, -1.28], z: [0.18, 1.25], layer: 2, color: blue });
+  }
+  for (const z of [0.61, 1.2]) {
+    blocks.push({ u: [0.33, 5.87], v: [-1.44, -1.26], z: [z, z + 0.12], layer: 3, color: blue });
+  }
+  blocks.push(
+    { u: [-6, -0.28], v: [-1.6, 1.52], z: [2.76, 3.02], layer: 4, color: '#a65e49' },
+    { u: [0.22, 6], v: [-1.6, 1.52], z: [2.92, 3.12], layer: 4, color: palette.curb },
+  );
+  return { footprint: { u: [-6, 6], v: [-1.65, 1.65] }, blocks };
 }
 
 function wallWing(v0: number, v1: number, height: number, palette: Palette): Block {
@@ -1863,6 +1944,10 @@ export function renderBase(
   }
   const routePalette = mode === 'layers' ? { ...palette, path: theme === 'night' ? '#9fd5c8' : '#f9f1d5', curb: '#507b75' } : palette;
   paintStreets(context, [...scene.mapStreets, ...scene.passages], turn, routePalette, scene.patches);
+  // Continuidad visual de la vereda sobre el pavimento, sin señalización inventada.
+  for (const crossing of scene.crossings) {
+    segment(context, crossing.map((point) => project(point, turn)), routePalette.concrete, 2.1);
+  }
   for (const access of scene.accesses) {
     const [x, y] = project(access.position, turn);
     const size = access.kind === 'rampa' ? 1.75 : 1.28;
