@@ -127,3 +127,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Suavizar la reaparición de vehículos al reiniciarse una ruta abierta sin trazar conexiones que no existan.
 - [ ] Acordar con la universidad las fuentes de aulas, pisos, horarios y disponibilidad.
 - [ ] Implementar el cliente de búsqueda de aulas y una API separada de GitHub Pages.
+
+### Patio occidental
+
+- [x] Diferenciar las fachadas de 708346933 y 708346934. Revisadas con Playwright en escritorio y móvil desde dos ángulos, con compilación, tipos, 48 pruebas unitarias y 24 de navegador correctas.
+- [ ] Confirmar en campo la correspondencia de las fachadas y localizar el quiosco azul y el bloque naranja del fondo antes de intervenirlos.

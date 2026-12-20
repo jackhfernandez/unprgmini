@@ -358,7 +358,52 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const h = area.height;
     const [u0, v0] = layout ? toLocal(layout, area.ring[index]) : [0, 0];
     const [u1, v1] = layout ? toLocal(layout, area.ring[next]) : [0, 0];
-    if (length > 4 && facade === 'fins') {
+    if (length > 4 && facade === 'vestibulo') {
+      // El tramo norte retranqueado termina en el vestíbulo, en el extremo oeste.
+      const [east, south] = area.ring[index];
+      const [endEast, endSouth] = area.ring[next];
+      const lobby = endEast - east > 7 && length < 11 && Math.abs(endSouth - south) < 2;
+      const frame = lit ? palette.curb : palette.concrete;
+      const start = lobby ? 0.56 : inset;
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        strip(start, 1 - inset, z + 1.15, z + 2.85, palette.galleryDark);
+        if (detailed) {
+          strip(start, 1 - inset, z + 1.25, z + 2.6, palette.window);
+          for (let t = start + 1.6 / length; t < 1 - inset; t += 1.6 / length) {
+            strip(t - 0.07 / length, t, z + 1.15, z + 2.85, palette.passage);
+          }
+        }
+        if (lobby) {
+          strip(0, 0.54, z, z + h / 3, frame);
+          strip(0.07, 0.47, z + 0.12, z + 3.08, palette.galleryDark);
+          strip(0.1, 0.44, z + 0.18, z + 2.83, palette.window);
+          strip(0.26, 0.28, z + 0.18, z + 2.83, palette.galleryDark);
+          if (detailed) strip(0.11, 0.14, z + 0.55, z + 2.65, palette.glint);
+        }
+      }
+    } else if (length > 4 && facade === 'galeria-patio') {
+      const frame = lit ? palette.curb : palette.concrete;
+      const gallery = area.ring[next][1] - area.ring[index][1] > 5;
+      strip(0, 1, 0, h, frame);
+      for (const z of [0, h / 2]) {
+        if (gallery) {
+          strip(inset, 1 - inset, z + 0.35, z + 3.25, palette.galleryDark);
+          strip(inset, 1 - inset, z + 0.45, z + 2.45, palette.galleryBack);
+          strip(inset, 1 - inset, z, z + 1, plaster);
+          strip(inset, 1 - inset, z + 2.55, z + 2.77, palette.glint);
+          const bays = Math.round(length / 3.6);
+          for (let i = 1; i < bays; i++) {
+            const t = i / bays;
+            strip(t - 0.18 / length, t + 0.18 / length, z, z + 3.3, palette.plaster);
+          }
+        } else {
+          strip(inset, 0.59, z + 0.35, z + 3.25, plaster);
+          strip(0.65, 1 - inset, z + 0.35, z + 3.25, plaster);
+          if (length > 8) strip(0.67, 0.77, z + 1.15, z + 3.1, palette.window);
+        }
+      }
+    } else if (length > 4 && facade === 'fins') {
       // Las lamas claras ocupan el paño central; los extremos de la fachada quedan ocres.
       strip(0.18, 0.82, 0.5, h - 0.65, palette.window);
       const fins = Math.ceil(length * 0.64 / (detailed ? 1.0 : 1.8));
