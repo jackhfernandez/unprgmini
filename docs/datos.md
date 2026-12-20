@@ -138,3 +138,9 @@ El colaborador compartió la panorámica de julio de 2025 desde 2 de Mayo con Bo
 ### Muro perimetral
 
 En la panorámica de febrero de 2025 en Juan XXIII se ve el muro del campus: cuerpo amarillo y franja beige arriba. Por indicación del colaborador, se dibuja con ese acabado en todo el perímetro OSM, incluso en los tramos que hoy tienen otro tipo de cerco. La altura de 3 m es aproximada. El muro se abre en la entrada principal, en los portones de Posgrado y de buses y donde una calle o un sendero OSM cruza el perímetro. Estas aberturas no acreditan que el acceso esté permitido.
+
+### Fachadas a partir de panorámicas del interior
+
+El colaborador indicó que las panorámicas 360° del interior del campus (agosto–octubre de 2021) conservan las estructuras actuales, aunque desde entonces han cambiado colores y detalles. Se recorrieron doce de esas panorámicas y la vista satelital como referencia visual. Cada vista se asignó a su huella por la posición de la cámara y el rumbo de la imagen. Con eso se dio fachada `reticula` a 23 huellas: alturas por número de pisos, pórticos menta o grises y paños crema, blancos, amarillos o menta (`body`). Los tres bloques de Ingeniería Mecánica y Eléctrica usan una panorámica de agosto de 2025 tomada desde la vía sur.
+
+Los colores de 2021 son provisionales. Por ejemplo, en esas tomas los pabellones aparecen en menta y crema, y hoy son amarillos. Los nombres de las huellas vienen de `numeracion-huellas.csv`; las panorámicas no se usaron para identificar dependencias. No se incorporaron imágenes ni trazados de Google Maps. En tres sectores (noreste de Medicina, el borde oeste y el sur de Ingeniería Química) no había panorámica cercana, y sus huellas conservan la fachada genérica. Las fotos de 28 de Julio confirman el zócalo gris del muro perimetral.

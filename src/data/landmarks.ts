@@ -6,6 +6,8 @@ type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor'
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
   roof?: 'slate' | 'terracota' | 'marron'; trim?: 'menta' | 'gris';
+  /** Color del paño en `reticula`; sin valor, crema. */
+  body?: 'amarillo' | 'blanco' | 'menta';
 };
 
 // Alturas de dibujo orientativas. No representan mediciones ni se muestran en las fichas.
@@ -31,6 +33,32 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-708346948': { facade: 'reticula', height: 11.4 }, // F252–F254, alas del patio.
   'osm-way-1209870916': { facade: 'reticula', height: 7.3 }, // Microbiología, F015.
   'osm-way-1209870922': { facade: 'reticula', height: 10.8, trim: 'menta' }, // Veterinaria H063, F103–F104.
+  // Panorámicas 360° del interior (agosto–octubre de 2021) y vista satelital, como referencia visual.
+  // Las estructuras coinciden; los colores de 2021 pueden haber cambiado y quedan por confirmar.
+  'osm-way-708346939': { facade: 'reticula', height: 7.2, trim: 'menta' }, // H016, plaza del busto.
+  'osm-way-708346940': { facade: 'reticula', height: 7.2, trim: 'menta' }, // H017, plaza del busto.
+  'osm-way-1209870893': { facade: 'reticula', height: 7.2, trim: 'menta' }, // H034.
+  'osm-way-708346943': { facade: 'reticula', height: 10.8, trim: 'menta' }, // H020, escalera exterior.
+  'osm-way-708346944': { facade: 'reticula', height: 7.6, trim: 'menta' }, // H021, auditorio.
+  'osm-way-1209870894': { facade: 'reticula', height: 3.6, trim: 'gris', body: 'blanco' }, // H035, bloque bajo.
+  'osm-way-708346938': { facade: 'reticula', height: 12.6, trim: 'menta' }, // H015, Ingeniería Agrícola.
+  'osm-way-708346942': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'amarillo' }, // H019.
+  'osm-way-708346936': { facade: 'reticula', height: 4.5, trim: 'menta', body: 'amarillo' }, // H013.
+  'osm-way-1209870935': { facade: 'reticula', height: 7.2, trim: 'menta', body: 'amarillo' }, // H074.
+  'osm-way-708346937': { facade: 'reticula', height: 10.8, trim: 'gris', body: 'blanco' }, // H014.
+  'osm-way-708346945': { facade: 'reticula', height: 10.8, trim: 'gris', body: 'blanco' }, // H022.
+  'osm-way-1209870917': { facade: 'reticula', height: 3.6, trim: 'gris', body: 'menta' }, // H058.
+  'osm-way-1209870919': { facade: 'reticula', height: 10.8, trim: 'gris', body: 'blanco' }, // H060.
+  'osm-way-1209870918': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'blanco' }, // H059, FACHSE.
+  'osm-way-1209870898': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'blanco' }, // H039, FACHSE.
+  'osm-way-1209870899': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'blanco' }, // H040.
+  'osm-way-1209870920': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'amarillo' }, // H061.
+  'osm-way-1209870921': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'amarillo' }, // H062.
+  'osm-way-1209870931': { facade: 'reticula', height: 10.8, trim: 'gris', body: 'blanco' }, // H071, FACFyM.
+  // Ingeniería Mecánica y Eléctrica: panorámica de agosto de 2025 desde la vía sur.
+  'osm-way-708346949': { facade: 'reticula', height: 14.4 }, // H026.
+  'osm-way-708346950': { facade: 'reticula', height: 14.4 }, // H027.
+  'osm-way-708346951': { facade: 'reticula', height: 14.4 }, // H028.
   'osm-way-1209870972': { facade: 'fins', height: 14 },
   'osm-way-1209870942': { facade: 'portico', height: 4.2 },
   'osm-way-1209870969': { facade: 'portico', height: 4.4, roof: 'slate' },
