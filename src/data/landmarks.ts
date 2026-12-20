@@ -1,11 +1,13 @@
 import type { LonLat } from '../domain/campus.ts';
 
-type Facade = 'comedor' | 'vestibulo' | 'galeria-patio' | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo';
+type Facade = 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio' | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = { facade: Facade; height: number; plan?: 'z'; roof?: 'slate'; };
 
 // Alturas de dibujo orientativas. No representan mediciones ni se muestran en las fichas.
 export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
+  // Frente ocre de F095 junto a la vía 498416241. H064 por confirmar.
+  'osm-way-1209870924': { facade: 'veterinaria', height: 11.4 },
   // Frente largo de Emiliano Niño. Asociación orientativa, sin asignar el pin.
   'osm-way-1209870897': { facade: 'comedor', height: 11.6 },
   // Patio occidental. Correspondencia visual aproximada, sin identificación de dependencias.
@@ -23,6 +25,23 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870978': { facade: 'warehouse', height: 5 },
   'campo-arquitectura': { facade: 'lamas-horizontales', height: 19, roof: 'slate' },
   'osm-way-91235681': { facade: 'templo', height: 13.5 },
+};
+
+// Jardín de Veterinaria en metros de dibujo desde la esquina oriental del frente.
+// u sigue la fachada hacia el oeste y v avanza hacia la vía.
+export const veterinaryGarden = {
+  trees: [
+    { u: -17, v: -6, radius: 4.2, rise: 11.8 },
+    { u: -12, v: -10, radius: 3.4, rise: 10.6 },
+    { u: -10, v: -2, radius: 3.6, rise: 12.7 },
+    { u: -5, v: -6, radius: 3.1, rise: 10.4 },
+    { u: -2.2, v: 2.5, radius: 2.2, rise: 2.1, palm: true },
+    { u: 5, v: 1.7, radius: 1, rise: 0.9, shrub: true },
+    { u: 10, v: 2.1, radius: 1.5, rise: 1.4, shrub: true, red: true },
+    { u: 12.4, v: 5, radius: 1.3, rise: 2.3, red: true },
+    { u: 21, v: 3.2, radius: 1.2, rise: 1.1, shrub: true, red: true },
+    { u: 23, v: 5.5, radius: 1.4, rise: 1.7, red: true },
+  ],
 };
 
 export const entrance: LonLat = [-79.9066383, -6.706302];
