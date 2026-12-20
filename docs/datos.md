@@ -104,3 +104,9 @@ La asociación visual a H064 (OSM 1209870924) junto a la vía 498416241 sigue pe
 El colaborador confirmó la vigencia de la panorámica de octubre de 2021. Se consultó también la vista satelital como referencia visual para distinguir los volúmenes y el arbolado. El dibujo usa las huellas de OpenStreetMap y arte propio, sin incorporar imágenes ni calcar geometría de Google Maps.
 
 La fachada ocre con emblema se representa provisionalmente en H042, el bloque bajo con un mural original en H041 y el edificio crema con cubierta roja en H054. La ficha del Decanato sigue sin pin. El número 43 del plano del campus agrupa varias huellas y el emblema de la facultad no identifica por sí solo la oficina. El busto, el quiosco de copias, las veredas y las plantas son aproximaciones de ambientación.
+
+### Color y patio de los pabellones
+
+El colaborador indicó que los cuatro pabellones en Z son actualmente amarillos. La panorámica de agosto de 2021 muestra la pintura anterior y se consultó solo como referencia de los antepechos, las ventanas altas, las puertas y el mobiliario. El dibujo conserva las huellas OSM y las observaciones históricas de campo. No se incorporaron imágenes ni trazados de Google Maps.
+
+La jardinera con farola, el cuadro de árboles y las bancas de concreto se representan de forma aproximada en el patio entre los pabellones 1 y 2. La posición de cada elemento y el tono exacto de la pintura quedan por confirmar. Los vanos de la animación no indican el número real de aulas.

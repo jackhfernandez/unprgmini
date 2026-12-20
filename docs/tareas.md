@@ -150,3 +150,9 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 
 - [x] Dibujar el frente ocre, el bloque con mural, la cubierta roja, el jardín, el busto y el quiosco de copias. Revisar tres giros en escritorio y móvil. Verificar los modelos en los ocho giros y las distancias a las vías. Pasaron tipos, compilación, 52 pruebas unitarias y 24 de navegador.
 - [ ] Confirmar en campo las correspondencias de H041, H042 y H054 y distinguir la entrada del Decanato antes de colocar su pin.
+
+### Pabellones amarillos
+
+- [x] Ajustar el color de los cuatro pabellones, las ventanas altas, las puertas, los antepechos y los descansos de las escaleras. Comparar el patio antes y después en móvil y escritorio y revisar el modo nocturno.
+- [x] Añadir árboles, bancas y jardinera con farola en el patio entre los pabellones 1 y 2. Verificar el espacio libre junto a los senderos y las escaleras, los ocho giros y el enlace directo del Pabellón 1. Pasaron tipos, compilación, 53 pruebas unitarias y 24 de navegador.
+- [ ] Verificar en campo la distribución del mobiliario y el tono de la pintura actual.

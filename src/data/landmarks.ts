@@ -31,6 +31,18 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-91235681': { facade: 'templo', height: 13.5 },
 };
 
+// Patio de referencia entre los pabellones 1 y 2. Medidas de dibujo en metros
+// desde el extremo oeste de la galería norte del primero, en los ejes de la Z.
+export const pavilionCourtyard = {
+  building: 'osm-way-708346927',
+  trees: [
+    { u: 4.6, v: 3.3, radius: 2.35, rise: 5.6 },
+    { u: 4.8, v: 5.8, radius: 3.15, rise: 7.6 },
+    { u: 4.5, v: 8.3, radius: 2.5, rise: 5.9 },
+  ],
+  benches: [[2.2, 4], [2.2, 7.6], [7.2, 4], [7.2, 7.6], [4.7, 1.6], [4.7, 10]],
+} as const;
+
 // Composición local orientativa en metros al este y al sur del quiebre del
 // sendero OSM 1209870879. No son mediciones ni puntos para el directorio.
 export const medicineCorner = {
