@@ -75,4 +75,6 @@ La Plaza de Armas usa `armsPlaza` y el centro del recuadro de la relación OSM 1
 
 `makePerimeterWall` divide el perímetro del campus en tramos de hasta 6 m, con la normal hacia afuera, y omite los que caen en las aberturas. Cada tramo es un elemento de profundidad (`muro-*`). `wallFacing` indica si la cara exterior mira a la cámara en el giro actual. Esos tramos del frente se pintan casi transparentes para no tapar el campus y los del fondo quedan opacos. El modo Radiografía no dibuja el muro.
 
+Las ubicaciones clave tampoco quedan tapadas. Por ahora, la clave es la portada principal (`entranceDepthItem`). `coversKeyPlace` marca como `veiled` el árbol o arbusto que está delante de ella (más profundidad) y cuya caja de pantalla pisa la de la portada. Ese elemento se pinta con `veilAlpha` (0,2) solo en ese giro. Para proteger otra ubicación, se agrega su elemento de profundidad a `keyPlaces` en `collectSceneItems`.
+
 `BuildingArt.body` pinta el paño de la fachada `reticula` en amarillo, blanco o menta. Si un edificio tiene paño propio, el remate `gris` enmarca en gris; sin `body`, la retícula conserva el marco ocre. El muro perimetral lleva un zócalo gris al pie.

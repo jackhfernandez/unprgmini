@@ -6,6 +6,7 @@ import {
   armsPlaza, buildingArt, buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
   posgradoGate, removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
+import { fieldBuildings, fieldGroves } from '../src/data/levantamiento.ts';
 import { modelPolygons } from '../src/map/models.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, stairFootprint, stairPointAt, toLocal, toPlan,
@@ -16,7 +17,7 @@ import { campusRoute } from '../src/map/route.ts';
 import {
   buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
   paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, posgradoGateModel,
-  armsPlazaWalks, projectTrees, propSlots, sceneDrawOrder, wallFacing,
+  armsPlazaWalks, coversKeyPlace, projectTrees, propSlots, sceneDrawOrder, wallFacing,
 } from '../src/map/scene.ts';
 import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
@@ -906,4 +907,28 @@ test('los paños de color de las fachadas de referencia usan la retícula sobre 
     assert.ok(isDrawn(area, scene), `${id} no se dibuja`);
     assert.equal(area.height, art?.height);
   }
+});
+
+test('los árboles que tapan la portada principal se velan solo en los giros que la cubren', () => {
+  if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
+  // Misma escena que la app: incluye la arboleda del levantamiento, delante de la portada.
+  const field = createScene([...features, ...fieldBuildings, ...fieldGroves], campus.geometry.coordinates[0]);
+  const veiledTurns = new Set<number>();
+  for (let turn = 0; turn < 8; turn += 1) {
+    const order = sceneDrawOrder(field, turn);
+    const portada = order.find((item) => item.id === 'entrance');
+    assert.ok(portada);
+    const trees = order.filter((item) => item.id.startsWith('tree:') || item.id.startsWith('walkway:'));
+    for (const tree of trees) assert.equal(Boolean(tree.veiled), coversKeyPlace(tree, [portada]), `${tree.id} giro ${turn}`);
+    const veiled = trees.filter((item) => item.veiled);
+    for (const tree of veiled) {
+      assert.ok(tree.depth > portada.depth, `${tree.id} velado detrás de la portada en el giro ${turn}`);
+      assert.ok(order.indexOf(tree) > order.indexOf(portada), `${tree.id} velado antes de la portada en el giro ${turn}`);
+    }
+    assert.ok(veiled.length < trees.length / 10, `giro ${turn}: solo se velan los árboles que cubren la portada`);
+    if (veiled.length) veiledTurns.add(turn);
+  }
+  // La arboleda queda al sur de la portada: la tapa al mirar hacia el norte (giro 0) y no al mirar desde la calle.
+  assert.ok(veiledTurns.has(0), 'el giro 0 vela la arboleda delante de la portada');
+  assert.ok(veiledTurns.size < 8, 'hay giros sin velo');
 });

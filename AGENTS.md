@@ -15,6 +15,7 @@ Antes de escribir cualquier línea de código, ejecuta `git fetch origin` e inte
 - Los lugares públicos de Lambayeque se dibujan como entorno con su propia geometría `src/data/lambayeque.geojson`. El perímetro universitario y las rutas desde la entrada conservan su alcance de campus.
 - GitHub Pages sirve `/unprgmini/`. Mantén los enlaces directos en parámetros de URL y los recursos compatibles con esa ruta base. La API posterior vivirá aparte; primero deberán existir fuentes autorizadas para aulas y horarios.
 - Los recorridos desde la entrada son orientativos y terminan en el camino conectado más cercano a la ficha. No uses senderos peatonales como rutas ciclistas sin una indicación explícita ni presentes la geometría OSM como permiso de acceso al campus.
+- Las ubicaciones importantes, como la portada principal, no deben quedar tapadas. En los giros en que un árbol o un muro queda delante y las cubre, ese objeto se dibuja casi transparente; en los demás giros se ve normal. No veles todo: solo lo que cubre la ubicación en ese giro.
 - Caminar y Bicicleta colocan al personaje donde se toca la maqueta. Las flechas y los botones de dirección lo mueven con la cámara; la bicicleta es más rápida. Los partidos por turnos y el recojo en bus son ambientación; el cuadrángulo junto al Coliseo queda transitable y reservado como paradero de llegada hasta que se indique su recorrido.
 
 ## Actualización automática de documentación
