@@ -1,7 +1,7 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
   buildingArt, buildingPassages, busArrivalArea, busGate, busStop, closedKiosk, coliseumCourtId, courtyardShrine, drinkingFountain, entrance,
-  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
+  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import { fieldAccesses, fieldSurfaces, fieldWalkways, type FieldSurface } from '../data/levantamiento.ts';
@@ -110,6 +110,9 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     return [shrine[0] + Math.cos(angle) * 5.5, shrine[1] + Math.sin(angle) * 5.5];
   })];
   const trees = plantTrees(areas, [...streets, ...passages], coverage, plaza?.perimeter, [...patches, arrivalArea]);
+  const pavilion = areas.find(({ id }) => id === pavilionCourtyard.building);
+  const courtyard = pavilion && makePavilionCourtyard(pavilion);
+  if (courtyard) trees.push(...courtyard.trees);
   const bend = streets.find(({ id }) => id === 'osm-way-1209870879')?.points.at(-2);
   const diagonal = streets.find(({ id }) => id === 'osm-way-369938651')?.points;
   let medicine: { kiosk: Point; bust: Point } | undefined;
@@ -163,7 +166,24 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   const accesses = fieldAccesses.map(({ position, kind }) => ({ position: toWorld(position), kind }))
     .filter(({ position }) => pointInRing(position, coverage));
   const urbanParks = areas.filter(({ urban, kind }) => urban && kind === 'green');
-  return { campus, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks };
+  return { campus, courtyard, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks };
+}
+
+function makePavilionCourtyard(area: Area) {
+  const layout = pavilionLayout(area.ring);
+  const at = (u: number, v: number) => toPlan(layout, u, layout.neck.north + v);
+  const rectangle = (u: number, v: number, width: number, depth: number) =>
+    [at(u, v), at(u + width, v), at(u + width, v + depth), at(u, v + depth)];
+  return {
+    paving: rectangle(0, 0, layout.neck.start, 11.7),
+    bed: rectangle(3, 2.3, 3.3, 7),
+    lamp: at(11.3, 4.6),
+    joints: [2, 8, 13, 20, 26].map((u) => [at(u, 0), at(u, 11.7)]),
+    trees: pavilionCourtyard.trees.map(({ u, v, ...tree }) => ({ position: at(u, v), ...tree })),
+    benches: pavilionCourtyard.benches.map(([u, v]) => ({
+      position: at(u, v), tangent: v < 2 || v > 9 ? layout.along : layout.across,
+    })),
+  };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -186,6 +206,7 @@ const colors = {
     window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374', redLeaf: '#843e3a', redLight: '#be6943',
     ochre: '#b68a50', facadeOchre: '#c49346', ochreShade: '#a47639', plaster: '#e2dac9', plasterShade: '#bdb4a4',
     slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
+    yellow: '#f4c84e', yellowShade: '#dca737', galleryWall: '#c2b191', door: '#513c32',
     galleryBack: '#636b68', galleryDark: '#3f4a4d', galleryGlow: 'rgba(255,232,175,0)',
   },
   night: {
@@ -198,6 +219,7 @@ const colors = {
     window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66', redLeaf: '#512e39', redLight: '#845044',
     ochre: '#8e6948', facadeOchre: '#8e6948', ochreShade: '#6e533c', plaster: '#817c75', plasterShade: '#645e59',
     slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
+    yellow: '#a67d37', yellowShade: '#806133', galleryWall: '#655947', door: '#342d2a',
     galleryBack: '#303b42', galleryDark: '#263139', galleryGlow: 'rgba(223,170,105,0.22)',
   },
 };
@@ -290,28 +312,27 @@ function paintStair(context: CanvasRenderingContext2D, layout: PavilionLayout, s
     rail: [[half, run, mid + rail], [half, 0, floor + rail]],
   };
   const rest = { ...box(-half, half, run, run + landing, mid - slab, mid), rail: [[-half, run, mid + rail], [-half, run + landing, mid + rail], [half, run + landing, mid + rail], [half, run, mid + rail]] } as Solid;
-  const post = 0.3;
-  const columns = [-half, half - post].map((a) => box(a, a + post, run + landing - post, run + landing, 0, mid - slab, false));
+  const support = box(-0.65, 0.65, run + 0.18, run + landing - 0.18, 0, mid - slab, false);
   const depth = (solid: Solid) => {
     const points = solid.faces.flatMap((face) => face.points);
     return points.reduce((sum, point) => sum + toScreen([point[0], point[1], 0])[1], 0) / points.length;
   };
-  for (const solid of [low, high, rest, ...columns].sort((a, b) => depth(a) - depth(b))) {
+  for (const solid of [low, high, rest, support].sort((a, b) => depth(a) - depth(b))) {
     for (const face of solid.faces) {
       const { toward, right } = facing(face.normal);
       if (toward <= 0) continue;
       const sloped = face.normal[2] > 0;
-      fill(context, face.points.map(toScreen), sloped ? palette.stone : right < 0 ? palette.slate : palette.slateShade);
+      fill(context, face.points.map(toScreen), sloped ? palette.stone : right < 0 ? palette.yellow : palette.yellowShade);
       if (detailed && sloped && face.points.length === 4 && face !== rest.faces[0]) {
         const [a, b, c, d] = face.points;
         for (let step = 1; step < 9; step++) {
           const t = step / 9;
           const mix = (p: number[], q: number[]): [number, number, number] => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-          segment(context, [toScreen(mix(a, d)), toScreen(mix(b, c))], palette.stone, 0.14);
+          segment(context, [toScreen(mix(a, d)), toScreen(mix(b, c))], palette.curb, 0.14);
         }
       }
     }
-    if (solid.rail) segment(context, solid.rail.map(toScreen), palette.slate, detailed ? 0.2 : 0.32);
+    if (solid.rail) segment(context, solid.rail.map(toScreen), palette.galleryDark, detailed ? 0.2 : 0.32);
   }
 }
 
@@ -585,6 +606,7 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
         segment(context, [at(fraction, 0.5), at(fraction, h - 0.65)], plaster, detailed ? 0.34 : 0.58);
       }
     } else if (facade === 'gallery') {
+      const yellow = lit ? palette.yellow : palette.yellowShade;
       const lengthwise = Math.abs(u1 - u0) > Math.abs(v1 - v0) && length > 7;
       const facesPatio = layout && [layout.neck.north, layout.neck.south].some((side) =>
         Math.abs(v0 - side) < 1 && Math.abs(v1 - side) < 1);
@@ -594,25 +616,27 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           const spec = pavilionGallerySpec(layout, h);
           const edge = patioEdgeForWing(area, layout, wing, turn);
           if (edge) {
-            paintGalleryRecess(context, edge.at, edge.worldLength, spec, ochre, palette);
-            paintGalleryForeground(context, edge.at, edge.worldLength, spec, ochre, palette.slate, detailed, 0);
+            paintGalleryRecess(context, edge.at, edge.worldLength, spec, yellow, palette);
+            paintGalleryForeground(context, edge.at, edge.worldLength, spec, yellow, palette.galleryDark, detailed, 0);
           }
         } else {
           strip(inset, 1 - inset, h * 0.22, h * 0.39, palette.window);
           strip(inset, 1 - inset, h * 0.64, h * 0.92, palette.window);
-          strip(inset, 1 - inset, h * 0.48, h * 0.64, palette.slate);
-          strip(inset, 1 - inset, h * 0.39, h * 0.48, ochre);
+          strip(inset, 1 - inset, h * 0.39, h * 0.64, yellow);
           const bays = Math.floor(length / 4.4);
           for (let column = 1; column < bays; column++) {
             const fraction = column / bays;
             const half = 0.17 / length;
-            strip(fraction - half, fraction + half, 0, h, ochre);
+            strip(fraction - half, fraction + half, 0, h, yellow);
           }
         }
       } else {
-        strip(inset, 1 - inset, h * 0.42, h * 0.53, ochre);
+        strip(0, 1, h * 0.42, h * 0.57, yellow);
+        strip(0, inset, 0, h, yellow);
+        strip(1 - inset, 1, 0, h, yellow);
+        strip(inset, 1 - inset, h * 0.6, h * 0.88, palette.glint);
       }
-      strip(0, 1, h * 0.93, h, ochre);
+      strip(0, 1, h * 0.93, h, yellow);
     } else if (length > 4 && facade === 'bands') {
       for (let floor = 0; floor < 4; floor++) {
         const bottom = (0.14 + floor * 0.23) * h;
@@ -776,12 +800,15 @@ function patioEdgeForWing(area: Area, layout: PavilionLayout, wing: PavilionWing
   return null;
 }
 
+// Alturas compartidas por los vanos del fondo y la iluminación nocturna.
+const transom = { bottom: 2.15, top: 2.85 };
+
 function paintGalleryRecess(
   context: CanvasRenderingContext2D,
   at: (along: number, z: number) => Point,
   worldLength: number,
   spec: PavilionGallerySpec,
-  ochre: string,
+  yellow: string,
   palette: Palette,
 ) {
   const strip = (start: number, end: number, low: number, high: number, color: string) =>
@@ -791,18 +818,23 @@ function paintGalleryRecess(
   const bayWidth = worldLength / bayCount;
   const margin = Math.min(0.8, Math.max(0.45, spec.pierWidth * 1.4));
   // Galerías abiertas alineadas a z = 0 (planta baja) y z = floorZ (segundo piso).
-  strip(inset, 1 - inset, 0, spec.floor0OpeningTop, palette.galleryBack);
+  strip(inset, 1 - inset, 0, spec.floor0OpeningTop, palette.galleryWall);
   strip(inset, 1 - inset, 0, 0.1, palette.stone);
-  strip(inset, 1 - inset, spec.floorZ, spec.openingTop, palette.galleryBack);
+  strip(inset, 1 - inset, spec.floorZ, spec.openingTop, palette.galleryWall);
   strip(inset, 1 - inset, spec.floorZ, spec.floorZ + 0.08, palette.stone);
   for (let bay = 0; bay < bayCount; bay++) {
     const s0 = Math.max(inset, (bay * bayWidth + margin) / worldLength);
     const s1 = Math.min(1 - inset, ((bay + 1) * bayWidth - margin) / worldLength);
     if (s1 <= s0) continue;
-    strip(s0, s1, 0.06, Math.min(2.72, spec.floor0OpeningTop - 0.15), palette.window);
-    strip(s0, s1, spec.floorZ + 0.06, Math.min(spec.floorZ + 2.72, spec.openingTop - 0.15), palette.window);
+    const mid = (s0 + s1) / 2;
+    const halfDoor = Math.min(0.9 / worldLength, (s1 - s0) * 0.4);
+    for (const z of [0, spec.floorZ]) {
+      strip(mid - halfDoor, mid + halfDoor, z + 0.06, z + transom.bottom, palette.door);
+      strip(s0, s1, z + transom.bottom, z + transom.top, palette.window);
+      strip(mid - 0.07 / worldLength, mid + 0.07 / worldLength, z + transom.bottom, z + transom.top, palette.curb);
+    }
   }
-  strip(0, 1, spec.floorZ - spec.slabThickness, spec.floorZ, ochre);
+  strip(0, 1, spec.floorZ - spec.slabThickness, spec.floorZ, yellow);
 }
 
 function paintGalleryForeground(
@@ -810,7 +842,7 @@ function paintGalleryForeground(
   at: (along: number, z: number) => Point,
   worldLength: number,
   spec: PavilionGallerySpec,
-  ochre: string,
+  yellow: string,
   railColor: string,
   detailed: boolean,
   minRailWidth: number,
@@ -819,9 +851,9 @@ function paintGalleryForeground(
     fill(context, [at(start, low), at(end, low), at(end, high), at(start, high)], color);
   const inset = Math.min(0.25, 0.8 / worldLength);
   const bayCount = Math.max(1, Math.floor(worldLength / spec.pierSpacing));
-  const parapetTop = spec.floorZ + 0.48;
+  const parapetTop = spec.floorZ + 0.61;
   const railZ = spec.floorZ + spec.railHeight;
-  strip(inset, 1 - inset, spec.floorZ, parapetTop, ochre);
+  strip(inset, 1 - inset, spec.floorZ, parapetTop, yellow);
   context.save();
   context.lineCap = 'butt';
   if (detailed) {
@@ -836,7 +868,7 @@ function paintGalleryForeground(
   const half = spec.pierWidth / (2 * worldLength);
   for (let column = 1; column < bayCount; column++) {
     const fraction = column / bayCount;
-    strip(fraction - half, fraction + half, 0, spec.height, ochre);
+    strip(fraction - half, fraction + half, 0, spec.height, yellow);
   }
 }
 
@@ -866,7 +898,10 @@ function paintStairForegroundRails(
   ];
   for (const item of rails) {
     if (facing(item.normal).toward <= 0) continue;
-    segment(context, item.points.map(toScreen), palette.slate, width);
+    const [a, b] = item.points;
+    const below = ([u, v, z]: [number, number, number], drop: number) => toScreen([u, v, z - drop]);
+    fill(context, [below(a, rail), below(b, rail), below(b, 0.25), below(a, 0.25)], palette.yellow);
+    segment(context, item.points.map(toScreen), palette.galleryDark, width);
   }
 }
 
@@ -941,11 +976,11 @@ export function paintPavilionBayOverlay(
     const [s0, s1] = edge.bayRange(index);
     if (s1 <= s0) continue;
     const baseZ = bay.floor === 0 ? 0 : spec.floorZ;
-    const topZ = bay.floor === 0 ? Math.min(2.72, spec.floor0OpeningTop - 0.15) : Math.min(spec.floorZ + 2.72, spec.openingTop - 0.15);
+    const topZ = baseZ + transom.top;
     if (litNightBays.has(bay.id)) {
       strip(s0, s1, baseZ, baseZ + 0.34, palette.galleryGlow);
     } else {
-      strip(s0, s1, baseZ + 0.06, topZ, palette.galleryDark);
+      strip(s0, s1, baseZ + transom.bottom, topZ, palette.galleryDark);
     }
   }
 }
@@ -996,9 +1031,9 @@ export function paintPavilionForeground(
       const edge = patioEdgeForWing(area, layout, wing, turn);
       if (edge) {
         const spec = pavilionGallerySpec(layout, height);
-        const ochre = edge.lit ? palette.facadeOchre : palette.ochreShade;
+        const yellow = edge.lit ? palette.yellow : palette.yellowShade;
         const minRailWidth = 0.55 / Math.max(0.7, scale);
-        paintGalleryForeground(context, edge.at, edge.worldLength, spec, ochre, palette.slate, detailed, minRailWidth);
+        paintGalleryForeground(context, edge.at, edge.worldLength, spec, yellow, palette.galleryDark, detailed, minRailWidth);
       }
     }
   }
@@ -1976,6 +2011,31 @@ function collectSceneItems(
       paint: (context) => { for (const { points, color } of polygons) fill(context, points, color); },
     });
   }
+  if (scene.courtyard) {
+    const planterLamp: Model = {
+      footprint: { u: [-0.84, 0.84], v: [-0.84, 0.84] },
+      blocks: [
+        { u: [-0.54, 0.54], v: [-0.54, 0.54], z: [0, 0.87], layer: 0, color: palette.concrete,
+          inset: { front: -0.36, back: -0.36, left: -0.36, right: -0.36 }, faces: { top: palette.border } },
+        { u: [-0.09, 0.09], v: [-0.09, 0.09], z: [0.87, 4.2], layer: 1, color: palette.galleryDark },
+        { u: [-0.28, 0.28], v: [-0.28, 0.28], z: [4.2, 4.8], layer: 2, color: palette.lamp },
+      ],
+    };
+    const lamp = scene.courtyard.lamp;
+    addModel('patio-lamp', lamp, planterLamp, 1, [1, 0], theme === 'night' ? (context) => {
+      paintLamp(context, project(lamp, turn, 4.5), palette, 2.6);
+    } : undefined);
+    const bench: Model = {
+      footprint: { u: [-1.18, 1.18], v: [-0.28, 0.28] },
+      blocks: [
+        { u: [-0.94, -0.72], v: [-0.26, 0.26], z: [0, 0.48], color: palette.curb, layer: 0 },
+        { u: [0.72, 0.94], v: [-0.26, 0.26], z: [0, 0.48], color: palette.curb, layer: 0 },
+        { u: [-1.18, 1.18], v: [-0.32, 0.32], z: [0.48, 0.72], color: palette.slateShade, faces: { top: palette.curb }, layer: 1 },
+      ],
+    };
+    scene.courtyard.benches.forEach(({ position, tangent }, index) =>
+      addModel(`patio-bench-${index}`, position, bench, 1, tangent));
+  }
   if (scene.medicine) {
     addModel('medicine-bust', scene.medicine.bust, medicineBustModel(palette), 1.25, [0.74, 0.673]);
     addModel('copy-kiosk', scene.medicine.kiosk, copyKioskModel(palette), 1, [0, 1]);
@@ -2114,6 +2174,16 @@ export function renderBase(
   if (scene.plaza) {
     fill(context, scene.plaza.perimeter.map((point) => project(point, turn)), palette.campus);
     fill(context, scene.plaza.path.map((point) => project(point, turn)), palette.green);
+  }
+  if (scene.courtyard) {
+    const { paving, bed } = scene.courtyard;
+    fill(context, paving.map((point) => project(point, turn)), palette.path);
+    if (detailed) for (const line of scene.courtyard.joints) {
+      segment(context, line.map((point) => project(point, turn)), palette.stone, 0.2);
+    }
+    const border = bed.map((point) => project(point, turn));
+    fill(context, border, palette.green);
+    segment(context, [...border, border[0]], palette.curb, 0.32);
   }
   const routePalette = mode === 'layers' ? { ...palette, path: theme === 'night' ? '#9fd5c8' : '#f9f1d5', curb: '#507b75' } : palette;
   paintStreets(context, [...scene.mapStreets, ...scene.passages], turn, routePalette, scene.patches);

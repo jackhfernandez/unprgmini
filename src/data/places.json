@@ -141,8 +141,8 @@
     "aliases": ["pabellón 01", "aulas"],
     "position": [-79.9065444, -6.7076340],
     "featureId": "osm-way-708346927",
-    "description": "Pabellón de aulas de dos pisos, con planta en Z, franjas ocres, paneles crema y ventanas con marcos grises. Los patios tienen galerías abiertas y escaleras exteriores de ida y vuelta.",
-    "source": { "label": "Fotos de fachada, patio y escaleras · coordenada de campo y huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346927" }
+    "description": "Pabellón de aulas de dos pisos, con planta en Z, franjas amarillas, paneles crema y ventanas altas. Los patios tienen galerías abiertas y escaleras exteriores de ida y vuelta.",
+    "source": { "label": "Fotos de fachada, patio y escaleras · amarillo actual por indicación local · coordenada de campo y huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346927" }
   },
   {
     "id": "pabellon-2",

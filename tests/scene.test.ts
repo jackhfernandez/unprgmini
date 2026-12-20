@@ -84,6 +84,25 @@ test('el jardín de Medicina separa el busto, el quiosco y los árboles de las v
   assert.equal(places.find(({ id }) => id === 'decanato-medicina-humana')?.position, undefined);
 });
 
+test('el patio entre los pabellones 1 y 2 mantiene libres las escaleras y los senderos', () => {
+  const { courtyard } = scene;
+  assert.ok(courtyard);
+  assert.equal(courtyard.benches.length, 6);
+  assert.equal(courtyard.trees.length, 3);
+  const obstacles = scene.areas.filter(({ kind }) => kind === 'building').map(({ ring }) => ring);
+  for (const { layout } of pavilionAreas(scene)) {
+    for (const stair of layout.stairs) obstacles.push(stairFootprint(layout, stair));
+  }
+  for (const { position } of courtyard.trees) assert.ok(pointInRing(position, courtyard.bed));
+  const furniture = [...courtyard.benches.map(({ position }) => position), courtyard.lamp];
+  for (const point of furniture) assert.ok(!pointInRing(point, courtyard.bed));
+  for (const point of [...furniture, ...courtyard.trees.map(({ position }) => position)]) {
+    assert.ok(pointInRing(point, courtyard.paving));
+    assert.ok(!obstacles.some((ring) => pointInRing(point, ring)));
+    assert.ok(scene.streets.every(({ points }) => distance(point, points) > 1.55));
+  }
+});
+
 test('los paseos ambientales se mantienen fuera de la calzada, incluso en los extremos', () => {
   const roads = scene.mapStreets.filter(({ kind }) => kind === 'road');
   const { pedestrians } = campusTraffic(scene);
@@ -530,6 +549,8 @@ test('el orden unificado de escena y fachadas cóncavas evita oclusiones inverti
 
     const trees = projectTrees(scene.trees, turn);
     const ordered = sceneDrawOrder(scene, turn, 'day', trees);
+    assert.equal(ordered.filter(({ id }) => id.startsWith('patio-bench-')).length, 6);
+    assert.equal(ordered.filter(({ id }) => id === 'patio-lamp').length, 1);
     assert.equal(ordered.filter(({ id }) => id === 'closed-kiosk').length, 1);
     assert.equal(ordered.filter(({ id }) => id === 'walkway-kiosk').length, 1);
     for (const id of ['medicine-bust', 'copy-kiosk', 'courtyard-shrine', 'virgin-shrine', 'bus-stop', 'coliseum', 'practice-wall', 'posgrado-gate', 'bus-gate', 'entrance']) {
@@ -757,7 +778,7 @@ test('oclusión de otros edificios y capas frontales de pabellón funcionan en l
       assert.ok(gallery.fills() > 0 && gallery.strokes() > 0);
       const stairs = mockContext();
       paintPavilionForeground(stairs.ctx, p4.area, p4.layout, p4.height, turn, 2.5, theme, true, 'stairs');
-      assert.equal(stairs.fills(), 0);
+      assert.ok(stairs.fills() > 0, 'antepecho de la escalera');
       assert.ok(stairs.strokes() > 0);
       // Los pasamanos de escalera no brillan en ámbar de ventana por la noche.
       if (theme === 'night') assert.ok(stairs.strokesColors.every((color) => color !== '#dfaa69'));
