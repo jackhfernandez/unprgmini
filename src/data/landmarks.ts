@@ -1,11 +1,15 @@
 import type { LonLat } from '../domain/campus.ts';
 
-type Facade = 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio' | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo';
+type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio' | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = { facade: Facade; height: number; plan?: 'z'; roof?: 'slate'; };
 
 // Alturas de dibujo orientativas. No representan mediciones ni se muestran en las fichas.
 export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
+  // Esquina de Medicina Humana. Arte aproximado, sin vincular el Decanato.
+  'osm-way-1209870900': { facade: 'mural', height: 3.9 },
+  'osm-way-1209870901': { facade: 'medicina', height: 11.5, roof: 'slate' },
+  'osm-way-1209870913': { facade: 'pabellon-rojo', height: 4.6 },
   // Frente ocre de F095 junto a la vía 498416241. H064 por confirmar.
   'osm-way-1209870924': { facade: 'veterinaria', height: 11.4 },
   // Frente largo de Emiliano Niño. Asociación orientativa, sin asignar el pin.
@@ -26,6 +30,29 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'campo-arquitectura': { facade: 'lamas-horizontales', height: 19, roof: 'slate' },
   'osm-way-91235681': { facade: 'templo', height: 13.5 },
 };
+
+// Composición local orientativa en metros al este y al sur del quiebre del
+// sendero OSM 1209870879. No son mediciones ni puntos para el directorio.
+export const medicineCorner = {
+  kiosk: [-12, -6],
+  bust: [-16, 7],
+  lawn: [[-23, -6], [-18, -6], [-18, -13], [8, -13], [8, -6], [-24, 27], [-45, 25], [-45, 9], [-23, 9]],
+  plants: [
+    { at: [-5, -8], radius: 2.8, rise: 4.1 },
+    { at: [0, -8], radius: 2.6, rise: 4 },
+    { at: [4, -10], radius: 2.4, rise: 3.6, palm: true },
+    { at: [-5, -3], radius: 1.8, rise: 2.3, palm: true },
+    { at: [-1, -4], radius: 1, rise: 1, shrub: true },
+    { at: [-17, -4], radius: 1.3, rise: 1.2, red: true, shrub: true },
+    { at: [-20, -4], radius: 1.2, rise: 1, red: true, shrub: true },
+    { at: [-26, 12], radius: 2, rise: 2.4, palm: true },
+    { at: [-33, 14], radius: 4.1, rise: 8.4 },
+    { at: [-40, 17], radius: 4.5, rise: 9.8 },
+    { at: [-33, 21], radius: 3.6, rise: 7.8 },
+    { at: [-28, 19], radius: 2.5, rise: 4.2, palm: true },
+    { at: [17, 3], radius: 3.7, rise: 7.3 },
+  ],
+} as const;
 
 // Jardín de Veterinaria en metros de dibujo desde la esquina oriental del frente.
 // u sigue la fachada hacia el oeste y v avanza hacia la vía.

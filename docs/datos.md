@@ -98,3 +98,9 @@ El paradero de recojo conserva su ubicación local y ahora tiene dos cubiertas, 
 La observación F095 del 19 de diciembre y la panorámica compartida por el colaborador distinguen el bloque rotulado de tres niveles de los edificios verde claro del entorno. El colaborador confirmó que la vegetación sigue como en la referencia. El panel ocre, los marcos crema, el jardín, la palmera baja, los árboles altos y los arbustos rojizos son arte original aproximado. No se incorporan imágenes ni trazados de Google Maps.
 
 La asociación visual a H064 (OSM 1209870924) junto a la vía 498416241 sigue pendiente de comprobación en campo. El plano señala varios bloques de la facultad con el número 37. La ficha conserva su ID sin pin y las veredas del dibujo quedan fuera del cálculo de rutas.
+
+### Esquina de Medicina Humana
+
+El colaborador confirmó la vigencia de la panorámica de octubre de 2021. Se consultó también la vista satelital como referencia visual para distinguir los volúmenes y el arbolado. El dibujo usa las huellas de OpenStreetMap y arte propio, sin incorporar imágenes ni calcar geometría de Google Maps.
+
+La fachada ocre con emblema se representa provisionalmente en H042, el bloque bajo con un mural original en H041 y el edificio crema con cubierta roja en H054. La ficha del Decanato sigue sin pin. El número 43 del plano del campus agrupa varias huellas y el emblema de la facultad no identifica por sí solo la oficina. El busto, el quiosco de copias, las veredas y las plantas son aproximaciones de ambientación.

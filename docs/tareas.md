@@ -145,3 +145,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 
 - [x] Representar provisionalmente en H064 el frente ocre de F095, el jardín y la vereda. Comprobar que la vegetación deja libres la fachada y los pasos, y que las seis palmeras de la plaza se mantienen en su anillo.
 - [x] Verificar en móvil y escritorio el jardín y el enlace directo de Veterinaria sin pin. Pasaron tipos, compilación, 51 pruebas unitarias y 24 de navegador.
+
+### Esquina de Medicina Humana
+
+- [x] Dibujar el frente ocre, el bloque con mural, la cubierta roja, el jardín, el busto y el quiosco de copias. Revisar tres giros en escritorio y móvil. Verificar los modelos en los ocho giros y las distancias a las vías. Pasaron tipos, compilación, 52 pruebas unitarias y 24 de navegador.
+- [ ] Confirmar en campo las correspondencias de H041, H042 y H054 y distinguir la entrada del Decanato antes de colocar su pin.

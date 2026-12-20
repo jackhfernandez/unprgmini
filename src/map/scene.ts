@@ -1,7 +1,7 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
   buildingArt, buildingPassages, busArrivalArea, busGate, busStop, closedKiosk, coliseumCourtId, courtyardShrine, drinkingFountain, entrance,
-  hedgedFootways, landmarkTrees, parkPaths, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
+  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import { fieldAccesses, fieldSurfaces, fieldWalkways, type FieldSurface } from '../data/levantamiento.ts';
@@ -110,6 +110,21 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     return [shrine[0] + Math.cos(angle) * 5.5, shrine[1] + Math.sin(angle) * 5.5];
   })];
   const trees = plantTrees(areas, [...streets, ...passages], coverage, plaza?.perimeter, [...patches, arrivalArea]);
+  const bend = streets.find(({ id }) => id === 'osm-way-1209870879')?.points.at(-2);
+  const diagonal = streets.find(({ id }) => id === 'osm-way-369938651')?.points;
+  let medicine: { kiosk: Point; bust: Point } | undefined;
+  if (bend && diagonal && areas.some(({ id }) => buildingArt[id]?.facade === 'medicina')) {
+    const local = ([east, south]: Point): Point => [bend[0] + east, bend[1] + south];
+    medicine = { kiosk: local(medicineCorner.kiosk), bust: local(medicineCorner.bust) };
+    areas.push({ id: 'jardin-medicina', kind: 'green', height: 0, ring: medicineCorner.lawn.map(local) });
+    for (const { at, ...plant } of medicineCorner.plants) trees.push({ position: local(at), ...plant });
+    passages.push(
+      { id: 'vereda-medicina', kind: 'path', highway: 'footway', surface: 'concreto',
+        points: [...offsetPolyline(diagonal.slice(10, 18), -6.4)] },
+      { id: 'paseo-medicina', kind: 'path', highway: 'footway', surface: 'concreto',
+        points: [local([-8, -14]), local([-8, 0]), local([-8, 8])] },
+    );
+  }
   // Jardín compuesto a mano después de la siembra automática para dejar libre el ingreso.
   const veterinary = areas.find(({ id }) => buildingArt[id]?.facade === 'veterinaria');
   if (veterinary) {
@@ -148,7 +163,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   const accesses = fieldAccesses.map(({ position, kind }) => ({ position: toWorld(position), kind }))
     .filter(({ position }) => pointInRing(position, coverage));
   const urbanParks = areas.filter(({ urban, kind }) => urban && kind === 'green');
-  return { campus, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks };
+  return { campus, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -400,7 +415,58 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const h = area.height;
     const [u0, v0] = layout ? toLocal(layout, area.ring[index]) : [0, 0];
     const [u1, v1] = layout ? toLocal(layout, area.ring[next]) : [0, 0];
-    if (length > 4 && facade === 'veterinaria') {
+    if (length > 3 && facade === 'mural') {
+      // Paño en gris hacia el jardín, con un motivo geométrico original.
+      strip(0, 1, 0, 0.35, palette.slateShade);
+      if (area.ring[next][0] - area.ring[index][0] > 15) {
+        strip(0.06, 0.94, 0.35, h - 0.32, palette.slate);
+        for (let i = 0; i < 5; i++) {
+          const t = 0.06 + i * 0.176;
+          fill(context, [at(t, 0.35), at(t + 0.08, 3.35), at(t + 0.176, 0.35)], palette.galleryDark);
+          ellipse(context, ...at(t + 0.12, 2.1), Math.abs(dx) * 0.029, 0.6, palette.stone);
+        }
+      } else {
+        strip(0.4, 0.6, 0, 2.5, palette.galleryDark);
+      }
+    } else if (length > 3 && facade === 'medicina') {
+      const east = area.ring[next][0] - area.ring[index][0];
+      const front = east > 18 && east < 24;
+      const bays = Math.max(1, Math.round(length / 4.5));
+      for (let bay = 0; bay < bays; bay++) {
+        const a = (bay + 0.05) / bays;
+        const b = (bay + 0.95) / bays;
+        strip(a, b, 0.2, h - 0.25, ochre);
+        for (const z of [0, 3.9, 7.8]) {
+          strip(a, b, z + 2.1, z + 3.45, palette.galleryDark);
+          strip(a, b, z + 3.47, z + 3.78, plaster);
+          if (detailed) strip(a, b, z + 2.3, z + 2.61, palette.window);
+        }
+      }
+      if (front) {
+        strip(0.02, 0.27, 0.24, 8.9, ochre);
+        ellipse(context, ...at(0.145, 4.8), Math.abs(dx) * 0.094, 1.94, palette.glint);
+        ellipse(context, ...at(0.145, 4.8), Math.abs(dx) * 0.084, 1.75, '#34476c');
+        strip(0.13, 0.16, 3.74, 5.86, palette.stone);
+        strip(0.3, 0.54, 0, 3.7, palette.passage);
+        strip(0.28, 0.56, 7.75, 8.92, palette.glint);
+        strip(0.28, 0.31, 0, 8, plaster);
+        strip(0.53, 0.56, 0, 8, plaster);
+        segment(context, [at(0.55, 7.9), at(0.61, 9.25), at(0.67, 7.9)], palette.glint, 0.66);
+      }
+    } else if (length > 4 && facade === 'pabellon-rojo') {
+      const red = palette.redLeaf;
+      strip(0, 1, 0, 0.42, red);
+      strip(0, 1, h - 0.65, h, red);
+      strip(0, 0.04, 0, h, red);
+      strip(0.96, 1, 0, h, red);
+      if (length < 14) {
+        strip(0.27, 0.43, 0, 2.62, palette.passage);
+        strip(0.47, 0.63, 1.3, 2.62, palette.galleryDark);
+        strip(0.78, 0.92, 3.15, 3.96, palette.galleryDark);
+      } else {
+        for (let bay = 0; bay < 6; bay++) strip((bay + 0.2) / 6, (bay + 0.8) / 6, 2.25, 3.55, palette.window);
+      }
+    } else if (length > 4 && facade === 'veterinaria') {
       const front = area.ring[index][0] - area.ring[next][0] > 18;
       const bays = front ? 4 : Math.max(1, Math.round(length / 5));
       for (let bay = 0; bay < bays; bay++) {
@@ -614,6 +680,23 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     }
   }
 
+  if (facade === 'pabellon-rojo' && top.length === 4) {
+    // Cumbrera longitudinal. Los hastiales cortos cierran los extremos de la cubierta.
+    const peak = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1.65];
+    const west = peak(top[0], top[1]);
+    const east = peak(top[2], top[3]);
+    fill(context, [top[0], top[1], west], palette.plaster);
+    fill(context, [top[2], top[3], east], palette.plaster);
+    const slopes = [
+      { points: [top[0], top[3], east, west], color: palette.redLight },
+      { points: [top[1], top[2], east, west], color: palette.redLeaf },
+    ];
+    for (const slope of slopes.sort((a, b) => center(a.points)[1] - center(b.points)[1])) {
+      fill(context, slope.points, slope.color);
+      segment(context, [...slope.points, slope.points[0]], palette.redLeaf, 0.36);
+    }
+    return;
+  }
   const roof = facade === 'warehouse' ? palette.roof[style] : facade ? palette.plaster : palette.stone;
   fill(context, top, art?.roof === 'slate' ? palette.slate : roof);
   segment(context, [...top, top[0]], art?.roof === 'slate' ? palette.slateShade : palette.border, 0.9);
@@ -1447,6 +1530,40 @@ function fountainModel(palette: Palette): Model {
   };
 }
 
+function medicineBustModel(palette: Palette): Model {
+  const stone = palette.galleryDark;
+  const bronze = palette.ochreShade;
+  return {
+    footprint: { u: [-2.4, 2.4], v: [-3.4, 3.4] },
+    blocks: [
+      { u: [-2.4, 2.4], v: [-3.4, 3.4], z: [0, 0.4], layer: 0, color: palette.plaster },
+      { u: [-1.6, 1.6], v: [-2.1, 2.1], z: [0.4, 1.1], layer: 1, color: stone,
+        decals: [{ face: 'front', span: [-0.5, 0.5], z: [0.55, 0.95], color: palette.ochre }] },
+      { u: [-1.1, 1.1], v: [-1.3, 1.3], z: [1.1, 3.45], layer: 2, color: stone,
+        inset: { left: 0.52, right: 0.52, front: 0.42, back: 0.42 } },
+      { u: [-0.52, 0.52], v: [-0.82, 0.82], z: [3.45, 4.24], layer: 3, color: bronze,
+        inset: { left: 0.41, right: 0.41 } },
+      { u: [-0.48, 0.51], v: [-0.44, 0.44], z: [4.24, 5.34], layer: 4, color: palette.ochre },
+      { u: [-0.57, 0.38], v: [-0.48, 0.48], z: [5.08, 5.56], layer: 5, color: bronze },
+    ],
+  };
+}
+
+function copyKioskModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-1.65, 1.65], v: [-3, 3] },
+    blocks: [
+      { u: [-1.6, 1.6], v: [-2.85, 2.85], z: [0, 1.16], layer: 0, color: palette.ochreShade },
+      { u: [-1.7, 1.92], v: [-3, 3], z: [1.16, 1.35], layer: 1, color: palette.stone },
+      { u: [-1.6, 1.48], v: [-2.78, 2.78], z: [1.35, 2.6], layer: 2, color: palette.galleryDark },
+      { u: [-2, 2.2], v: [-3.45, 3.45], z: [2.6, 3.08], layer: 3, color: palette.glint,
+        decals: [{ face: 'front', span: [-0.8, 0.8], z: [2.68, 2.98], color: palette.foliage }] },
+      { u: [-2, 2.2], v: [-3.45, 3.45], z: [3.08, 3.72], layer: 4, color: palette.plaster,
+        inset: { front: 1.2, back: 1.2, left: 1.4, right: 1.4 } },
+    ],
+  };
+}
+
 function closedKioskModel(theme: Theme, palette: Palette): Model {
   const night = theme === 'night';
   const shutter = night ? '#4c5961' : '#859096';
@@ -1858,6 +1975,10 @@ function collectSceneItems(
       ...modelFootprint(scene.volleyball.center, model, 1, turn, tangent),
       paint: (context) => { for (const { points, color } of polygons) fill(context, points, color); },
     });
+  }
+  if (scene.medicine) {
+    addModel('medicine-bust', scene.medicine.bust, medicineBustModel(palette), 1.25, [0.74, 0.673]);
+    addModel('copy-kiosk', scene.medicine.kiosk, copyKioskModel(palette), 1, [0, 1]);
   }
   if (scene.plaza) addModel('monument', scene.plaza.center, monumentModel(palette), 1.3, [1, 0]);
   addModel('courtyard-shrine', toWorld(courtyardShrine), courtyardShrineModel(palette), 1.6, [0, -1]);

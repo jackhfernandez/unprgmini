@@ -65,6 +65,25 @@ const distance = (point: Point, points: readonly Point[]) => Math.min(...points.
   return Math.hypot(point[0] - near[0], point[1] - near[1]);
 }));
 
+test('el jardín de Medicina separa el busto, el quiosco y los árboles de las vías', () => {
+  assert.ok(scene.medicine);
+  const garden = scene.areas.find(({ id }) => id === 'jardin-medicina');
+  assert.ok(garden);
+  const plants = scene.trees.filter(({ position }) => pointInRing(position, garden.ring));
+  assert.equal(plants.length, 12);
+  assert.equal(plants.filter(({ palm }) => palm).length, 4);
+  const { kiosk, bust } = scene.medicine;
+  assert.ok(pointInRing(kiosk, garden.ring) && pointInRing(bust, garden.ring));
+  for (const point of [kiosk, bust, ...plants.map(({ position }) => position)]) {
+    assert.ok(!scene.areas.some(({ kind, ring }) => kind === 'building' && pointInRing(point, ring)));
+    for (const street of [...scene.mapStreets, ...scene.passages]) {
+      const margin = point === bust ? 4.6 : point === kiosk ? 3.9 : 2;
+      assert.ok(distance(point, street.points) > margin, street.id);
+    }
+  }
+  assert.equal(places.find(({ id }) => id === 'decanato-medicina-humana')?.position, undefined);
+});
+
 test('los paseos ambientales se mantienen fuera de la calzada, incluso en los extremos', () => {
   const roads = scene.mapStreets.filter(({ kind }) => kind === 'road');
   const { pedestrians } = campusTraffic(scene);
@@ -513,7 +532,7 @@ test('el orden unificado de escena y fachadas cóncavas evita oclusiones inverti
     const ordered = sceneDrawOrder(scene, turn, 'day', trees);
     assert.equal(ordered.filter(({ id }) => id === 'closed-kiosk').length, 1);
     assert.equal(ordered.filter(({ id }) => id === 'walkway-kiosk').length, 1);
-    for (const id of ['courtyard-shrine', 'virgin-shrine', 'bus-stop', 'coliseum', 'practice-wall', 'posgrado-gate', 'bus-gate', 'entrance']) {
+    for (const id of ['medicine-bust', 'copy-kiosk', 'courtyard-shrine', 'virgin-shrine', 'bus-stop', 'coliseum', 'practice-wall', 'posgrado-gate', 'bus-gate', 'entrance']) {
       assert.equal(ordered.filter((item) => item.id === id).length, 1, `${id} giro ${turn}`);
     }
 
