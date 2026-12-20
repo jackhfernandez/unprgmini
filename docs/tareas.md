@@ -156,3 +156,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Ajustar el color de los cuatro pabellones, las ventanas altas, las puertas, los antepechos y los descansos de las escaleras. Comparar el patio antes y después en móvil y escritorio y revisar el modo nocturno.
 - [x] Añadir árboles, bancas y jardinera con farola en el patio entre los pabellones 1 y 2. Verificar el espacio libre junto a los senderos y las escaleras, los ocho giros y el enlace directo del Pabellón 1. Pasaron tipos, compilación, 53 pruebas unitarias y 24 de navegador.
 - [ ] Verificar en campo la distribución del mobiliario y el tono de la pintura actual.
+
+### Parque Infantil
+
+- [x] Redibujar el Parque Infantil a partir de la panorámica vigente y la vista satelital. Incluye la galería circular, la losa multiuso con graderías de colores, la concha acústica, el edificio de la esquina, los juegos, las jardineras, la reja y la arboleda. Revisar cuatro giros en escritorio y móvil, el modo nocturno y el enlace directo de la ficha. Una prueba comprueba que los elementos quedan dentro del cerco, que los árboles dejan libres la galería y la losa y que los tres volúmenes aparecen una vez en cada giro. Pasaron tipos, compilación, 54 pruebas unitarias y 24 de navegador.
+- [ ] Confirmar en campo la ubicación de los juegos, el uso del edificio de la esquina y la forma de la concha acústica.
