@@ -79,3 +79,7 @@ En un mensaje se pueden escribir coordenadas como `latitud, longitud`. Al incorp
 2. Añadir la ficha a `src/data/places.json` siguiendo la entrada existente. Si existe una huella OSM confirmada, asociar `featureId` y colocar la posición del pin dentro de ella; registrar aparte la referencia a la entrada en la descripción.
 3. Si la foto tiene permiso, documentar autoría y permiso antes de añadir soporte de fotos al visor. El proyecto todavía no publica imágenes de campo.
 4. Probar búsqueda, carga de la ficha, enlace directo y visibilidad en móvil. Actualizar cobertura y tablero si corresponde; el sector visual puede avanzar por separado.
+
+### Patio occidental
+
+Las huellas OSM 708346933 y 708346934 reciben arte original de vestíbulo acristalado y galería, respectivamente. La panorámica de septiembre de 2021 compartida por el colaborador, quien indicó que el aspecto se mantiene, sirvió solo de referencia visual. La asignación a las huellas, las alturas gráficas y las caras ocultas son aproximadas. No se incorporaron imágenes ni geometría de Google Maps.

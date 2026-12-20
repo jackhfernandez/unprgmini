@@ -1,11 +1,14 @@
 import type { LonLat } from '../domain/campus.ts';
 
-type Facade = 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo';
+type Facade = 'vestibulo' | 'galeria-patio' | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = { facade: Facade; height: number; plan?: 'z'; roof?: 'slate'; };
 
 // Alturas de dibujo orientativas. No representan mediciones ni se muestran en las fichas.
 export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
+  // Patio occidental. Correspondencia visual aproximada, sin identificación de dependencias.
+  'osm-way-708346933': { facade: 'vestibulo', height: 10.8 },
+  'osm-way-708346934': { facade: 'galeria-patio', height: 7.4 },
   'osm-way-708346927': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346929': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346928': { facade: 'gallery', height: 7.2, plan: 'z' },
