@@ -2148,6 +2148,8 @@ export type DepthItem = {
   base: readonly Point[];
   screenBox: readonly [number, number, number, number];
   depth: number;
+  /** Se dibuja casi transparente porque cubre una ubicación que debe quedar visible. */
+  veiled?: boolean;
 };
 
 type Box = readonly [number, number, number, number];
@@ -2184,6 +2186,23 @@ function treeDepthItem(id: string, tree: ReturnType<typeof projectTrees>[number]
     points.push([leaf.x - reach, leaf.y - reach], [leaf.x + reach, leaf.y + reach]);
   }
   return { id, base: [[tree.x, tree.y]], screenBox: boxOf(points), depth: tree.y };
+}
+
+// Ubicaciones que no deben quedar tapadas: por ahora, la portada principal.
+export const veilAlpha = 0.2;
+
+function entranceDepthItem(turn: number): DepthItem {
+  const gate = toWorld(entrance);
+  const base: Point[] = [project([gate[0] - 11.55, gate[1]], turn), project([gate[0] + 11.55, gate[1]], turn)];
+  const top: Point[] = [project([gate[0] - 11.55, gate[1]], turn, 7.2), project([gate[0] + 11.55, gate[1]], turn, 7.2)];
+  return { id: 'entrance', base, screenBox: boxOf([...base, ...top], 1.2), depth: project(gate, turn)[1] };
+}
+
+/** Un ocluyente se vela si está delante de una ubicación clave y su caja de pantalla la pisa. */
+export function coversKeyPlace(item: DepthItem, keyPlaces: readonly DepthItem[]): boolean {
+  const [minX, maxX, minY, maxY] = item.screenBox;
+  return keyPlaces.some(({ screenBox: [left, right, upper, lower], depth }) =>
+    item.depth > depth && minX < right && maxX > left && minY < lower && maxY > upper);
 }
 
 function yRangeAtX(base: readonly Point[], x: number): readonly [number, number] | null {
@@ -2407,14 +2426,23 @@ function collectSceneItems(
       paint: (context) => paintBuilding(context, area, turn, palette, detailed),
     });
   }
-  trees.forEach((tree, index) => items.push({
-    ...treeDepthItem(`tree:${index}`, tree),
-    paint: (context) => paintTrees(context, [tree], palette),
-  }));
-  projectTrees(scene.walkway, turn).forEach((tree, index) => items.push({
-    ...treeDepthItem(`walkway:${index}`, tree),
-    paint: (context) => paintTrees(context, [tree], palette),
-  }));
+  const keyPlaces = [entranceDepthItem(turn)];
+  const addTree = (id: string, tree: ReturnType<typeof projectTrees>[number]) => {
+    const item = treeDepthItem(id, tree);
+    const veiled = coversKeyPlace(item, keyPlaces);
+    items.push({
+      ...item, veiled,
+      paint: (context) => {
+        if (!veiled) return paintTrees(context, [tree], palette);
+        context.save();
+        context.globalAlpha = veilAlpha;
+        paintTrees(context, [tree], palette);
+        context.restore();
+      },
+    });
+  };
+  trees.forEach((tree, index) => addTree(`tree:${index}`, tree));
+  projectTrees(scene.walkway, turn).forEach((tree, index) => addTree(`walkway:${index}`, tree));
   if (scene.coliseum && scene.coliseum.width > 8 && scene.coliseum.length > 14) {
     const model = coliseumModel(scene.coliseum, theme === 'night');
     const tangent = southward(scene.coliseum.along);
@@ -2507,13 +2535,7 @@ function collectSceneItems(
   addModel('walkway-kiosk', toWorld(walkwayKiosk.position), closedKioskModel(theme, palette), walkwayKiosk.scale, walkwayKiosk.tangent);
   addGate('posgrado-gate', posgradoGate, posgradoGateModel(theme), [[0.5, 6.3, 4.4], [0.5, -6.05, 4.4]]);
   addGate('bus-gate', busGate, busGateModel(theme), [[0.35, 4.6, 5.1], [0.35, -4.9, 5.1]]);
-  const gate = toWorld(entrance);
-  const entranceBase: Point[] = [project([gate[0] - 11.55, gate[1]], turn), project([gate[0] + 11.55, gate[1]], turn)];
-  const entranceTop: Point[] = [project([gate[0] - 11.55, gate[1]], turn, 7.2), project([gate[0] + 11.55, gate[1]], turn, 7.2)];
-  items.push({
-    id: 'entrance', base: entranceBase, screenBox: boxOf([...entranceBase, ...entranceTop], 1.2), depth: project(gate, turn)[1],
-    paint: (context) => paintMainEntrance(context, turn, theme, palette),
-  });
+  items.push({ ...keyPlaces[0], paint: (context) => paintMainEntrance(context, turn, theme, palette) });
   if (theme === 'night' && scene.plaza) {
     const [east, south] = scene.plaza.center;
     for (const [index, lampWorld] of ([[east + 10.6, south - 0.6], [east - 10.6, south + 0.6]] as Point[]).entries()) {

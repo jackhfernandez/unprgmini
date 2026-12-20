@@ -178,6 +178,11 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Dibujar el muro amarillo con franja beige en todo el perímetro, abierto en la entrada, los portones y los cruces de calles y senderos. Los tramos que miran a la cámara se vuelven casi transparentes según el giro. Revisar el frente y el fondo en varios giros, en escritorio, en móvil y de noche. Una prueba comprueba la orientación de los tramos, las aberturas, el reparto entre frente y fondo y el orden de dibujo en los ocho giros. Pasaron tipos, compilación, 56 pruebas unitarias y 24 de navegador.
 - [ ] Confirmar en campo la altura del muro, los tramos con otro cerco y los accesos peatonales.
 
+### Ubicaciones sin tapar
+
+- [x] Velar los árboles de la arboleda que tapan la portada principal: se dibujan casi transparentes solo en los giros en que quedan delante y la cubren (hoy, el giro 0). Revisar los ocho giros en escritorio y el giro 0 en móvil. Una prueba con la escena de la app, que incluye la arboleda del levantamiento, comprueba que solo se velan los árboles delante de la portada que la pisan, que el giro 0 tiene velo y que hay giros sin él. Pasaron tipos, compilación, 59 pruebas unitarias y 26 de navegador.
+- [ ] Elegir otras ubicaciones clave (Plaza del Saber, Comedor) y protegerlas si un giro las tapa.
+
 ### Fachadas desde panorámicas del interior
 
 - [x] Asignar fachada, altura y colores a 23 huellas sin detalle a partir de las panorámicas 360° del interior y la vista satelital. Comparar antes y después en dos giros, en móvil y de noche. Una prueba comprueba que los paños de color usan la retícula sobre huellas dibujadas con la altura indicada. Agregar el zócalo gris al muro. Pasaron tipos, compilación, 58 pruebas unitarias y 26 de navegador.
