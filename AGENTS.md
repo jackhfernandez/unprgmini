@@ -17,6 +17,7 @@ Antes de escribir cualquier línea de código, ejecuta `git fetch origin` e inte
 - Los recorridos desde la entrada son orientativos y terminan en el camino conectado más cercano a la ficha. No uses senderos peatonales como rutas ciclistas sin una indicación explícita ni presentes la geometría OSM como permiso de acceso al campus.
 - Las ubicaciones importantes, como la portada principal, no deben quedar tapadas. En los giros en que un árbol o un muro queda delante y las cubre, ese objeto se dibuja casi transparente; en los demás giros se ve normal. No veles todo: solo lo que cubre la ubicación en ese giro.
 - Caminar y Bicicleta colocan al personaje donde se toca la maqueta. Las flechas y los botones de dirección lo mueven con la cámara; la bicicleta es más rápida. Los partidos por turnos y el recojo en bus son ambientación; el cuadrángulo junto al Coliseo queda transitable y reservado como paradero de llegada hasta que se indique su recorrido.
+- Hay estudiantes de ambientación en todo el campus: entran y salen de las facultades y unidades académicas, aunque hay más gente en los pabellones. En una parte de cada vuelta, una docena sale por el portón junto al Comedor para hacer fila en su vereda. Caminan por los senderos y el borde de las vías internas; nadie atraviesa edificios, canchas, árboles, objetos ni el muro. Sus puertas, la fila y la hora no describen accesos, cupos ni horarios reales.
 
 ## Actualización automática de documentación
 
