@@ -110,3 +110,9 @@ La fachada ocre con emblema se representa provisionalmente en H042, el bloque ba
 El colaborador indicó que los cuatro pabellones en Z son actualmente amarillos. La panorámica de agosto de 2021 muestra la pintura anterior y se consultó solo como referencia de los antepechos, las ventanas altas, las puertas y el mobiliario. El dibujo conserva las huellas OSM y las observaciones históricas de campo. No se incorporaron imágenes ni trazados de Google Maps.
 
 La jardinera con farola, el cuadro de árboles y las bancas de concreto se representan de forma aproximada en el patio entre los pabellones 1 y 2. La posición de cada elemento y el tono exacto de la pintura quedan por confirmar. Los vanos de la animación no indican el número real de aulas.
+
+### Parque Infantil de Lambayeque
+
+El colaborador confirmó la vigencia de la panorámica de febrero de 2025 tomada en la esquina de Junín con Emiliano Niño. También se consultó la vista satelital como referencia visual para ubicar la galería circular, la losa multiuso, las graderías de colores, la concha acústica, las jardineras y la arboleda hacia Huamachuco. El contorno sigue siendo la relación OSM 1338542 y el dibujo es arte propio. No se incorporaron imágenes ni trazados de Google Maps.
+
+`childrenPark` guarda la composición en metros respecto al centro del recuadro del parque. Las medidas, la cantidad de árboles, el edificio de dos pisos de la esquina y la posición de los columpios y el tobogán son aproximados y quedan por confirmar en campo.

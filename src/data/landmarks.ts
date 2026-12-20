@@ -260,3 +260,39 @@ export const drinkingFountain: { position: LonLat; tangent: readonly [number, nu
   position: [-79.9057654, -6.7077396],
   tangent: [1, 0],
 };
+
+// Composición orientativa del Parque Infantil de Lambayeque (relación OSM 1338542), en metros al
+// este y al sur del centro de su recuadro. Se tomó de una vista satelital y de una panorámica de la
+// esquina Junín con Emiliano Niño (febrero de 2025) como referencia visual: no son mediciones, no se
+// copió ninguna imagen y la posición de los juegos queda por confirmar en campo.
+export const childrenPark = {
+  // Galería circular con techo anular y patio abierto al centro.
+  rotunda: { center: [1, 2], outer: 12.5, inner: 8.6, height: 3.4 },
+  // Losa multiuso en diagonal; `axis` es el lado largo, hacia el sureste.
+  court: { center: [-16.5, 22.5], axis: [0.59, 0.81], half: [15, 8] },
+  // Graderías de colores entre la losa y la galería, en el lado noreste de la losa.
+  steps: { offset: 9, rows: 6, depth: 0.8 },
+  // Concha acústica en el lado suroeste de la losa, abierta hacia las graderías.
+  shell: { position: [-25.5, 28.5], tangent: [0.81, -0.59] },
+  // Edificio de dos pisos de la esquina: planta baja con reja dorada y piso alto acristalado.
+  hall: { position: [-31.5, 37.5], tangent: [1, 0] },
+  walk: [[-2.5, -40], [-2.5, -11]],
+  // Jardineras: elipses [este, sur, radio este, radio sur, giro en grados] y círculos [este, sur, radio].
+  planters: [
+    [-16.5, -18.5, 6.5, 4.2, -18], [11.5, -18.5, 5.5, 6.5, 12], [19, -11, 4.2, 3, -10],
+    [-28, -23, 2.2, 9, 0], [17, -24, 2, 4, 0], [23.5, -26, 2.4, 4, 0],
+  ],
+  rounds: [[-18.5, -26, 2.6], [8.5, -29, 2], [13.5, -33.5, 2], [18, 24.5, 1.6], [23.5, 32.5, 1.6], [18.5, 32.5, 1.4], [18, 40, 1.4]],
+  // Columpios junto a Junín y un tobogán: ubicación aproximada.
+  swings: [[-31, -8], [-24.5, -8]],
+  slide: { position: [-28, -1], tangent: [1, 0] },
+  trees: [
+    ...[-14, -7, 0, 7, 14, 21].map((south, index) => ({ at: [27 + (index % 2) * 4, south] as const, radius: 4.2, rise: 9 })),
+    ...[-30, -18, -6, 6, 18].map((east) => ({ at: [east, -38.5] as const, radius: 3.4, rise: 7.5 })),
+    { at: [-33, -30], radius: 3.6, rise: 7.6 }, { at: [-33, -16], radius: 3.2, rise: 7 },
+    { at: [-8, -14], radius: 2.2, rise: 5 }, { at: [3, -14], radius: 2.2, rise: 5 },
+    { at: [12, 16], radius: 2.6, rise: 5.5 }, { at: [-14, -6], radius: 2.4, rise: 5.4 },
+    { at: [-33, -2], radius: 2, rise: 9.5 },
+    { at: [-6, 41], radius: 2.6, rise: 5.6 }, { at: [30, 38], radius: 3, rise: 6.5 },
+  ],
+} as const;

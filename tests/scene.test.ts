@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
 import {
-  buildingPassages, busGate, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
+  buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
   posgradoGate, removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
 import { modelPolygons } from '../src/map/models.ts';
@@ -800,5 +800,37 @@ test('oclusión de otros edificios y capas frontales de pabellón funcionan en l
     paintPavilionBayOverlay(noneLit.ctx, p4.area, p4.layout, p4.height, turn, 2.5, new Set());
     assert.ok(allLit.fills() > 0 && noneLit.fills() > 0);
     assert.ok(allLit.coords.every(Number.isFinite) && noneLit.coords.every(Number.isFinite));
+  }
+});
+
+test('el Parque Infantil reúne galería, losa, concha y arbolado dentro de su cerco en los ocho giros', () => {
+  const { features: urban }: { features: CampusFeature[] } = JSON.parse(
+    readFileSync(new URL('../src/data/lambayeque.geojson', import.meta.url), 'utf8'),
+  );
+  if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
+  const city = createScene(features, campus.geometry.coordinates[0], urban);
+  const park = city.urbanParks.find(({ id }) => id === 'osm-relation-1338542');
+  assert.ok(park && city.childrenParkOrigin);
+  const [x, y] = city.childrenParkOrigin;
+  const local = ([east, south]: readonly [number, number]): Point => [x + east, y + south];
+  // El dibujo del parque se contrae como en `paintUrbanPark`, sin invadir las veredas.
+  const fence = park.ring.map(([px, py]): Point => [x + (px - x) * 0.82, y + (py - y) * 0.86]);
+  const { rotunda, court, hall, shell } = childrenPark;
+  const [ux, uy] = court.axis;
+  const courtAt = (u: number, v: number) => local([court.center[0] + u * ux + v * uy, court.center[1] + u * uy - v * ux]);
+  const [halfU, halfV] = court.half;
+  const courtRing = [courtAt(-halfU, -halfV), courtAt(halfU, -halfV), courtAt(halfU, halfV), courtAt(-halfU, halfV)];
+  for (const corner of [...courtRing, local(hall.position), local(shell.position)]) assert.ok(pointInRing(corner, fence));
+  const middle = local(rotunda.center);
+  const trees = childrenPark.trees.map(({ at }) => local(at));
+  for (const tree of trees) {
+    assert.ok(pointInRing(tree, fence), `árbol fuera del cerco ${tree}`);
+    assert.ok(Math.hypot(tree[0] - middle[0], tree[1] - middle[1]) > rotunda.outer + 1, 'árbol sobre la galería');
+    assert.ok(!pointInRing(tree, courtRing), 'árbol sobre la losa');
+  }
+  assert.ok(trees.every((tree) => city.trees.some(({ position }) => position[0] === tree[0] && position[1] === tree[1])));
+  for (let turn = 0; turn < 8; turn++) {
+    const ids = sceneDrawOrder(city, turn).map(({ id }) => id);
+    for (const id of ['parque-galeria', 'parque-concha', 'parque-esquina']) assert.equal(ids.filter((item) => item === id).length, 1);
   }
 });

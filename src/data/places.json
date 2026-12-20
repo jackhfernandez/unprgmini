@@ -319,8 +319,8 @@
     "position": [-79.904649, -6.704881],
     "featureId": "osm-relation-1338542",
     "outsideCampus": true,
-    "description": "Parque público fuera del campus, entre la avenida Huamachuco y las calles Junín, Atahualpa y Emiliano Niño. En las fotos se ven juegos, cancha cercada y una galería circular.",
-    "source": { "label": "Fotos del 19 de diciembre · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1338542" }
+    "description": "Parque público cercado fuera del campus, entre la avenida Huamachuco y las calles Junín, Atahualpa y Emiliano Niño. Tiene una galería circular al centro, una losa multiuso con graderías de colores frente a la concha acústica, juegos infantiles, jardineras y una arboleda hacia Huamachuco.",
+    "source": { "label": "Fotos del 19 de diciembre · vista satelital y panorámica de febrero de 2025 como referencia visual · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1338542" }
   },
   {
     "id": "plaza-armas-lambayeque",
