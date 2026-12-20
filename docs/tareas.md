@@ -166,3 +166,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 
 - [x] Redibujar la Plaza de Armas a partir de la panorámica vigente y la vista satelital. Incluye losetas, jardines con sardinel rojo, ejes y diagonales, la explanada con la fuente octogonal, árboles grandes, palmeras y obeliscos en las esquinas noroeste y sureste. Revisar cuatro giros en escritorio y móvil, el modo nocturno y el enlace directo de la ficha. Una prueba comprueba que los árboles dejan libres los paseos y la explanada, que los paseos y obeliscos quedan dentro del contorno y que los modelos aparecen una vez en cada giro. Pasaron tipos, compilación, 55 pruebas unitarias y 24 de navegador.
 - [ ] Confirmar en campo el obelisco sureste, la forma de la fuente y el trazado de los paseos.
+
+### Muro perimetral
+
+- [x] Dibujar el muro amarillo con franja beige en todo el perímetro, abierto en la entrada, los portones y los cruces de calles y senderos. Los tramos que miran a la cámara se vuelven casi transparentes según el giro. Revisar el frente y el fondo en varios giros, en escritorio, en móvil y de noche. Una prueba comprueba la orientación de los tramos, las aberturas, el reparto entre frente y fondo y el orden de dibujo en los ocho giros. Pasaron tipos, compilación, 56 pruebas unitarias y 24 de navegador.
+- [ ] Confirmar en campo la altura del muro, los tramos con otro cerco y los accesos peatonales.

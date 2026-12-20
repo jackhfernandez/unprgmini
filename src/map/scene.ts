@@ -164,6 +164,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
       trees.push({ position: [x + east, y - 4.1], radius: 2.1, rise: 1.9, shrub: true });
     }
   }
+  const perimeterWall = makePerimeterWall(campus.ring, mapStreets);
   const labels = Object.entries(streetLabels).map(([name, position]) => ({ name, position: toWorld(position) }));
   const accesses = fieldAccesses.map(({ position, kind }) => ({ position: toWorld(position), kind }))
     .filter(({ position }) => pointInRing(position, coverage));
@@ -190,7 +191,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
       }
     }
   }
-  return { campus, courtyard, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin };
+  return { campus, courtyard, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin, perimeterWall };
 }
 
 function makePavilionCourtyard(area: Area) {
@@ -232,6 +233,7 @@ const colors = {
     slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
     yellow: '#f4c84e', yellowShade: '#dca737', galleryWall: '#c2b191', door: '#513c32',
     galleryBack: '#636b68', galleryDark: '#3f4a4d', galleryGlow: 'rgba(255,232,175,0)',
+    wallYellow: '#d6a94a', wallYellowShade: '#b98d38', wallBeige: '#e6d7b4',
   },
   night: {
     concrete: '#6b716a',
@@ -245,6 +247,7 @@ const colors = {
     slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
     yellow: '#a67d37', yellowShade: '#806133', galleryWall: '#655947', door: '#342d2a',
     galleryBack: '#303b42', galleryDark: '#263139', galleryGlow: 'rgba(223,170,105,0.22)',
+    wallYellow: '#8a6d3e', wallYellowShade: '#6f5733', wallBeige: '#8e8572',
   },
 };
 
@@ -1314,6 +1317,83 @@ function paintChildrenParkGround(
   }
 }
 
+export type WallPiece = { a: Point; b: Point; normal: Point };
+export const perimeterWallHeight = 3;
+
+/**
+ * Muro del campus sobre el perímetro OSM, en tramos cortos para ordenarlos por profundidad. Se abre en
+ * la entrada, los portones y donde una calle o un sendero cruza el perímetro. `normal` apunta afuera.
+ */
+export function makePerimeterWall(ring: readonly Point[], streets: readonly Street[]): WallPiece[] {
+  const openings: { at: Point; radius: number }[] = [
+    { at: toWorld(entrance), radius: 12.5 },
+    { at: toWorld(posgradoGate.position), radius: 7 },
+    { at: toWorld(busGate.position), radius: 6 },
+  ];
+  ring.forEach((a, index) => {
+    const b = ring[(index + 1) % ring.length];
+    for (const street of streets) {
+      if (street.kind !== 'road' && street.kind !== 'path') continue;
+      for (let k = 1; k < street.points.length; k++) {
+        const p = street.points[k - 1];
+        const q = street.points[k];
+        const d = (q[0] - p[0]) * (b[1] - a[1]) - (q[1] - p[1]) * (b[0] - a[0]);
+        if (!d) continue;
+        const t = ((a[0] - p[0]) * (b[1] - a[1]) - (a[1] - p[1]) * (b[0] - a[0])) / d;
+        const u = ((a[0] - p[0]) * (q[1] - p[1]) - (a[1] - p[1]) * (q[0] - p[0])) / d;
+        if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+        openings.push({ at: [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])], radius: street.kind === 'road' ? 5 : 2.2 });
+      }
+    }
+  });
+  const closed = (point: Point) => openings.some(({ at, radius }) => Math.hypot(point[0] - at[0], point[1] - at[1]) < radius);
+  const pieces: WallPiece[] = [];
+  ring.forEach((a, index) => {
+    const b = ring[(index + 1) % ring.length];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (length < 0.05) return;
+    let normal: Point = [(b[1] - a[1]) / length, -(b[0] - a[0]) / length];
+    const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (pointInRing([middle[0] + normal[0] * 0.5, middle[1] + normal[1] * 0.5], ring)) normal = [-normal[0], -normal[1]];
+    const count = Math.ceil(length / 6);
+    for (let step = 0; step < count; step++) {
+      const start: Point = [a[0] + (b[0] - a[0]) * step / count, a[1] + (b[1] - a[1]) * step / count];
+      const end: Point = [a[0] + (b[0] - a[0]) * (step + 1) / count, a[1] + (b[1] - a[1]) * (step + 1) / count];
+      if (closed(start) || closed(end) || closed([(start[0] + end[0]) / 2, (start[1] + end[1]) / 2])) continue;
+      pieces.push({ a: start, b: end, normal });
+    }
+  });
+  return pieces;
+}
+
+/** Cuánto mira un tramo hacia la cámara: positivo si su cara exterior queda de frente. */
+export function wallFacing(piece: WallPiece, turn: number): number {
+  return project(piece.normal, turn)[1] - project([0, 0], turn)[1];
+}
+
+function paintWallPiece(context: CanvasRenderingContext2D, piece: WallPiece, turn: number, palette: Palette) {
+  const facing = wallFacing(piece, turn);
+  const height = perimeterWallHeight;
+  const band = 0.6;
+  const thick = 0.35;
+  // Los tramos del frente taparían el campus: se dejan casi transparentes.
+  context.save();
+  if (facing > 0.02) context.globalAlpha = 0.16;
+  const side = project(piece.normal, turn)[0] - project([0, 0], turn)[0];
+  const lit = facing > 0 ? side < 0 : side > 0;
+  const [nx, ny] = piece.normal;
+  const shift = facing > 0 ? thick / 2 : -thick / 2;
+  const a: Point = [piece.a[0] + nx * shift, piece.a[1] + ny * shift];
+  const b: Point = [piece.b[0] + nx * shift, piece.b[1] + ny * shift];
+  fill(context, [project(a, turn), project(b, turn), project(b, turn, height - band), project(a, turn, height - band)],
+    lit ? palette.wallYellow : palette.wallYellowShade);
+  fill(context, [project(a, turn, height - band), project(b, turn, height - band), project(b, turn, height), project(a, turn, height)],
+    palette.wallBeige);
+  const back = (point: Point): Point => [point[0] - nx * shift * 2, point[1] - ny * shift * 2];
+  fill(context, [project(a, turn, height), project(b, turn, height), project(back(b), turn, height), project(back(a), turn, height)], palette.stone);
+  context.restore();
+}
+
 function plantTrees(
   areas: readonly Area[], streets: readonly Street[], coverage: readonly Point[], plaza?: readonly Point[], patches: readonly (readonly Point[])[] = [],
 ) {
@@ -2331,6 +2411,14 @@ function collectSceneItems(
     addModel('medicine-bust', scene.medicine.bust, medicineBustModel(palette), 1.25, [0.74, 0.673]);
     addModel('copy-kiosk', scene.medicine.kiosk, copyKioskModel(palette), 1, [0, 1]);
   }
+  scene.perimeterWall.forEach((piece, index) => {
+    const base = [project(piece.a, turn), project(piece.b, turn)];
+    const top = [project(piece.a, turn, perimeterWallHeight), project(piece.b, turn, perimeterWallHeight)];
+    items.push({
+      id: `muro-${index}`, base, screenBox: boxOf([...base, ...top], 0.6), depth: (base[0][1] + base[1][1]) / 2,
+      paint: (context) => paintWallPiece(context, piece, turn, palette),
+    });
+  });
   if (scene.armsPlazaOrigin) {
     const [x, y] = scene.armsPlazaOrigin;
     armsPlaza.obelisks.forEach(([east, south], index) =>

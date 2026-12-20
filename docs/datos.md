@@ -122,3 +122,7 @@ El colaborador confirmó la vigencia de la panorámica de febrero de 2025 tomada
 El colaborador compartió la panorámica de julio de 2025 desde 2 de Mayo con Bolívar. También se consultó la vista satelital como referencia visual para ubicar la fuente octogonal, la explanada central, los ejes y diagonales, los jardines con sardinel rojo, los árboles grandes y los obeliscos. El contorno sigue siendo la relación OSM 1337429, cuyo lado de 8 de Octubre es oblicuo. El dibujo es arte propio. No se incorporaron imágenes ni trazados de Google Maps.
 
 `armsPlaza` guarda la composición en metros respecto al centro del recuadro. La panorámica muestra el obelisco de la esquina noroeste. El de la esquina sureste se dedujo de un pedestal visible en la vista satelital y queda por confirmar. La cantidad y especie de los árboles, el trazado exacto de los paseos y la forma del pedestal de la fuente son aproximados.
+
+### Muro perimetral
+
+En la panorámica de febrero de 2025 en Juan XXIII se ve el muro del campus: cuerpo amarillo y franja beige arriba. Por indicación del colaborador, se dibuja con ese acabado en todo el perímetro OSM, incluso en los tramos que hoy tienen otro tipo de cerco. La altura de 3 m es aproximada. El muro se abre en la entrada principal, en los portones de Posgrado y de buses y donde una calle o un sendero OSM cruza el perímetro. Estas aberturas no acreditan que el acceso esté permitido.
