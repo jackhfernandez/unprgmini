@@ -43,7 +43,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Confirmar con medidas el ancho del pasillo y verificar la posición de las escaleras para los Pabellones 2–4. Las fotos nuevas muestran las escaleras de ida y vuelta en el Pabellón 1.
 - [x] Actualizar las fachadas de los pabellones en Z, Biblioteca, Vicerrectorado, Idiomas, Posgrado y el almacén con colores y patrones del levantamiento.
 - [x] Actualizar Arquitectura, Biblioteca y Bienestar con el segundo levantamiento; dibujar las huellas sin perfil de campo con colores neutros. Registrar tramos de concreto, senderos y puntos de rampa o rebaje que se localizaron en las fotos.
-- [ ] Verificar en navegador la arboleda del Vicerrectorado hasta el óvalo, los perfiles de fachada contrastados con las fotos y los enlaces a las fichas identificadas por sus rótulos.
+- [x] Revisar en escritorio y Pixel 7 la arboleda frente al Vicerrectorado, el frente del Comedor sobre Emiliano Niño y el Quiosco de techo marrón frente a Electrónica.
 - [x] Incorporar el Parque Infantil, la Plaza de Armas y la iglesia San Pedro como entorno urbano con fichas y enlaces directos.
 - [x] Dibujar las gradas y los muros del Coliseo al aire libre, la cancha con red de vóley y el muro turquesa delante de las losas.
 - [ ] Medir en campo el contorno y la altura de los muros deportivos y la posición exacta del muro turquesa.
@@ -85,6 +85,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Con Etiquetas desactivado al inicio: TypeScript, compilación y 24 pruebas unitarias en local. Las pruebas de navegador se ajustaron para encender Etiquetas donde usan pines y para comprobar el estado inicial apagado; se ejecutan en GitHub Actions.
 - [x] Levantamiento del 17 de diciembre: TypeScript, compilación, 24 pruebas unitarias y 22 ejecuciones Playwright. Comprobar los enlaces directos de FACEAC y de la losa de vóley, y revisar fachadas y sector deportivo en escritorio y Pixel 7 emulado, de día, de noche y con giros.
 - [x] Levantamiento del 19 de diciembre: TypeScript, compilación, 48 pruebas unitarias y 24 ejecuciones Playwright. Verificar la coherencia entre CSV, fichas y huellas; revisar Arquitectura, Parque Infantil, Plaza de Armas y Rectorado en escritorio y Pixel 7 emulado.
+- [x] Identificación por CSV: TypeScript, compilación, 57 pruebas unitarias y 26 ejecuciones Playwright. Verificar los 73 códigos cruzados, búsqueda por H038, enlaces de Comedor y Quiosco, selección de ambas partes de H012 y ficha de la Unidad Ejecutora de Inversiones sin pin. El pellizco emulado comienza debajo de las nuevas etiquetas.
 - [x] Configurar GitHub Actions para compilar y publicar en GitHub Pages al actualizar `main`.
 - [x] Confirmar el [primer despliegue público](https://github.com/jackhfernandez/unprgmini/actions/runs/49923104055): HTTP 200 y enlace directo de la entrada funcional en un navegador.
 - [x] Verificar la fusión automática con el [PR #4](https://github.com/jackhfernandez/unprgmini/pull/4): `verify` pasó [en borrador](https://github.com/jackhfernandez/unprgmini/actions/runs/50048863941) sin fusionarlo. Al marcarlo listo, [Actions lo fusionó](https://github.com/jackhfernandez/unprgmini/actions/runs/50049106049) y [publicó en Pages](https://github.com/jackhfernandez/unprgmini/actions/runs/50049299079). Se comprobó el enlace directo de Pabellón 1 en un navegador.
@@ -171,3 +172,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 
 - [x] Redibujar la Plaza de Armas a partir de la panorámica vigente y la vista satelital. Incluye losetas, jardines con sardinel rojo, ejes y diagonales, la explanada con la fuente octogonal, árboles grandes, palmeras y obeliscos en las esquinas noroeste y sureste. Revisar cuatro giros en escritorio y móvil, el modo nocturno y el enlace directo de la ficha. Una prueba comprueba que los árboles dejan libres los paseos y la explanada, que los paseos y obeliscos quedan dentro del contorno y que los modelos aparecen una vez en cada giro. Pasaron tipos, compilación, 55 pruebas unitarias y 24 de navegador.
 - [ ] Confirmar en campo el obelisco sureste, la forma de la fuente y el trazado de los paseos.
+
+### Muro perimetral
+
+- [x] Dibujar el muro amarillo con franja beige en todo el perímetro, abierto en la entrada, los portones y los cruces de calles y senderos. Los tramos que miran a la cámara se vuelven casi transparentes según el giro. Revisar el frente y el fondo en varios giros, en escritorio, en móvil y de noche. Una prueba comprueba la orientación de los tramos, las aberturas, el reparto entre frente y fondo y el orden de dibujo en los ocho giros. Pasaron tipos, compilación, 56 pruebas unitarias y 24 de navegador.
+- [ ] Confirmar en campo la altura del muro, los tramos con otro cerco y los accesos peatonales.
