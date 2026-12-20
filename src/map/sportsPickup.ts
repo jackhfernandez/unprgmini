@@ -7,6 +7,7 @@ import { coliseumExit, volleyballWidth } from './sportLandmarks.ts';
 import { courtLayout, courtPlay, courtPlayersAt, courtPoint, type CourtPlayerPose } from './sports.ts';
 import { routeLength, samplePath, shuttleSample, shuttleTiming, type ShuttlePlan } from './sprites.ts';
 import { walkingDuration, walkingSpeed } from './traffic.ts';
+import { weatherSpeedScale, type Weather } from './weather.ts';
 
 const queueSpacing = 0.9;
 const boardDelay = 800;
@@ -95,9 +96,13 @@ export type SportsWalker = {
   state: 'court' | 'walking' | 'waiting' | 'boarding';
 };
 
-export function sportsFrame(pickup: Pickup, elapsed: number) {
-  const roundIndex = Math.floor(elapsed / pickup.period) % pickup.rounds.length;
-  const time = elapsed % pickup.period;
+export function sportsFrame(pickup: Pickup, elapsed: number, weather: Weather = 'despejado') {
+  if (weather === 'lluvia') {
+    return { time: elapsed % pickup.period, activeGames: [], walkers: [] };
+  }
+  const effectiveElapsed = elapsed * weatherSpeedScale(weather);
+  const roundIndex = Math.floor(effectiveElapsed / pickup.period) % pickup.rounds.length;
+  const time = effectiveElapsed % pickup.period;
   const { games, passengers } = pickup.rounds[roundIndex];
   const activeGames = games.filter(({ end }) => time < end);
   const walkers: SportsWalker[] = [];

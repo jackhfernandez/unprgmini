@@ -15,6 +15,10 @@ import { drawModel, modelPolygons } from './models.ts';
 import type { Block, Decal, Model } from './models.ts';
 import { courtLayout, type CourtLayout } from './sports.ts';
 import { coliseumExit, coliseumModel, practiceWallModel, southward, volleyballNetHeight, volleyballWidth } from './sportLandmarks.ts';
+import {
+  atmosphereVeils, groundDarkenVeil, shadowAlphaScale, treeSwayShift,
+  type TimeOfDay, type TreeSway, type Weather,
+} from './weather.ts';
 
 export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number; urban?: true };
 type Street = { id: string; points: Point[]; surface?: FieldSurface } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
@@ -1588,41 +1592,55 @@ function hedgeFootways(areas: readonly Area[], streets: readonly Street[]): Tree
   return hedges;
 }
 
-function treeCanopy(x: number, y: number, tree: Tree, turn: number) {
+function treeCanopy(x: number, y: number, tree: Tree, turn: number, swayX = 0, swayY = 0) {
   const { radius, rise, palm, position } = tree;
   if (palm) {
     return Array.from({ length: 7 }, (_, index) => {
       const angle = index / 7 * Math.PI * 2 + position[0];
       const [dx, dy] = project([Math.cos(angle) * radius, Math.sin(angle) * radius], turn, -0.8);
       return {
-        x: x + dx * 0.5, y: y - rise + dy * 0.5,
+        x: x + swayX + dx * 0.5, y: y - rise + swayY + dy * 0.5,
         rx: Math.hypot(dx, dy) * 0.59, ry: 0.38, rotation: Math.atan2(dy, dx),
       };
     });
   }
   return [
-    { x, y: y - rise, rx: radius, ry: radius * 0.84, rotation: 0 },
-    { x: x - radius * 0.20, y: y - rise - radius * 0.24, rx: radius * 0.72, ry: radius * 0.60, rotation: 0 },
+    { x: x + swayX, y: y - rise + swayY, rx: radius, ry: radius * 0.84, rotation: 0 },
+    { x: x + swayX * 1.15 - radius * 0.20, y: y - rise + swayY * 1.15 - radius * 0.24, rx: radius * 0.72, ry: radius * 0.60, rotation: 0 },
   ];
 }
 
-export function projectTrees(trees: readonly Tree[], turn: number) {
+export function projectTrees(trees: readonly Tree[], turn: number, sway?: TreeSway) {
   return trees.map((tree) => {
     const [x, y] = project(tree.position, turn);
-    return { ...tree, x, y, canopy: treeCanopy(x, y, tree, turn) };
+    const [swayX, swayY] = sway && sway.strength !== 0 ? treeSwayShift(tree, sway, turn) : [0, 0];
+    return { ...tree, x, y, swayX, swayY, canopy: treeCanopy(x, y, tree, turn, swayX, swayY) };
   }).sort((a, b) => a.y - b.y);
 }
 
 function paintTrees(context: CanvasRenderingContext2D, trees: ReturnType<typeof projectTrees>, palette: Palette) {
-  for (const { x, y, radius, rise, palm, shrub, red, canopy, whiteTrunk } of trees) {
-    ellipse(context, x + 2.4, y + 0.3, radius, radius * 0.45, palette.shadow);
+  for (const { x, y, radius, rise, palm, shrub, red, canopy, whiteTrunk, swayX, swayY } of trees) {
+    const swaying = swayX !== 0 || swayY !== 0;
+    ellipse(context, x + 2.4 + (swaying ? swayX * 0.12 : 0), y + 0.3 + (swaying ? swayY * 0.08 : 0), radius, radius * 0.45, palette.shadow);
     context.fillStyle = palm ? palette.stone : palette.border;
     if (!shrub) {
       const trunk = Math.max(0.84, radius * 0.17);
-      context.fillRect(x - trunk / 2, y - rise, trunk, rise);
-      if (whiteTrunk) {
-        context.fillStyle = palette.plaster;
-        context.fillRect(x - trunk / 2, y - rise * 0.16, trunk, rise * 0.16);
+      if (swaying) {
+        const half = trunk / 2;
+        const topX = x + swayX;
+        const topY = y - rise + swayY;
+        fill(context, [[x - half, y], [x + half, y], [topX + half, topY], [topX - half, topY]], palm ? palette.stone : palette.border);
+        if (whiteTrunk) {
+          const wx = x + swayX * 0.16;
+          const wy = y + (-rise + swayY) * 0.16;
+          fill(context, [[x - half, y], [x + half, y], [wx + half, wy], [wx - half, wy]], palette.plaster);
+        }
+      } else {
+        context.fillRect(x - trunk / 2, y - rise, trunk, rise);
+        if (whiteTrunk) {
+          context.fillStyle = palette.plaster;
+          context.fillRect(x - trunk / 2, y - rise * 0.16, trunk, rise * 0.16);
+        }
       }
     }
     const light = red ? palette.redLight : palette.foliageLight;
@@ -2241,7 +2259,16 @@ function modelFootprint(world: Point, model: Model, scale: number, turn: number,
 }
 
 function treeDepthItem(id: string, tree: ReturnType<typeof projectTrees>[number]): DepthItem {
-  const points: Point[] = [[tree.x - 0.5, tree.y], [tree.x + 0.5, tree.y - tree.rise]];
+  const swaying = tree.swayX !== 0 || tree.swayY !== 0;
+  const trunkHalf = !tree.shrub && swaying ? Math.max(0.5, tree.radius * 0.085) : 0.5;
+  const points: Point[] = [[tree.x - trunkHalf, tree.y], [tree.x + trunkHalf, tree.y - tree.rise]];
+  if (swaying) {
+    points.push(
+      [tree.x + trunkHalf, tree.y],
+      [tree.x + tree.swayX - trunkHalf, tree.y - tree.rise + tree.swayY],
+      [tree.x + tree.swayX + trunkHalf, tree.y - tree.rise + tree.swayY],
+    );
+  }
   for (const leaf of tree.canopy) {
     const reach = Math.max(leaf.rx, leaf.ry);
     points.push([leaf.x - reach, leaf.y - reach], [leaf.x + reach, leaf.y + reach]);
@@ -2446,8 +2473,8 @@ type PaintItem = DepthItem & { paint: (context: CanvasRenderingContext2D) => voi
 
 function collectSceneItems(
   scene: Scene, turn: number, theme: Theme, detailed: boolean, trees: ReturnType<typeof projectTrees>,
+  sway?: TreeSway, palette: Palette = colors[theme],
 ): PaintItem[] {
-  const palette = colors[theme];
   const items: PaintItem[] = [];
   const addModel = (
     id: string, world: Point, model: Model, scale: number, tangent: Point, extra?: (context: CanvasRenderingContext2D) => void,
@@ -2503,7 +2530,7 @@ function collectSceneItems(
     });
   };
   trees.forEach((tree, index) => addTree(`tree:${index}`, tree));
-  projectTrees(scene.walkway, turn).forEach((tree, index) => addTree(`walkway:${index}`, tree));
+  projectTrees(scene.walkway, turn, sway).forEach((tree, index) => addTree(`walkway:${index}`, tree));
   if (scene.coliseum && scene.coliseum.width > 8 && scene.coliseum.length > 14) {
     const model = coliseumModel(scene.coliseum, theme === 'night');
     const tangent = southward(scene.coliseum.along);
@@ -2614,21 +2641,40 @@ function collectSceneItems(
   return items;
 }
 
+function scaleShadowAlpha(color: string, scale: number): string {
+  if (scale >= 1) return color;
+  if (color.startsWith('#') && color.length === 9) {
+    const r = parseInt(color.slice(1, 3), 16);
+    const g = parseInt(color.slice(3, 5), 16);
+    const b = parseInt(color.slice(5, 7), 16);
+    const a = parseInt(color.slice(7, 9), 16) / 255;
+    return `rgba(${r}, ${g}, ${b}, ${(a * scale).toFixed(4)})`;
+  }
+  return color;
+}
+
 /**
  * Devuelve todos los elementos 3D de la escena en su orden exacto de pintado (atrás hacia adelante)
  * para un giro y tema dados; usado por `renderBase` y las pruebas de regresión.
  */
 export function sceneDrawOrder(
-  scene: Scene, turn: number, theme: Theme = 'day', trees = projectTrees(scene.trees, turn),
+  scene: Scene, turn: number, theme: Theme = 'day', trees?: ReturnType<typeof projectTrees>, sway?: TreeSway,
 ): DepthItem[] {
-  return orderSceneItems(collectSceneItems(scene, turn, theme, false, trees));
+  return orderSceneItems(collectSceneItems(scene, turn, theme, false, trees ?? projectTrees(scene.trees, turn, sway), sway));
 }
 
 export function renderBase(
   scene: Scene, turn: number, theme: Theme, density: number, mode: MapMode,
-  trees = projectTrees(scene.trees, turn), route?: readonly Point[],
+  trees?: ReturnType<typeof projectTrees>, route?: readonly Point[],
+  options?: { timeOfDay?: TimeOfDay; weather?: Weather; sway?: TreeSway },
 ) {
+  const projectedTrees = trees ?? projectTrees(scene.trees, turn, options?.sway);
   const palette = colors[theme];
+  const hasAtmosphere = mode !== 'layers' && (options?.timeOfDay !== undefined || options?.weather !== undefined);
+  const timeOfDay: TimeOfDay = options?.timeOfDay ?? (theme === 'night' ? 'noche' : 'dia');
+  const weather: Weather = options?.weather ?? 'despejado';
+  const shadowScale = hasAtmosphere ? shadowAlphaScale(timeOfDay, weather) : 1;
+  const effectivePalette = shadowScale < 1 ? { ...palette, shadow: scaleShadowAlpha(palette.shadow, shadowScale) } : palette;
   const allPoints = scene.campus.ring.map((point) => project(point, turn));
   const extent = [...allPoints, ...scene.areas.filter(({ urban }) => urban).flatMap(({ ring }) => ring.map((point) => project(point, turn)))];
   const xs = extent.map(([x]) => x);
@@ -2764,17 +2810,37 @@ export function renderBase(
     return { bitmap, left, top, unitsPerPixel: 1 / resolution };
   }
 
+  const groundVeil = hasAtmosphere ? groundDarkenVeil(weather) : null;
+  if (groundVeil) {
+    context.save();
+    context.globalCompositeOperation = 'source-atop';
+    context.fillStyle = groundVeil;
+    context.fillRect(left, top, width, height);
+    context.restore();
+  }
+
   for (const area of buildings) {
     fill(context, area.ring.map((point) => {
       const [x, y] = project(point, turn);
       return [x + area.height * 0.55, y + area.height * 0.3];
-    }), palette.shadow);
+    }), effectivePalette.shadow);
   }
 
   // Todos los volúmenes 3D (edificios, árboles, estructuras deportivas, quioscos y portadas)
   // se intercalan en un solo pase de profundidad para conservar la perspectiva en los ocho giros.
-  for (const item of orderSceneItems(collectSceneItems(scene, turn, theme, detailed, trees))) {
+  for (const item of orderSceneItems(collectSceneItems(scene, turn, theme, detailed, projectedTrees, options?.sway, effectivePalette))) {
     item.paint(context);
+  }
+  if (hasAtmosphere) {
+    const veils = atmosphereVeils(timeOfDay, weather);
+    if (veils.length) {
+      for (const veil of veils) {
+        context.globalCompositeOperation = veil.composite ?? 'source-atop';
+        context.fillStyle = veil.color;
+        context.fillRect(left, top, width, height);
+      }
+      context.globalCompositeOperation = 'source-over';
+    }
   }
   return { bitmap, left, top, unitsPerPixel: 1 / resolution };
 }
