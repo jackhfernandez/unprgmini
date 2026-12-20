@@ -2,7 +2,7 @@ import type { Point } from '../domain/campus.ts';
 import { busStop } from '../data/landmarks.ts';
 import { toWorld } from './projection.ts';
 import type { Scene } from './scene.ts';
-import { distanceAlong, offsetPolyline, routeLength, type CarVariant, type ShuttlePlan } from './sprites.ts';
+import { distanceAlong, offsetPolyline, routeLength, samplePath, type CarVariant, type ShuttlePlan } from './sprites.ts';
 
 // Marcha compartida por los peatones, el explorador y los equipos camino al paradero.
 export const walkingSpeed = 1.65; // metros por segundo
@@ -34,6 +34,15 @@ function joinRoutes(...segments: (readonly Point[] | undefined)[]): Point[] | un
   return merged;
 }
 
+// Los nodos compartidos de OSM están en el eje de la calzada. Para los paseos
+// de ida y vuelta dejamos seis metros libres en los extremos que llegan a ella.
+function promenade(points: readonly Point[] | undefined, trimStart = false) {
+  if (!points || points.length < 2) return undefined;
+  const end = samplePath(points, routeLength(points) - 6);
+  const start = trimStart ? samplePath(points, 6)?.position : points[0];
+  return start && end ? [start, ...points.slice(1, -1), end.position] : undefined;
+}
+
 export function campusTraffic(scene: Scene) {
   const way = (id: string) => scene.streets.find((street) => street.id === `osm-way-${id}`)?.points;
   const huamachuco = way('91235612');
@@ -46,11 +55,11 @@ export function campusTraffic(scene: Scene) {
 
   const corridor = joinRoutes(huamachuco, juan, julioSouth, julioNorth);
   const mayoToJuan = joinRoutes(mayo, juan?.slice(5), julioSouth, julioNorth);
-  const plazaApproach = joinRoutes(
+  const plazaApproach = promenade(joinRoutes(
     way('1209870953'),
     oval && [...oval.slice(14), ...oval.slice(1, 5)],
-    way('1209870951'),
-  );
+    way('1209870951')?.slice(0, 2),
+  ), true);
 
   const vehicles: VehicleSpec[] = [
     { id: 'vehiculo-juan-1', route: corridor, duration: 44000, offset: 22000, laneOffset: 2.2, variant: 'sedan' },
@@ -64,11 +73,11 @@ export function campusTraffic(scene: Scene) {
     { id: 'peaton-ovalo-1', route: oval, offset: 0 },
     { id: 'peaton-ovalo-2', route: oval, offset: 15000 },
     { id: 'peaton-ovalo-3', route: oval, offset: 28000, reverse: true },
-    { id: 'peaton-pabellon-1', route: way('1209870948')?.slice(4), offset: 12000, roundTrip: true },
-    { id: 'peaton-pabellon-2', route: way('1209870948')?.slice(3), offset: 48000, roundTrip: true },
-    { id: 'peaton-parque-1', route: way('1209870939'), offset: 16000, roundTrip: true },
+    { id: 'peaton-pabellon-1', route: promenade(way('1209870948')?.slice(4)), offset: 12000, roundTrip: true },
+    { id: 'peaton-pabellon-2', route: promenade(way('1209870948')?.slice(3)), offset: 48000, roundTrip: true },
+    { id: 'peaton-parque-1', route: promenade(way('1209870939'), true), offset: 16000, roundTrip: true },
     { id: 'peaton-plaza-1', route: plazaApproach, offset: 8000, roundTrip: true },
-    { id: 'peaton-virgencita-1', route: way('1582400544'), offset: 19000, roundTrip: true },
+    { id: 'peaton-virgencita-1', route: promenade(way('1582400544')), offset: 19000, roundTrip: true },
     { id: 'peaton-oeste-1', route: way('1209870877'), offset: 22000, roundTrip: true },
   ].map((person) => ({
     ...person, duration: walkingDuration(routeLength(person.route) * (person.roundTrip ? 2 : 1)),

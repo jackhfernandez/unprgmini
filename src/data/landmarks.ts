@@ -1,32 +1,97 @@
 import type { LonLat } from '../domain/campus.ts';
 
-type Facade = 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula';
+type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
+  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
-  roof?: 'slate' | 'terracota'; trim?: 'menta' | 'gris';
+  roof?: 'slate' | 'terracota' | 'marron'; trim?: 'menta' | 'gris';
 };
 
 // Alturas de dibujo orientativas. No representan mediciones ni se muestran en las fichas.
 export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
+  // Esquina de Medicina Humana. Arte aproximado, sin vincular el Decanato.
+  'osm-way-1209870900': { facade: 'mural', height: 3.9 },
+  'osm-way-1209870901': { facade: 'medicina', height: 11.5, roof: 'slate' },
+  'osm-way-1209870913': { facade: 'pabellon-rojo', height: 4.6 },
+  // Frente ocre de F095 junto a la vía 498416241 (H064).
+  'osm-way-1209870924': { facade: 'veterinaria', height: 11.4 },
+  // Frente largo de Emiliano Niño (H038).
+  'osm-way-1209870897': { facade: 'comedor', height: 11.6 },
+  // Patio occidental. Correspondencia visual aproximada, sin identificación de dependencias.
+  'osm-way-708346933': { facade: 'vestibulo', height: 10.8 },
+  'osm-way-708346934': { facade: 'galeria-patio', height: 7.4 },
   'osm-way-708346927': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346929': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346928': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346932': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346941': { facade: 'reticula', height: 10.8, trim: 'gris' }, // Entomología, F014–F015.
-  'osm-way-708346946': { facade: 'reticula', height: 7.4, trim: 'gris' }, // F249–F251, bloque frente al cerco.
+  'osm-way-708346946': { facade: 'reticula', height: 7.4, trim: 'gris' }, // Auditorio de Posgrado.
   'osm-way-708346947': { facade: 'bands', height: 15 },
   'osm-way-708346948': { facade: 'reticula', height: 11.4 }, // F252–F254, alas del patio.
   'osm-way-1209870916': { facade: 'reticula', height: 7.3 }, // Microbiología, F015.
-  'osm-way-1209870919': { facade: 'reticula', height: 10.8, trim: 'menta' }, // F078–F080 y F098–F100.
-  'osm-way-1209870924': { facade: 'reticula', height: 11.4, trim: 'gris' }, // F095 y F097, frente a la calle sin salida.
+  'osm-way-1209870922': { facade: 'reticula', height: 10.8, trim: 'menta' }, // Veterinaria H063, F103–F104.
   'osm-way-1209870972': { facade: 'fins', height: 14 },
   'osm-way-1209870942': { facade: 'portico', height: 4.2 },
   'osm-way-1209870969': { facade: 'portico', height: 4.4, roof: 'slate' },
   'osm-way-1209870979': { facade: 'portico', height: 6.3, roof: 'slate' },
   'osm-way-1209870978': { facade: 'warehouse', height: 5, roof: 'terracota' },
   'campo-arquitectura': { facade: 'lamas-horizontales', height: 19, roof: 'slate' },
+  'campo-quiosco-electronica': { facade: 'portico', height: 2.8, roof: 'marron' },
+  'campo-local-suta': { facade: 'portico', height: 4.3 },
   'osm-way-91235681': { facade: 'templo', height: 13.5 },
+};
+
+// Patio de referencia entre los pabellones 1 y 2. Medidas de dibujo en metros
+// desde el extremo oeste de la galería norte del primero, en los ejes de la Z.
+export const pavilionCourtyard = {
+  building: 'osm-way-708346927',
+  trees: [
+    { u: 4.6, v: 3.3, radius: 2.35, rise: 5.6 },
+    { u: 4.8, v: 5.8, radius: 3.15, rise: 7.6 },
+    { u: 4.5, v: 8.3, radius: 2.5, rise: 5.9 },
+  ],
+  benches: [[2.2, 4], [2.2, 7.6], [7.2, 4], [7.2, 7.6], [4.7, 1.6], [4.7, 10]],
+} as const;
+
+// Composición local orientativa en metros al este y al sur del quiebre del
+// sendero OSM 1209870879. No son mediciones ni puntos para el directorio.
+export const medicineCorner = {
+  kiosk: [-12, -6],
+  bust: [-16, 7],
+  lawn: [[-23, -6], [-18, -6], [-18, -13], [8, -13], [8, -6], [-24, 27], [-45, 25], [-45, 9], [-23, 9]],
+  plants: [
+    { at: [-5, -8], radius: 2.8, rise: 4.1 },
+    { at: [0, -8], radius: 2.6, rise: 4 },
+    { at: [4, -10], radius: 2.4, rise: 3.6, palm: true },
+    { at: [-5, -3], radius: 1.8, rise: 2.3, palm: true },
+    { at: [-1, -4], radius: 1, rise: 1, shrub: true },
+    { at: [-17, -4], radius: 1.3, rise: 1.2, red: true, shrub: true },
+    { at: [-20, -4], radius: 1.2, rise: 1, red: true, shrub: true },
+    { at: [-26, 12], radius: 2, rise: 2.4, palm: true },
+    { at: [-33, 14], radius: 4.1, rise: 8.4 },
+    { at: [-40, 17], radius: 4.5, rise: 9.8 },
+    { at: [-33, 21], radius: 3.6, rise: 7.8 },
+    { at: [-28, 19], radius: 2.5, rise: 4.2, palm: true },
+    { at: [17, 3], radius: 3.7, rise: 7.3 },
+  ],
+} as const;
+
+// Jardín de Veterinaria en metros de dibujo desde la esquina oriental del frente.
+// u sigue la fachada hacia el oeste y v avanza hacia la vía.
+export const veterinaryGarden = {
+  trees: [
+    { u: -17, v: -6, radius: 4.2, rise: 11.8 },
+    { u: -12, v: -10, radius: 3.4, rise: 10.6 },
+    { u: -10, v: -2, radius: 3.6, rise: 12.7 },
+    { u: -5, v: -6, radius: 3.1, rise: 10.4 },
+    { u: -2.2, v: 2.5, radius: 2.2, rise: 2.1, palm: true },
+    { u: 5, v: 1.7, radius: 1, rise: 0.9, shrub: true },
+    { u: 10, v: 2.1, radius: 1.5, rise: 1.4, shrub: true, red: true },
+    { u: 12.4, v: 5, radius: 1.3, rise: 2.3, red: true },
+    { u: 21, v: 3.2, radius: 1.2, rise: 1.1, shrub: true, red: true },
+    { u: 23, v: 5.5, radius: 1.4, rise: 1.7, red: true },
+  ],
 };
 
 export const entrance: LonLat = [-79.9066383, -6.706302];
@@ -185,6 +250,9 @@ export const parkPaths: readonly (readonly LonLat[])[] = [
   [[-79.9057989, -6.7075033], [-79.9057998, -6.7077602]],
 ];
 
+// Hornacina junto al vestíbulo de 708346933. Posición artística frente al muro norte.
+export const courtyardShrine: LonLat = [-79.908469, -6.707616];
+
 // Pequeño altar de la Virgen en el cruce de los caminos: vitrina sobre pedestal (observación
 // plaza-virgencita del levantamiento). El pin de la ficha conserva su coordenada de campo.
 export const virginShrine: { position: LonLat; tangent: readonly [number, number] } = {
@@ -203,3 +271,58 @@ export const drinkingFountain: { position: LonLat; tangent: readonly [number, nu
   position: [-79.9057654, -6.7077396],
   tangent: [1, 0],
 };
+
+// Composición orientativa del Parque Infantil de Lambayeque (relación OSM 1338542), en metros al
+// este y al sur del centro de su recuadro. Se tomó de una vista satelital y de una panorámica de la
+// esquina Junín con Emiliano Niño (febrero de 2025) como referencia visual: no son mediciones, no se
+// copió ninguna imagen y la posición de los juegos queda por confirmar en campo.
+export const childrenPark = {
+  // Galería circular con techo anular y patio abierto al centro.
+  rotunda: { center: [1, 2], outer: 12.5, inner: 8.6, height: 3.4 },
+  // Losa multiuso en diagonal; `axis` es el lado largo, hacia el sureste.
+  court: { center: [-16.5, 22.5], axis: [0.59, 0.81], half: [15, 8] },
+  // Graderías de colores entre la losa y la galería, en el lado noreste de la losa.
+  steps: { offset: 9, rows: 6, depth: 0.8 },
+  // Concha acústica en el lado suroeste de la losa, abierta hacia las graderías.
+  shell: { position: [-25.5, 28.5], tangent: [0.81, -0.59] },
+  // Edificio de dos pisos de la esquina: planta baja con reja dorada y piso alto acristalado.
+  hall: { position: [-31.5, 37.5], tangent: [1, 0] },
+  walk: [[-2.5, -40], [-2.5, -11]],
+  // Jardineras: elipses [este, sur, radio este, radio sur, giro en grados] y círculos [este, sur, radio].
+  planters: [
+    [-16.5, -18.5, 6.5, 4.2, -18], [11.5, -18.5, 5.5, 6.5, 12], [19, -11, 4.2, 3, -10],
+    [-28, -23, 2.2, 9, 0], [17, -24, 2, 4, 0], [23.5, -26, 2.4, 4, 0],
+  ],
+  rounds: [[-18.5, -26, 2.6], [8.5, -29, 2], [13.5, -33.5, 2], [18, 24.5, 1.6], [23.5, 32.5, 1.6], [18.5, 32.5, 1.4], [18, 40, 1.4]],
+  // Columpios junto a Junín y un tobogán: ubicación aproximada.
+  swings: [[-31, -8], [-24.5, -8]],
+  slide: { position: [-28, -1], tangent: [1, 0] },
+  trees: [
+    ...[-14, -7, 0, 7, 14, 21].map((south, index) => ({ at: [27 + (index % 2) * 4, south] as const, radius: 4.2, rise: 9 })),
+    ...[-30, -18, -6, 6, 18].map((east) => ({ at: [east, -38.5] as const, radius: 3.4, rise: 7.5 })),
+    { at: [-33, -30], radius: 3.6, rise: 7.6 }, { at: [-33, -16], radius: 3.2, rise: 7 },
+    { at: [-8, -14], radius: 2.2, rise: 5 }, { at: [3, -14], radius: 2.2, rise: 5 },
+    { at: [12, 16], radius: 2.6, rise: 5.5 }, { at: [-14, -6], radius: 2.4, rise: 5.4 },
+    { at: [-33, -2], radius: 2, rise: 9.5 },
+    { at: [-6, 41], radius: 2.6, rise: 5.6 }, { at: [30, 38], radius: 3, rise: 6.5 },
+  ],
+} as const;
+
+// Composición orientativa de la Plaza de Armas de Lambayeque (relación OSM 1337429), en metros al
+// este y al sur del centro de su recuadro. Referencia visual: vista satelital y panorámica de julio
+// de 2025 desde 2 de Mayo con Bolívar. No son mediciones ni se copió ninguna imagen.
+export const armsPlaza = {
+  // Alcance de los paseos, contracción del contorno OSM para los jardines (deja la vereda
+  // perimetral; el lado de 8 de Octubre es oblicuo) y radio de la explanada central.
+  half: [36.5, 24.5], garden: [0.745, 0.74], hub: 10.5, path: 3.2,
+  fountain: { radius: 3.6 },
+  // Obeliscos de las esquinas noroeste (panorámica) y sureste (pedestal en la vista satelital).
+  obelisks: [[-39.6, -26.2], [35.2, 26]],
+  // Árboles del cuadrante noroeste; la escena los refleja en los otros tres con pequeñas variaciones.
+  trees: [
+    { at: [-11, -19], radius: 5, rise: 9.5 }, { at: [-24, -20], radius: 4.4, rise: 8.6 },
+    { at: [-31, -9], radius: 4.8, rise: 9 }, { at: [-18, -6.5], radius: 3.2, rise: 7 },
+    { at: [-6, -14], radius: 2.4, rise: 9, palm: true }, { at: [-34, -3], radius: 1.4, rise: 1.4, shrub: true },
+    { at: [-4, -22], radius: 1.4, rise: 1.4, shrub: true },
+  ],
+} as const;

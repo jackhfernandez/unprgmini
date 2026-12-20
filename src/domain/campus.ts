@@ -44,7 +44,9 @@ export function searchPlaces(places: readonly Place[], query: string): Place[] {
   const terms = normalizeSearch(query).split(/\s+/).filter(Boolean);
   return places.filter((place) => {
     const keywords = normalizeSearch([place.name, place.category, ...place.aliases].join(' '));
-    return terms.every((term) => keywords.includes(term));
+    return terms.every((term) => /^\d+$/.test(term)
+      ? new RegExp(`\\b${term}\\b`).test(keywords)
+      : keywords.includes(term));
   });
 }
 

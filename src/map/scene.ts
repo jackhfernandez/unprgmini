@@ -1,8 +1,8 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
-  buildingArt, buildingPassages, busArrivalArea, busGate, busStop, closedKiosk, coliseumCourtId, drinkingFountain, entrance,
-  hedgedFootways, landmarkTrees, parkPaths, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
-  sportsWalks, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
+  armsPlaza, buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, courtyardShrine, drinkingFountain, entrance,
+  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
+  sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import { fieldAccesses, fieldSurfaces, fieldWalkways, groveClearings, groveId, type FieldSurface } from '../data/levantamiento.ts';
 import {
@@ -10,7 +10,7 @@ import {
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
 } from './pavilion.ts';
 import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './projection.ts';
-import { sampleRoute } from './sprites.ts';
+import { offsetPolyline, sampleRoute } from './sprites.ts';
 import { drawModel, modelPolygons } from './models.ts';
 import type { Block, Decal, Model } from './models.ts';
 import { courtLayout, type CourtLayout } from './sports.ts';
@@ -18,8 +18,10 @@ import { coliseumExit, coliseumModel, practiceWallModel, southward, volleyballNe
 
 export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number; urban?: true };
 type Street = { id: string; points: Point[]; surface?: FieldSurface } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
-type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean; whiteTrunk?: boolean };
+type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean; red?: boolean; whiteTrunk?: boolean };
 const plazaPathId = 'osm-way-1209870952';
+const childrenParkId = 'osm-relation-1338542';
+const armsPlazaId = 'osm-relation-1337429';
 const plazaPerimeterId = 'osm-way-369938579';
 const streetLabels: Readonly<Record<string, LonLat>> = {
   'Juan XXIII': [-79.90543, -6.70626],
@@ -52,8 +54,7 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   const plazaPerimeter = streets.find(({ id }) => id === plazaPerimeterId)?.points;
   const plaza = plazaPath && plazaPerimeter ? { path: plazaPath, perimeter: plazaPerimeter, center: toWorld(plazaDelSaber) } : undefined;
   const lineKeys = new Set<string>();
-  const mapStreets = streets.filter(({ id, points, kind }) => {
-    if (plaza && id === plazaPerimeterId) return false;
+  const mapStreets = streets.filter(({ points, kind }) => {
     const forward = points.join(';');
     const backward = points.slice().reverse().join(';');
     const key = `${kind}:${forward < backward ? forward : backward}`;
@@ -82,6 +83,28 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
       points: [coliseumExit(coliseum)[1], toWorld(sportsCourtEntrances[coliseumCourtId])],
     });
   }
+  // Veredas de ambientación. Se apoyan en los ejes OSM y no forman parte de
+  // las indicaciones al visitante. Los cruces de la rotonda quedan transversales.
+  const pavilionPaths = streets.filter(({ kind }) => kind === 'path').map(({ points }) => points);
+  const approach = streets.find(({ id }) => id === 'osm-way-1181202671')?.points;
+  const east = streets.find(({ id }) => id === 'osm-way-1582400543')?.points;
+  const promenade = streets.find(({ id }) => id === 'osm-way-1209870948')?.points;
+  const crossings: Point[][] = [];
+  if (plaza && approach && plaza.path[12]) {
+    const sidewalk = offsetPolyline(approach.slice().reverse(), -4.9);
+    const [x, y] = plaza.center;
+    const entry: Point[] = [...sidewalk.slice(0, -1), [x + 8, y - 23], plaza.path[12]];
+    passages.push({ id: 'vereda-entrada', kind: 'path', highway: 'footway', points: entry });
+    pavilionPaths.push(entry);
+    crossings.push([[x + 7.9, y - 22], [x + 7.35, y - 13.6]], [[x, y + 15], [x, y + 22.5]]);
+  }
+  if (east && east.length >= 2 && promenade && promenade.length >= 2) {
+    const sidewalk = offsetPolyline(east.slice(-2), 6);
+    const junction = closestPointOnSegment(sidewalk[0], promenade.at(-2)!, promenade.at(-1)!);
+    const path = [junction, sidewalk[1]];
+    passages.push({ id: 'vereda-pabellon', kind: 'path', highway: 'footway', points: path });
+    pavilionPaths.push([promenade.at(-2)!, ...path]);
+  }
   // Explanada redonda alrededor del altar, en el cruce de los caminos del parque.
   const shrine = toWorld(virginShrine.position);
   const patches: Point[][] = [Array.from({ length: 20 }, (_, index): Point => {
@@ -89,6 +112,45 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     return [shrine[0] + Math.cos(angle) * 5.5, shrine[1] + Math.sin(angle) * 5.5];
   })];
   const trees = plantTrees(areas, [...streets, ...passages], coverage, plaza?.perimeter, [...patches, arrivalArea]);
+  const pavilion = areas.find(({ id }) => id === pavilionCourtyard.building);
+  const courtyard = pavilion && makePavilionCourtyard(pavilion);
+  if (courtyard) trees.push(...courtyard.trees);
+  const bend = streets.find(({ id }) => id === 'osm-way-1209870879')?.points.at(-2);
+  const diagonal = streets.find(({ id }) => id === 'osm-way-369938651')?.points;
+  let medicine: { kiosk: Point; bust: Point } | undefined;
+  if (bend && diagonal && areas.some(({ id }) => buildingArt[id]?.facade === 'medicina')) {
+    const local = ([east, south]: Point): Point => [bend[0] + east, bend[1] + south];
+    medicine = { kiosk: local(medicineCorner.kiosk), bust: local(medicineCorner.bust) };
+    areas.push({ id: 'jardin-medicina', kind: 'green', height: 0, ring: medicineCorner.lawn.map(local) });
+    for (const { at, ...plant } of medicineCorner.plants) trees.push({ position: local(at), ...plant });
+    passages.push(
+      { id: 'vereda-medicina', kind: 'path', highway: 'footway', surface: 'concreto',
+        points: [...offsetPolyline(diagonal.slice(10, 18), -6.4)] },
+      { id: 'paseo-medicina', kind: 'path', highway: 'footway', surface: 'concreto',
+        points: [local([-8, -14]), local([-8, 0]), local([-8, 8])] },
+    );
+  }
+  // Jardín compuesto a mano después de la siembra automática para dejar libre el ingreso.
+  const veterinary = areas.find(({ id }) => buildingArt[id]?.facade === 'veterinaria');
+  if (veterinary) {
+    const ring = veterinary.ring;
+    const index = ring.findIndex(([x], i) => x - ring[(i + 1) % ring.length][0] > 18);
+    if (index >= 0) {
+      const [x, y] = ring[index];
+      const [endX, endY] = ring[(index + 1) % ring.length];
+      const angle = Math.atan2(endY - y, endX - x);
+      const at = (u: number, v: number): Point => [
+        x + u * Math.cos(angle) - v * Math.sin(angle), y + u * Math.sin(angle) + v * Math.cos(angle),
+      ];
+      areas.push({ id: 'jardin-veterinaria', kind: 'green', height: 0,
+        ring: [at(-23, -14), at(-1, -14), at(0, 0), at(24, 0), at(24, 7), at(-23, 11)] });
+      passages.push(
+        { id: 'vereda-veterinaria', kind: 'path', highway: 'footway', points: [at(-23, 11), at(24, 7)] },
+        { id: 'frente-veterinaria', kind: 'path', highway: 'footway', points: [at(17, 0), at(17, 7.6)] },
+      );
+      for (const { u, v, ...plant } of veterinaryGarden.trees) trees.push({ ...plant, position: at(u, v) });
+    }
+  }
   const walkway: Tree[] = [
     ...walkwayPlants.map(({ position, radius, rise }) => ({ position: toWorld(position), radius, rise, shrub: true })),
     ...hedgeFootways(areas, [...streets, ...passages]),
@@ -106,7 +168,46 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   const accesses = fieldAccesses.map(({ position, kind }) => ({ position: toWorld(position), kind }))
     .filter(({ position }) => pointInRing(position, coverage));
   const urbanParks = areas.filter(({ urban, kind }) => urban && kind === 'green');
-  return { campus, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks };
+  // Parque Infantil: el arbolado se compone a mano porque queda fuera de la cobertura del campus.
+  const childrenParkArea = urbanParks.find(({ id }) => id === childrenParkId);
+  const childrenParkOrigin = childrenParkArea && boxCenter(childrenParkArea.ring);
+  if (childrenParkOrigin) {
+    const [x, y] = childrenParkOrigin;
+    for (const { at: [east, south], ...plant } of childrenPark.trees) trees.push({ ...plant, position: [x + east, y + south] });
+  }
+  const armsPlazaArea = urbanParks.find(({ id }) => id === armsPlazaId);
+  const armsPlazaOrigin = armsPlazaArea && boxCenter(armsPlazaArea.ring);
+  if (armsPlazaOrigin) {
+    const [x, y] = armsPlazaOrigin;
+    const random = seed(armsPlazaId);
+    for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      for (const { at: [east, south], ...plant } of armsPlaza.trees) {
+        const jitter = plant.radius > 3 ? 0.8 : 0;
+        trees.push({
+          ...plant, radius: plant.radius * (0.9 + random() * 0.2),
+          position: [x + sx * east + (random() - 0.5) * jitter, y + sy * south + (random() - 0.5) * jitter],
+        });
+      }
+    }
+  }
+  return { campus, courtyard, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin };
+}
+
+function makePavilionCourtyard(area: Area) {
+  const layout = pavilionLayout(area.ring);
+  const at = (u: number, v: number) => toPlan(layout, u, layout.neck.north + v);
+  const rectangle = (u: number, v: number, width: number, depth: number) =>
+    [at(u, v), at(u + width, v), at(u + width, v + depth), at(u, v + depth)];
+  return {
+    paving: rectangle(0, 0, layout.neck.start, 11.7),
+    bed: rectangle(3, 2.3, 3.3, 7),
+    lamp: at(11.3, 4.6),
+    joints: [2, 8, 13, 20, 26].map((u) => [at(u, 0), at(u, 11.7)]),
+    trees: pavilionCourtyard.trees.map(({ u, v, ...tree }) => ({ position: at(u, v), ...tree })),
+    benches: pavilionCourtyard.benches.map(([u, v]) => ({
+      position: at(u, v), tangent: v < 2 || v > 9 ? layout.along : layout.across,
+    })),
+  };
 }
 
 export type Scene = ReturnType<typeof createScene>;
@@ -126,10 +227,11 @@ const colors = {
     hatch: '#9c8b6e', green: '#9baa79', court: '#6e9891', road: '#60696e', minorRoad: '#848b89',
     coliseum: '#5896af', volleyball: '#aba897',
     path: '#eee1c8', curb: '#aba08a', stripe: '#d8c9a7', shadow: '#6f63514a',
-    window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374',
+    window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374', redLeaf: '#843e3a', redLight: '#be6943',
     ochre: '#b68a50', facadeOchre: '#c49346', ochreShade: '#a47639', plaster: '#e2dac9', plasterShade: '#bdb4a4',
-    mint: '#a3bda4', mintShade: '#799582', terracotta: '#a56453',
+    mint: '#a3bda4', mintShade: '#799582', terracotta: '#a56453', brownRoof: '#795340',
     slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
+    yellow: '#f4c84e', yellowShade: '#dca737', galleryWall: '#c2b191', door: '#513c32',
     galleryBack: '#636b68', galleryDark: '#3f4a4d', galleryGlow: 'rgba(255,232,175,0)',
   },
   night: {
@@ -139,10 +241,11 @@ const colors = {
     hatch: '#495d64', green: '#425e52', court: '#406568', road: '#394c57', minorRoad: '#465760',
     coliseum: '#3e6881', volleyball: '#6e756b',
     path: '#89806a', curb: '#5e5e53', stripe: '#938269', shadow: '#14262c75',
-    window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66',
+    window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66', redLeaf: '#512e39', redLight: '#845044',
     ochre: '#8e6948', facadeOchre: '#8e6948', ochreShade: '#6e533c', plaster: '#817c75', plasterShade: '#645e59',
-    mint: '#5c7a6d', mintShade: '#456054', terracotta: '#66464b',
+    mint: '#5c7a6d', mintShade: '#456054', terracotta: '#66464b', brownRoof: '#503c36',
     slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
+    yellow: '#a67d37', yellowShade: '#806133', galleryWall: '#655947', door: '#342d2a',
     galleryBack: '#303b42', galleryDark: '#263139', galleryGlow: 'rgba(223,170,105,0.22)',
   },
 };
@@ -235,28 +338,27 @@ function paintStair(context: CanvasRenderingContext2D, layout: PavilionLayout, s
     rail: [[half, run, mid + rail], [half, 0, floor + rail]],
   };
   const rest = { ...box(-half, half, run, run + landing, mid - slab, mid), rail: [[-half, run, mid + rail], [-half, run + landing, mid + rail], [half, run + landing, mid + rail], [half, run, mid + rail]] } as Solid;
-  const post = 0.3;
-  const columns = [-half, half - post].map((a) => box(a, a + post, run + landing - post, run + landing, 0, mid - slab, false));
+  const support = box(-0.65, 0.65, run + 0.18, run + landing - 0.18, 0, mid - slab, false);
   const depth = (solid: Solid) => {
     const points = solid.faces.flatMap((face) => face.points);
     return points.reduce((sum, point) => sum + toScreen([point[0], point[1], 0])[1], 0) / points.length;
   };
-  for (const solid of [low, high, rest, ...columns].sort((a, b) => depth(a) - depth(b))) {
+  for (const solid of [low, high, rest, support].sort((a, b) => depth(a) - depth(b))) {
     for (const face of solid.faces) {
       const { toward, right } = facing(face.normal);
       if (toward <= 0) continue;
       const sloped = face.normal[2] > 0;
-      fill(context, face.points.map(toScreen), sloped ? palette.stone : right < 0 ? palette.slate : palette.slateShade);
+      fill(context, face.points.map(toScreen), sloped ? palette.stone : right < 0 ? palette.yellow : palette.yellowShade);
       if (detailed && sloped && face.points.length === 4 && face !== rest.faces[0]) {
         const [a, b, c, d] = face.points;
         for (let step = 1; step < 9; step++) {
           const t = step / 9;
           const mix = (p: number[], q: number[]): [number, number, number] => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-          segment(context, [toScreen(mix(a, d)), toScreen(mix(b, c))], palette.stone, 0.14);
+          segment(context, [toScreen(mix(a, d)), toScreen(mix(b, c))], palette.curb, 0.14);
         }
       }
     }
-    if (solid.rail) segment(context, solid.rail.map(toScreen), palette.slate, detailed ? 0.2 : 0.32);
+    if (solid.rail) segment(context, solid.rail.map(toScreen), palette.galleryDark, detailed ? 0.2 : 0.32);
   }
 }
 
@@ -360,7 +462,173 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const h = area.height;
     const [u0, v0] = layout ? toLocal(layout, area.ring[index]) : [0, 0];
     const [u1, v1] = layout ? toLocal(layout, area.ring[next]) : [0, 0];
-    if (length > 4 && facade === 'fins') {
+    if (length > 3 && facade === 'mural') {
+      // Paño en gris hacia el jardín, con un motivo geométrico original.
+      strip(0, 1, 0, 0.35, palette.slateShade);
+      if (area.ring[next][0] - area.ring[index][0] > 15) {
+        strip(0.06, 0.94, 0.35, h - 0.32, palette.slate);
+        for (let i = 0; i < 5; i++) {
+          const t = 0.06 + i * 0.176;
+          fill(context, [at(t, 0.35), at(t + 0.08, 3.35), at(t + 0.176, 0.35)], palette.galleryDark);
+          ellipse(context, ...at(t + 0.12, 2.1), Math.abs(dx) * 0.029, 0.6, palette.stone);
+        }
+      } else {
+        strip(0.4, 0.6, 0, 2.5, palette.galleryDark);
+      }
+    } else if (length > 3 && facade === 'medicina') {
+      const east = area.ring[next][0] - area.ring[index][0];
+      const front = east > 18 && east < 24;
+      const bays = Math.max(1, Math.round(length / 4.5));
+      for (let bay = 0; bay < bays; bay++) {
+        const a = (bay + 0.05) / bays;
+        const b = (bay + 0.95) / bays;
+        strip(a, b, 0.2, h - 0.25, ochre);
+        for (const z of [0, 3.9, 7.8]) {
+          strip(a, b, z + 2.1, z + 3.45, palette.galleryDark);
+          strip(a, b, z + 3.47, z + 3.78, plaster);
+          if (detailed) strip(a, b, z + 2.3, z + 2.61, palette.window);
+        }
+      }
+      if (front) {
+        strip(0.02, 0.27, 0.24, 8.9, ochre);
+        ellipse(context, ...at(0.145, 4.8), Math.abs(dx) * 0.094, 1.94, palette.glint);
+        ellipse(context, ...at(0.145, 4.8), Math.abs(dx) * 0.084, 1.75, '#34476c');
+        strip(0.13, 0.16, 3.74, 5.86, palette.stone);
+        strip(0.3, 0.54, 0, 3.7, palette.passage);
+        strip(0.28, 0.56, 7.75, 8.92, palette.glint);
+        strip(0.28, 0.31, 0, 8, plaster);
+        strip(0.53, 0.56, 0, 8, plaster);
+        segment(context, [at(0.55, 7.9), at(0.61, 9.25), at(0.67, 7.9)], palette.glint, 0.66);
+      }
+    } else if (length > 4 && facade === 'pabellon-rojo') {
+      const red = palette.redLeaf;
+      strip(0, 1, 0, 0.42, red);
+      strip(0, 1, h - 0.65, h, red);
+      strip(0, 0.04, 0, h, red);
+      strip(0.96, 1, 0, h, red);
+      if (length < 14) {
+        strip(0.27, 0.43, 0, 2.62, palette.passage);
+        strip(0.47, 0.63, 1.3, 2.62, palette.galleryDark);
+        strip(0.78, 0.92, 3.15, 3.96, palette.galleryDark);
+      } else {
+        for (let bay = 0; bay < 6; bay++) strip((bay + 0.2) / 6, (bay + 0.8) / 6, 2.25, 3.55, palette.window);
+      }
+    } else if (length > 4 && facade === 'veterinaria') {
+      const front = area.ring[index][0] - area.ring[next][0] > 18;
+      const bays = front ? 4 : Math.max(1, Math.round(length / 5));
+      for (let bay = 0; bay < bays; bay++) {
+        const a = (bay + 0.06) / bays;
+        const b = (bay + 0.94) / bays;
+        for (let floor = 0; floor < 3; floor++) {
+          const z = floor * h / 3;
+          strip(a, b, z + 0.16, z + 3.54, ochre);
+          strip(a, b, z + (floor ? 1.48 : 0.25), z + 3.54, palette.galleryDark);
+          if (detailed) {
+            strip(a, b, z + 1.58, z + 3.28, palette.window);
+            strip((a + b) / 2, (a + b) / 2 + 0.14 / length, z + 0.25, z + 3.54, palette.curb);
+          }
+        }
+      }
+      if (front) {
+        // Acceso en sombra bajo el panel enmarcado. Escudo y letras sugeridos.
+        strip(0.53, 0.96, 0, 3.6, palette.passage);
+        strip(0.72, 0.77, 0, 3.6, palette.plasterShade);
+        strip(0.51, 0.98, 0, 0.28, palette.stone);
+        strip(0.49, 1, 3.55, 8.74, palette.glint);
+        strip(0.52, 0.97, 3.96, 8.38, ochre);
+        ellipse(context, ...at(0.59, 6.2), Math.abs(dx) * 0.043, 1.17, palette.galleryDark);
+        ellipse(context, ...at(0.59, 6.2), Math.abs(dx) * 0.022, 0.7, palette.glint);
+        strip(0.66, 0.93, 6.72, 7.11, palette.lamp);
+        strip(0.71, 0.88, 5.95, 6.34, palette.lamp);
+        strip(0.75, 0.84, 5.18, 5.57, palette.lamp);
+      }
+    } else if (length > 4 && facade === 'comedor') {
+      // La cara larga que va de este a oeste mira a Emiliano Niño.
+      const front = area.ring[index][0] - area.ring[next][0] > 40;
+      const bays = front ? 11 : Math.max(1, Math.round(length / 6));
+      strip(0, 1, 0, h, ochre);
+      for (let bay = 0; bay < bays; bay++) {
+        const a = (bay + 0.07) / bays;
+        const b = (bay + 0.93) / bays;
+        const grille = front && (bay === 4 || bay === 7);
+        for (let floor = 0; floor < 3; floor++) {
+          const z = floor * h / 3;
+          strip(a, b, z + 0.24, z + 3.55, grille && floor === 0 ? palette.concrete : grille ? palette.galleryBack : plaster);
+          if (grille) {
+            if (detailed) for (let i = 1; i < 7; i++) {
+              const t = a + (b - a) * i / 7;
+              strip(t, t + 0.16 / length, z + 0.24, z + 3.55, palette.curb);
+              strip(a, b, z + i * 0.5, z + i * 0.5 + 0.11, palette.curb);
+            }
+          } else {
+            strip(a, b, z + 1, z + 3.4, palette.galleryDark);
+            strip(a, b, z + 1.2, z + 2.1, palette.window);
+            strip(a, b, z + 2.06, z + 2.32, palette.slateShade);
+          }
+        }
+      }
+      if (front) {
+        const left = 5 / bays;
+        const right = 7 / bays;
+        strip(left, right, 0, 3.5, palette.galleryDark);
+        strip(left + 0.009, right - 0.009, 0.45, 3.2, palette.window);
+        for (const post of [0.24, 0.5, 0.76]) {
+          const t = left + (right - left) * post;
+          strip(t - 0.002, t + 0.002, 0.45, 3.2, palette.slate);
+        }
+        strip(left, right, 0, 0.32, palette.stone);
+        strip(left, right, 4, 9.3, palette.glint);
+        strip(left + 0.075, right + 0.016, 7.6, 10.8, slate);
+        // Dos líneas de rotulación sugeridas a escala de la maqueta.
+        strip(0.47, 0.62, 5.5, 6.1, palette.galleryDark);
+        strip(0.52, 0.57, 4.8, 5.2, palette.galleryDark);
+      }
+    } else if (length > 4 && facade === 'vestibulo') {
+      // El tramo norte retranqueado termina en el vestíbulo, en el extremo oeste.
+      const [east, south] = area.ring[index];
+      const [endEast, endSouth] = area.ring[next];
+      const lobby = endEast - east > 7 && length < 11 && Math.abs(endSouth - south) < 2;
+      const frame = lit ? palette.curb : palette.concrete;
+      const start = lobby ? 0.56 : inset;
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        strip(start, 1 - inset, z + 1.15, z + 2.85, palette.galleryDark);
+        if (detailed) {
+          strip(start, 1 - inset, z + 1.25, z + 2.6, palette.window);
+          for (let t = start + 1.6 / length; t < 1 - inset; t += 1.6 / length) {
+            strip(t - 0.07 / length, t, z + 1.15, z + 2.85, palette.passage);
+          }
+        }
+        if (lobby) {
+          strip(0, 0.54, z, z + h / 3, frame);
+          strip(0.07, 0.47, z + 0.12, z + 3.08, palette.galleryDark);
+          strip(0.1, 0.44, z + 0.18, z + 2.83, palette.window);
+          strip(0.26, 0.28, z + 0.18, z + 2.83, palette.galleryDark);
+          if (detailed) strip(0.11, 0.14, z + 0.55, z + 2.65, palette.glint);
+        }
+      }
+    } else if (length > 4 && facade === 'galeria-patio') {
+      const frame = lit ? palette.curb : palette.concrete;
+      const gallery = area.ring[next][1] - area.ring[index][1] > 5;
+      strip(0, 1, 0, h, frame);
+      for (const z of [0, h / 2]) {
+        if (gallery) {
+          strip(inset, 1 - inset, z + 0.35, z + 3.25, palette.galleryDark);
+          strip(inset, 1 - inset, z + 0.45, z + 2.45, palette.galleryBack);
+          strip(inset, 1 - inset, z, z + 1, plaster);
+          strip(inset, 1 - inset, z + 2.55, z + 2.77, palette.glint);
+          const bays = Math.round(length / 3.6);
+          for (let i = 1; i < bays; i++) {
+            const t = i / bays;
+            strip(t - 0.18 / length, t + 0.18 / length, z, z + 3.3, palette.plaster);
+          }
+        } else {
+          strip(inset, 0.59, z + 0.35, z + 3.25, plaster);
+          strip(0.65, 1 - inset, z + 0.35, z + 3.25, plaster);
+          if (length > 8) strip(0.67, 0.77, z + 1.15, z + 3.1, palette.window);
+        }
+      }
+    } else if (length > 4 && facade === 'fins') {
       // Las lamas claras ocupan el paño central; los extremos de la fachada quedan ocres.
       strip(0.18, 0.82, 0.5, h - 0.65, palette.window);
       const fins = Math.ceil(length * 0.64 / (detailed ? 1.0 : 1.8));
@@ -369,6 +637,7 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
         segment(context, [at(fraction, 0.5), at(fraction, h - 0.65)], plaster, detailed ? 0.34 : 0.58);
       }
     } else if (facade === 'gallery') {
+      const yellow = lit ? palette.yellow : palette.yellowShade;
       const lengthwise = Math.abs(u1 - u0) > Math.abs(v1 - v0) && length > 7;
       const facesPatio = layout && [layout.neck.north, layout.neck.south].some((side) =>
         Math.abs(v0 - side) < 1 && Math.abs(v1 - side) < 1);
@@ -378,25 +647,27 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           const spec = pavilionGallerySpec(layout, h);
           const edge = patioEdgeForWing(area, layout, wing, turn);
           if (edge) {
-            paintGalleryRecess(context, edge.at, edge.worldLength, spec, ochre, palette);
-            paintGalleryForeground(context, edge.at, edge.worldLength, spec, ochre, palette.slate, detailed, 0);
+            paintGalleryRecess(context, edge.at, edge.worldLength, spec, yellow, palette);
+            paintGalleryForeground(context, edge.at, edge.worldLength, spec, yellow, palette.galleryDark, detailed, 0);
           }
         } else {
           strip(inset, 1 - inset, h * 0.22, h * 0.39, palette.window);
           strip(inset, 1 - inset, h * 0.64, h * 0.92, palette.window);
-          strip(inset, 1 - inset, h * 0.48, h * 0.64, palette.slate);
-          strip(inset, 1 - inset, h * 0.39, h * 0.48, ochre);
+          strip(inset, 1 - inset, h * 0.39, h * 0.64, yellow);
           const bays = Math.floor(length / 4.4);
           for (let column = 1; column < bays; column++) {
             const fraction = column / bays;
             const half = 0.17 / length;
-            strip(fraction - half, fraction + half, 0, h, ochre);
+            strip(fraction - half, fraction + half, 0, h, yellow);
           }
         }
       } else {
-        strip(inset, 1 - inset, h * 0.42, h * 0.53, ochre);
+        strip(0, 1, h * 0.42, h * 0.57, yellow);
+        strip(0, inset, 0, h, yellow);
+        strip(1 - inset, 1, 0, h, yellow);
+        strip(inset, 1 - inset, h * 0.6, h * 0.88, palette.glint);
       }
-      strip(0, 1, h * 0.93, h, ochre);
+      strip(0, 1, h * 0.93, h, yellow);
     } else if (length > 4 && facade === 'bands') {
       for (let floor = 0; floor < 4; floor++) {
         const bottom = (0.14 + floor * 0.23) * h;
@@ -483,8 +754,25 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     }
   }
 
+  if (facade === 'pabellon-rojo' && top.length === 4) {
+    // Cumbrera longitudinal. Los hastiales cortos cierran los extremos de la cubierta.
+    const peak = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1.65];
+    const west = peak(top[0], top[1]);
+    const east = peak(top[2], top[3]);
+    fill(context, [top[0], top[1], west], palette.plaster);
+    fill(context, [top[2], top[3], east], palette.plaster);
+    const slopes = [
+      { points: [top[0], top[3], east, west], color: palette.redLight },
+      { points: [top[1], top[2], east, west], color: palette.redLeaf },
+    ];
+    for (const slope of slopes.sort((a, b) => center(a.points)[1] - center(b.points)[1])) {
+      fill(context, slope.points, slope.color);
+      segment(context, [...slope.points, slope.points[0]], palette.redLeaf, 0.36);
+    }
+    return;
+  }
   const roof = art?.roof === 'slate' ? palette.slate : art?.roof === 'terracota' ? palette.terracotta
-    : facade ? palette.plaster : palette.stone;
+    : art?.roof === 'marron' ? palette.brownRoof : facade ? palette.plaster : palette.stone;
   fill(context, top, roof);
   segment(context, [...top, top[0]], art?.roof === 'slate' ? palette.slateShade : palette.border, 0.9);
   if (detailed) {
@@ -563,12 +851,15 @@ function patioEdgeForWing(area: Area, layout: PavilionLayout, wing: PavilionWing
   return null;
 }
 
+// Alturas compartidas por los vanos del fondo y la iluminación nocturna.
+const transom = { bottom: 2.15, top: 2.85 };
+
 function paintGalleryRecess(
   context: CanvasRenderingContext2D,
   at: (along: number, z: number) => Point,
   worldLength: number,
   spec: PavilionGallerySpec,
-  ochre: string,
+  yellow: string,
   palette: Palette,
 ) {
   const strip = (start: number, end: number, low: number, high: number, color: string) =>
@@ -578,18 +869,23 @@ function paintGalleryRecess(
   const bayWidth = worldLength / bayCount;
   const margin = Math.min(0.8, Math.max(0.45, spec.pierWidth * 1.4));
   // Galerías abiertas alineadas a z = 0 (planta baja) y z = floorZ (segundo piso).
-  strip(inset, 1 - inset, 0, spec.floor0OpeningTop, palette.galleryBack);
+  strip(inset, 1 - inset, 0, spec.floor0OpeningTop, palette.galleryWall);
   strip(inset, 1 - inset, 0, 0.1, palette.stone);
-  strip(inset, 1 - inset, spec.floorZ, spec.openingTop, palette.galleryBack);
+  strip(inset, 1 - inset, spec.floorZ, spec.openingTop, palette.galleryWall);
   strip(inset, 1 - inset, spec.floorZ, spec.floorZ + 0.08, palette.stone);
   for (let bay = 0; bay < bayCount; bay++) {
     const s0 = Math.max(inset, (bay * bayWidth + margin) / worldLength);
     const s1 = Math.min(1 - inset, ((bay + 1) * bayWidth - margin) / worldLength);
     if (s1 <= s0) continue;
-    strip(s0, s1, 0.06, Math.min(2.72, spec.floor0OpeningTop - 0.15), palette.window);
-    strip(s0, s1, spec.floorZ + 0.06, Math.min(spec.floorZ + 2.72, spec.openingTop - 0.15), palette.window);
+    const mid = (s0 + s1) / 2;
+    const halfDoor = Math.min(0.9 / worldLength, (s1 - s0) * 0.4);
+    for (const z of [0, spec.floorZ]) {
+      strip(mid - halfDoor, mid + halfDoor, z + 0.06, z + transom.bottom, palette.door);
+      strip(s0, s1, z + transom.bottom, z + transom.top, palette.window);
+      strip(mid - 0.07 / worldLength, mid + 0.07 / worldLength, z + transom.bottom, z + transom.top, palette.curb);
+    }
   }
-  strip(0, 1, spec.floorZ - spec.slabThickness, spec.floorZ, ochre);
+  strip(0, 1, spec.floorZ - spec.slabThickness, spec.floorZ, yellow);
 }
 
 function paintGalleryForeground(
@@ -597,7 +893,7 @@ function paintGalleryForeground(
   at: (along: number, z: number) => Point,
   worldLength: number,
   spec: PavilionGallerySpec,
-  ochre: string,
+  yellow: string,
   railColor: string,
   detailed: boolean,
   minRailWidth: number,
@@ -606,9 +902,9 @@ function paintGalleryForeground(
     fill(context, [at(start, low), at(end, low), at(end, high), at(start, high)], color);
   const inset = Math.min(0.25, 0.8 / worldLength);
   const bayCount = Math.max(1, Math.floor(worldLength / spec.pierSpacing));
-  const parapetTop = spec.floorZ + 0.48;
+  const parapetTop = spec.floorZ + 0.61;
   const railZ = spec.floorZ + spec.railHeight;
-  strip(inset, 1 - inset, spec.floorZ, parapetTop, ochre);
+  strip(inset, 1 - inset, spec.floorZ, parapetTop, yellow);
   context.save();
   context.lineCap = 'butt';
   if (detailed) {
@@ -623,7 +919,7 @@ function paintGalleryForeground(
   const half = spec.pierWidth / (2 * worldLength);
   for (let column = 1; column < bayCount; column++) {
     const fraction = column / bayCount;
-    strip(fraction - half, fraction + half, 0, spec.height, ochre);
+    strip(fraction - half, fraction + half, 0, spec.height, yellow);
   }
 }
 
@@ -653,7 +949,10 @@ function paintStairForegroundRails(
   ];
   for (const item of rails) {
     if (facing(item.normal).toward <= 0) continue;
-    segment(context, item.points.map(toScreen), palette.slate, width);
+    const [a, b] = item.points;
+    const below = ([u, v, z]: [number, number, number], drop: number) => toScreen([u, v, z - drop]);
+    fill(context, [below(a, rail), below(b, rail), below(b, 0.25), below(a, 0.25)], palette.yellow);
+    segment(context, item.points.map(toScreen), palette.galleryDark, width);
   }
 }
 
@@ -728,11 +1027,11 @@ export function paintPavilionBayOverlay(
     const [s0, s1] = edge.bayRange(index);
     if (s1 <= s0) continue;
     const baseZ = bay.floor === 0 ? 0 : spec.floorZ;
-    const topZ = bay.floor === 0 ? Math.min(2.72, spec.floor0OpeningTop - 0.15) : Math.min(spec.floorZ + 2.72, spec.openingTop - 0.15);
+    const topZ = baseZ + transom.top;
     if (litNightBays.has(bay.id)) {
       strip(s0, s1, baseZ, baseZ + 0.34, palette.galleryGlow);
     } else {
-      strip(s0, s1, baseZ + 0.06, topZ, palette.galleryDark);
+      strip(s0, s1, baseZ + transom.bottom, topZ, palette.galleryDark);
     }
   }
 }
@@ -783,9 +1082,9 @@ export function paintPavilionForeground(
       const edge = patioEdgeForWing(area, layout, wing, turn);
       if (edge) {
         const spec = pavilionGallerySpec(layout, height);
-        const ochre = edge.lit ? palette.facadeOchre : palette.ochreShade;
+        const yellow = edge.lit ? palette.yellow : palette.yellowShade;
         const minRailWidth = 0.55 / Math.max(0.7, scale);
-        paintGalleryForeground(context, edge.at, edge.worldLength, spec, ochre, palette.slate, detailed, minRailWidth);
+        paintGalleryForeground(context, edge.at, edge.worldLength, spec, yellow, palette.galleryDark, detailed, minRailWidth);
       }
     }
   }
@@ -809,11 +1108,19 @@ function streetStyle(street: Street) {
 function paintStreets(
   context: CanvasRenderingContext2D, streets: readonly Street[], turn: number, palette: Palette, patches: readonly (readonly Point[])[] = [],
 ) {
+  // Aplicar la inclinación también al ancho evita que una calzada tape
+  // el sendero paralelo al girar la cámara.
+  context.save();
+  context.scale(1, tilt);
+  const ground = (point: Point): Point => {
+    const [x, y] = project(point, turn);
+    return [x, y / tilt];
+  };
   const lines = streets.map((street) => ({
-    ...streetStyle(street), surface: street.surface, points: street.points.map((point) => project(point, turn)),
+    ...streetStyle(street), surface: street.surface, points: street.points.map(ground),
   }));
-  const areas = patches.map((patch) => patch.map((point) => project(point, turn)));
-  for (const path of [false, true]) {
+  const areas = patches.map((patch) => patch.map(ground));
+  for (const path of [true, false]) {
     const group = lines.filter((line) => line.path === path);
     for (const { points, casing } of group) segment(context, points, palette.curb, casing);
     if (path) for (const area of areas) segment(context, [...area, area[0]], palette.curb, 0.6);
@@ -828,6 +1135,7 @@ function paintStreets(
       context.setLineDash([]);
     }
   }
+  context.restore();
 }
 
 function ellipse(context: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string, rotation = 0) {
@@ -837,56 +1145,198 @@ function ellipse(context: CanvasRenderingContext2D, x: number, y: number, rx: nu
   context.fill();
 }
 
+function boxCenter(points: readonly Point[]): Point {
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+}
+
+/** Óvalo en metros locales [este, sur], girado `degrees` grados. */
+function oval(x: number, y: number, rx: number, ry: number, degrees = 0, count = 22): Point[] {
+  const turn = degrees * Math.PI / 180;
+  return Array.from({ length: count }, (_, index): Point => {
+    const angle = index / count * Math.PI * 2;
+    const [ex, ey] = [Math.cos(angle) * rx, Math.sin(angle) * ry];
+    return [x + ex * Math.cos(turn) - ey * Math.sin(turn), y + ex * Math.sin(turn) + ey * Math.cos(turn)];
+  });
+}
+
 function paintUrbanPark(context: CanvasRenderingContext2D, park: Area, turn: number, palette: Palette, flat: boolean) {
-  const [cx, cy] = center(park.ring);
+  const [cx, cy] = boxCenter(park.ring);
   const ring = park.ring.map(([x, y]): Point => [cx + (x - cx) * 0.82, cy + (y - cy) * 0.86]);
   const points = ring.map((point) => project(point, turn));
-  const plaza = park.id === 'osm-relation-1337429';
-  fill(context, points, plaza ? palette.path : palette.green);
+  const plaza = park.id === armsPlazaId;
+  fill(context, points, plaza ? palette.path : park.id === childrenParkId ? palette.concrete : palette.green);
   segment(context, [...points, points[0]], palette.border, 1.2);
   const at = (x: number, y: number, z = 0) => project([cx + x, cy + y], turn, z);
   if (plaza) {
-    for (const x of [-23, 23]) for (const y of [-14, 14]) {
-      const plot = [at(x - 10, y - 6), at(x + 10, y - 6), at(x + 10, y + 6), at(x - 10, y + 6)];
-      fill(context, plot, palette.green);
-      if (!flat) {
-        for (const offset of [-5, 5]) {
-          const [tx, ty] = at(x + offset, y, 3.5);
-          segment(context, [[tx, ty], at(x + offset, y)], palette.border, 0.65);
-          ellipse(context, tx, ty, 2.6, 1.7, palette.foliage);
-        }
-      }
-    }
-    const [x, y] = at(0, 0);
-    ellipse(context, x, y, 7.5, 4.1, palette.stone);
-    ellipse(context, x, y, 6.1, 3.1, palette.coliseum);
-    if (!flat) segment(context, [at(0, 0), at(0, 0, 2.7)], palette.glint, 0.55);
-  } else {
-    segment(context, [at(0, -35), at(0, 35)], palette.path, 5);
-    const play = [at(-24, -25), at(-7, -25), at(-7, 3), at(-24, 3)];
-    fill(context, play, palette.court);
-    segment(context, [...play, play[0]], palette.glint, 0.45);
-    for (const y of [-17, 0, 18]) {
-      const [x, screenY] = at(14, y);
-      ellipse(context, x, screenY, 7, 3.5, palette.path);
-      if (flat) continue;
-      const frame = [at(11, y + 2), at(14, y, 4), at(17, y + 2)];
-      segment(context, frame, palette.ochre, 1);
-      segment(context, [at(14, y, 3.2), at(14, y - 3, 0.4)], palette.coliseum, 1.25);
-    }
-    const ring = (z: number) => Array.from({ length: 17 }, (_, index) => {
-      const angle = index * Math.PI / 8;
-      return at(-14 + Math.cos(angle) * 9, 21 + Math.sin(angle) * 9, z);
+    const [gx, gy] = armsPlaza.garden;
+    paintArmsPlazaGround(context, points, park.ring.map(([x, y]): Point => [(x - cx) * gx, (y - cy) * gy]), at, palette, flat);
+  }
+  else if (park.id === childrenParkId) paintChildrenParkGround(context, ring, at, turn, palette, flat);
+}
+
+/** Paseos de la Plaza de Armas: ejes y diagonales desde la explanada central hasta el borde de los jardines. */
+export function armsPlazaWalks(beds: readonly Point[]): Point[][] {
+  const [halfX, halfY] = armsPlaza.half;
+  const width = armsPlaza.path / 2;
+  // Distancia desde el centro hasta el borde de los jardines en la dirección (ux, uy).
+  const edge = (ux: number, uy: number) => {
+    let best = Infinity;
+    beds.forEach(([ax, ay], index) => {
+      const [bx, by] = beds[(index + 1) % beds.length];
+      const [ex, ey] = [bx - ax, by - ay];
+      const denominator = ux * ey - uy * ex;
+      if (Math.abs(denominator) < 1e-9) return;
+      const t = (ax * ey - ay * ex) / denominator;
+      const s = (ax * uy - ay * ux) / denominator;
+      if (t > 0 && s >= 0 && s <= 1) best = Math.min(best, t);
     });
-    const floor = ring(0);
-    fill(context, floor, palette.path);
-    if (!flat) {
-      const deck = ring(3.6);
-      for (let index = 0; index < 16; index += 2) {
-        segment(context, [floor[index], deck[index]], palette.plaster, 0.7);
+    return best;
+  };
+  const walks: Point[][] = [];
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [halfX, halfY], [-halfX, -halfY], [halfX, -halfY], [-halfX, halfY]]) {
+    const length = Math.hypot(dx, dy);
+    const [ux, uy] = [dx / length, dy / length];
+    const reach = edge(ux, uy) + 0.8;
+    const start = armsPlaza.hub - 0.4;
+    walks.push([
+      [ux * start - uy * width, uy * start + ux * width], [ux * reach - uy * width, uy * reach + ux * width],
+      [ux * reach + uy * width, uy * reach - ux * width], [ux * start + uy * width, uy * start - ux * width],
+    ]);
+  }
+  return walks;
+}
+
+function paintArmsPlazaGround(
+  context: CanvasRenderingContext2D, outline: readonly Point[], beds: readonly Point[], at: (x: number, y: number, z?: number) => Point,
+  palette: Palette, flat: boolean,
+) {
+  const local = (shape: readonly Point[], z = 0) => shape.map(([x, y]) => at(x, y, z));
+  const hub = Array.from({ length: 28 }, (_, index): Point => {
+    const angle = index / 28 * Math.PI * 2;
+    return [Math.cos(angle) * armsPlaza.hub, Math.sin(angle) * armsPlaza.hub];
+  });
+  const walks = armsPlazaWalks(beds);
+  // Jardines con sardinel rojo; la explanada y los paseos se pavimentan encima.
+  const garden = local(beds);
+  fill(context, garden, palette.green);
+  segment(context, [...garden, garden[0]], palette.redLeaf, 0.7);
+  const paved = [hub, ...walks].map((shape) => local(shape));
+  for (const shape of paved) fill(context, shape, palette.path);
+  for (const [a, b, c, d] of paved.slice(1)) {
+    segment(context, [a, b], palette.redLeaf, 0.6);
+    segment(context, [c, d], palette.redLeaf, 0.6);
+  }
+  segment(context, [...paved[0], paved[0][0]], palette.redLeaf, 0.6);
+  // Losetas crema y terracota solo en el pavimento: unión con la misma orientación (regla nonzero).
+  const area = (shape: readonly Point[]) => shape.reduce((sum, [x, y], index) => {
+    const [nx, ny] = shape[(index + 1) % shape.length];
+    return sum + x * ny - nx * y;
+  }, 0);
+  const oriented = (shape: readonly Point[], positive: boolean) => (area(shape) > 0) === positive ? shape : [...shape].reverse();
+  context.save();
+  context.beginPath();
+  for (const [shape, positive] of [[outline, true], [garden, false], ...paved.map((shape) => [shape, true] as const)] as const) {
+    oriented(shape, positive).forEach((point, index) => context[index ? 'lineTo' : 'moveTo'](...point));
+    context.closePath();
+  }
+  context.clip();
+  for (let x = -44; x <= 44; x += 2.4) for (let y = -30; y <= 30; y += 2.4) {
+    if ((Math.round(x / 2.4) + Math.round(y / 2.4)) % 2) continue;
+    fill(context, local([[x - 0.45, y], [x, y - 0.45], [x + 0.45, y], [x, y + 0.45]]), palette.redLight);
+  }
+  context.restore();
+  // Fuente octogonal.
+  const octagon = (radius: number, z = 0) => local(Array.from({ length: 8 }, (_, index): Point => {
+    const angle = (index + 0.5) / 8 * Math.PI * 2;
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+  }), z);
+  const { radius } = armsPlaza.fountain;
+  fill(context, octagon(radius + 0.6), palette.stone);
+  if (!flat) {
+    const top = octagon(radius + 0.6, 0.55);
+    fill(context, top, palette.plaster);
+  }
+  fill(context, octagon(radius, flat ? 0 : 0.55), palette.coliseum);
+}
+
+function paintChildrenParkGround(
+  context: CanvasRenderingContext2D, ring: readonly Point[], at: (x: number, y: number, z?: number) => Point,
+  turn: number, palette: Palette, flat: boolean,
+) {
+  const local = (shape: readonly Point[], z = 0) => shape.map(([x, y]) => at(x, y, z));
+  const { rotunda, court, steps, planters, rounds, walk, swings, slide } = childrenPark;
+  for (const [x, y, rx, ry, degrees] of planters) {
+    const shape = local(oval(x, y, rx, ry, degrees));
+    fill(context, shape, palette.green);
+    segment(context, [...shape, shape[0]], palette.curb, 0.6);
+  }
+  for (const [x, y, radius] of rounds) {
+    const shape = local(oval(x, y, radius, radius));
+    fill(context, shape, palette.green);
+    segment(context, [...shape, shape[0]], palette.curb, 0.6);
+  }
+  segment(context, local(walk), palette.path, 3.2);
+  // Explanada alrededor de la galería y piso del patio central.
+  const [rx, ry] = rotunda.center;
+  fill(context, local(oval(rx, ry, rotunda.outer + 2.2, rotunda.outer + 2.2, 0, 32)), palette.path);
+  fill(context, local(oval(rx, ry, rotunda.outer, rotunda.outer, 0, 32)), palette.curb);
+  fill(context, local(oval(rx, ry, rotunda.inner, rotunda.inner, 0, 32)), palette.stone);
+  // Losa multiuso con líneas de básquet y graderías de colores en su lado noreste.
+  const [ux, uy] = court.axis;
+  const [vx, vy] = [uy, -ux];
+  const [ox, oy] = court.center;
+  const courtAt = (u: number, v: number, z = 0) => at(ox + u * ux + v * vx, oy + u * uy + v * vy, z);
+  const rect = (u0: number, u1: number, v0: number, v1: number, z = 0) =>
+    [courtAt(u0, v0, z), courtAt(u1, v0, z), courtAt(u1, v1, z), courtAt(u0, v1, z)];
+  const [halfU, halfV] = court.half;
+  fill(context, rect(-halfU, halfU, -halfV, halfV), palette.volleyball);
+  const lines = (shape: Point[]) => segment(context, [...shape, shape[0]], palette.glint, 0.45);
+  lines(rect(-13.5, 13.5, -6.8, 6.8));
+  segment(context, [courtAt(0, -6.8), courtAt(0, 6.8)], palette.glint, 0.45);
+  lines(Array.from({ length: 16 }, (_, index) => courtAt(Math.cos(index / 8 * Math.PI) * 1.8, Math.sin(index / 8 * Math.PI) * 1.8)));
+  for (const end of [-1, 1]) lines(rect(end * 13.5, end * 8, -2.4, 2.4));
+  const risers = [palette.redLight, palette.ochre, palette.yellow, palette.green, palette.coliseum, palette.redLeaf];
+  for (let row = 0; row < steps.rows; row++) {
+    const near = steps.offset + row * steps.depth;
+    const low = row * 0.32;
+    const high = low + 0.32;
+    fill(context, [courtAt(-13, near, low), courtAt(13, near, low), courtAt(13, near, high), courtAt(-13, near, high)], risers[row % risers.length]);
+    fill(context, rect(-13, 13, near, near + steps.depth, high), palette.curb);
+  }
+  // Juegos: columpios rojos sobre arena y un tobogán amarillo.
+  for (const [x, y] of swings) {
+    fill(context, local(oval(x, y, 3.6, 2.2)), palette.sand);
+    if (flat) continue;
+    for (const end of [-2.6, 2.6]) segment(context, [at(x + end, y - 1.1), at(x + end, y, 2.6), at(x + end, y + 1.1)], palette.redLight, 0.7);
+    segment(context, [at(x - 2.6, y, 2.6), at(x + 2.6, y, 2.6)], palette.redLight, 0.8);
+    for (const seat of [-1.2, 1.2]) {
+      segment(context, [at(x + seat, y, 2.6), at(x + seat, y, 0.6)], palette.slate, 0.3);
+      segment(context, [at(x + seat - 0.35, y, 0.6), at(x + seat + 0.35, y, 0.6)], palette.door, 0.8);
+    }
+  }
+  const [sx, sy] = slide.position;
+  const [tx, ty] = slide.tangent;
+  fill(context, local(oval(sx, sy, 3, 2.4)), palette.sand);
+  if (!flat) {
+    const slideAt = (u: number, v: number, z: number) => at(sx + u * tx - v * ty, sy + u * ty + v * tx, z);
+    for (const v of [-0.45, 0.45]) segment(context, [slideAt(-1.6, v, 0), slideAt(-1.6, v, 2)], palette.slate, 0.4);
+    fill(context, [slideAt(-1.9, -0.6, 2), slideAt(-1.1, -0.6, 2), slideAt(-1.1, 0.6, 2), slideAt(-1.9, 0.6, 2)], palette.ochre);
+    fill(context, [slideAt(-1.1, -0.45, 2), slideAt(2.2, -0.45, 0.25), slideAt(2.2, 0.45, 0.25), slideAt(-1.1, 0.45, 2)], palette.yellow);
+  }
+  // Reja perimetral baja.
+  if (!flat) {
+    const fence = ring;
+    for (let index = 0; index < fence.length; index++) {
+      const a = fence[index];
+      const b = fence[(index + 1) % fence.length];
+      const posts = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3.5));
+      for (let step = 0; step < posts; step++) {
+        const point: Point = [a[0] + (b[0] - a[0]) * step / posts, a[1] + (b[1] - a[1]) * step / posts];
+        segment(context, [project(point, turn), project(point, turn, 1.3)], palette.slateShade, 0.4);
       }
-      segment(context, deck, palette.ochre, 2);
-      segment(context, ring(4.35), palette.slate, 0.45);
+      segment(context, [project(a, turn, 1.3), project(b, turn, 1.3)], palette.slateShade, 0.35);
     }
   }
 }
@@ -1016,7 +1466,7 @@ export function projectTrees(trees: readonly Tree[], turn: number) {
 }
 
 function paintTrees(context: CanvasRenderingContext2D, trees: ReturnType<typeof projectTrees>, palette: Palette) {
-  for (const { x, y, radius, rise, palm, shrub, canopy, whiteTrunk } of trees) {
+  for (const { x, y, radius, rise, palm, shrub, red, canopy, whiteTrunk } of trees) {
     ellipse(context, x + 2.4, y + 0.3, radius, radius * 0.45, palette.shadow);
     context.fillStyle = palm ? palette.stone : palette.border;
     if (!shrub) {
@@ -1027,8 +1477,10 @@ function paintTrees(context: CanvasRenderingContext2D, trees: ReturnType<typeof 
         context.fillRect(x - trunk / 2, y - rise * 0.16, trunk, rise * 0.16);
       }
     }
+    const light = red ? palette.redLight : palette.foliageLight;
+    const dark = red ? palette.redLeaf : palette.foliage;
     canopy.forEach((leaf, index) => ellipse(context, leaf.x, leaf.y, leaf.rx, leaf.ry,
-      index % 2 ? palette.foliageLight : palette.foliage, leaf.rotation));
+      index % 2 ? light : dark, leaf.rotation));
   }
 }
 
@@ -1070,19 +1522,34 @@ function monumentModel(palette: Palette): Model {
 
 // Paradero de los buses universitarios (arte aproximado).
 function busStopModel(palette: Palette): Model {
-  const post = (u: number, v: number): Block => ({ u: [u - 0.12, u + 0.12], v: [v - 0.12, v + 0.12], z: [0, 2.7], layer: 1, color: '#59666c' });
-  return {
-    footprint: { u: [-2.4, 2.4], v: [-1.1, 1.1] },
-    blocks: [
-      { u: [-2.6, 2.6], v: [-1.3, 1.3], z: [0, 0.15], layer: 0, color: palette.stone },
-      post(-2.1, 0.8), post(2.1, 0.8), post(-2.1, -0.8), post(2.1, -0.8),
-      { u: [-2.1, 2.1], v: [0.82, 0.95], z: [0.5, 2.3], layer: 1, color: '#8fb8c2', faces: { top: '#59666c' } },
-      { u: [-1.7, 1.7], v: [0.25, 0.75], z: [0.45, 0.65], layer: 1, color: '#8a6a4a' },
-      { u: [-2.5, 2.5], v: [-1.2, 1.2], z: [2.7, 2.95], layer: 2, color: '#2f6db5' },
-      { u: [2.55, 2.75], v: [-1.15, -0.95], z: [0, 3.6], layer: 1, color: '#59666c' },
-      { u: [2.45, 2.85], v: [-1.35, -0.75], z: [3.6, 4.4], layer: 2, color: '#2f6db5', decals: [{ face: 'left', span: [2.55, 2.75], z: [3.8, 4.2], color: '#f1f1e8' }] },
-    ],
-  };
+  const blue = '#347dac';
+  const steel = '#344e63';
+  const blocks: Block[] = [
+    { u: [-6, 6], v: [-1.65, 1.65], z: [0, 0.18], layer: 0, color: palette.stone },
+    { u: [-5.8, -0.45], v: [1.12, 1.34], z: [0.18, 2.76], layer: 1, color: palette.plaster,
+      decals: [
+        { face: 'left', span: [-5.8, -0.45], z: [1.42, 1.5], color: palette.curb },
+        { face: 'left', span: [-2.3, -0.55], z: [0.46, 2.6], color: palette.glint },
+        { face: 'left', span: [-2.1, -0.75], z: [2.05, 2.22], color: '#994d38' },
+        { face: 'left', span: [-1.9, -0.95], z: [0.52, 0.94], color: blue },
+      ] },
+    { u: [0.4, 5.8], v: [0.55, 1.12], z: [0.44, 0.69], layer: 1, color: palette.slate },
+  ];
+  for (const u of [-5.8, -3.1, -0.45, 0.4, 3.1, 5.8]) {
+    blocks.push({ u: [u - 0.09, u + 0.09], v: [1, 1.18], z: [0.18, 2.96], layer: 2, color: steel });
+  }
+  for (let i = 0; i <= 5; i++) {
+    const u = 0.4 + i * 1.08;
+    blocks.push({ u: [u - 0.07, u + 0.07], v: [-1.42, -1.28], z: [0.18, 1.25], layer: 2, color: blue });
+  }
+  for (const z of [0.61, 1.2]) {
+    blocks.push({ u: [0.33, 5.87], v: [-1.44, -1.26], z: [z, z + 0.12], layer: 3, color: blue });
+  }
+  blocks.push(
+    { u: [-6, -0.28], v: [-1.6, 1.52], z: [2.76, 3.02], layer: 4, color: '#a65e49' },
+    { u: [0.22, 6], v: [-1.6, 1.52], z: [2.92, 3.12], layer: 4, color: palette.curb },
+  );
+  return { footprint: { u: [-6, 6], v: [-1.65, 1.65] }, blocks };
 }
 
 function wallWing(v0: number, v1: number, height: number, palette: Palette): Block {
@@ -1248,6 +1715,34 @@ export function busGateModel(theme: Theme): Model {
   };
 }
 
+// Hornacina de piedra del patio. El arco y la imagen miran hacia la explanada.
+function courtyardShrineModel(palette: Palette): Model {
+  const stone = palette.slateShade;
+  const niche: Decal[] = [
+    { face: 'front', span: [-0.4, 0.4], z: [0.57, 1.92], color: palette.passage },
+    { face: 'front', span: [-0.26, 0.26], z: [1.91, 2.06], color: palette.passage },
+    { face: 'front', span: [-0.29, 0.29], z: [0.63, 1.14], color: '#80a4bc' },
+    { face: 'front', span: [-0.19, 0.19], z: [1.12, 1.71], color: palette.lamp },
+    { face: 'front', span: [-0.11, 0.11], z: [0.63, 1.2], color: palette.glint },
+    { face: 'front', span: [-0.1, 0.1], z: [1.35, 1.57], color: '#ca936a' },
+  ];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const v = side * (i % 2 ? 0.47 : 0.55);
+      niche.push({ face: 'front', span: [v - 0.07, v + 0.07], z: [0.62 + i * 0.3, 0.78 + i * 0.3], color: palette.curb });
+    }
+  }
+  return {
+    footprint: { u: [-0.5, 0.5], v: [-0.8, 0.8] },
+    blocks: [
+      { u: [-0.5, 0.5], v: [-0.8, 0.8], z: [0, 0.48], layer: 0, color: palette.border,
+        decals: [{ face: 'front', span: [-0.3, 0.3], z: [0.06, 0.38], color: palette.plaster }] },
+      { u: [-0.38, 0.38], v: [-0.64, 0.64], z: [0.48, 2.07], layer: 1, color: stone, decals: niche },
+      { u: [-0.4, 0.4], v: [-0.65, 0.65], z: [2.07, 2.36], layer: 2, color: stone, inset: { left: 0.3, right: 0.3 } },
+    ],
+  };
+}
+
 // Altar de la Virgen: pedestal claro con una vitrina y la imagen dentro (arte aproximado).
 function shrineModel(palette: Palette): Model {
   const glass = '#a9c6cf';
@@ -1280,6 +1775,165 @@ function fountainModel(palette: Palette): Model {
       { u: [-0.8, 0.8], v: [-0.4, 0.4], z: [0, 0.82], layer: 0, color: palette.stone },
       { u: [-0.75, 0.75], v: [-0.36, 0.36], z: [0.82, 0.92], layer: 1, color: steel },
       tap(-0.4), tap(0.4),
+    ],
+  };
+}
+
+function medicineBustModel(palette: Palette): Model {
+  const stone = palette.galleryDark;
+  const bronze = palette.ochreShade;
+  return {
+    footprint: { u: [-2.4, 2.4], v: [-3.4, 3.4] },
+    blocks: [
+      { u: [-2.4, 2.4], v: [-3.4, 3.4], z: [0, 0.4], layer: 0, color: palette.plaster },
+      { u: [-1.6, 1.6], v: [-2.1, 2.1], z: [0.4, 1.1], layer: 1, color: stone,
+        decals: [{ face: 'front', span: [-0.5, 0.5], z: [0.55, 0.95], color: palette.ochre }] },
+      { u: [-1.1, 1.1], v: [-1.3, 1.3], z: [1.1, 3.45], layer: 2, color: stone,
+        inset: { left: 0.52, right: 0.52, front: 0.42, back: 0.42 } },
+      { u: [-0.52, 0.52], v: [-0.82, 0.82], z: [3.45, 4.24], layer: 3, color: bronze,
+        inset: { left: 0.41, right: 0.41 } },
+      { u: [-0.48, 0.51], v: [-0.44, 0.44], z: [4.24, 5.34], layer: 4, color: palette.ochre },
+      { u: [-0.57, 0.38], v: [-0.48, 0.48], z: [5.08, 5.56], layer: 5, color: bronze },
+    ],
+  };
+}
+
+/** Galería circular del Parque Infantil: columnas bajo un techo anular con el patio abierto. */
+function paintRotunda(context: CanvasRenderingContext2D, middle: Point, turn: number, palette: Palette) {
+  const { outer, inner, height } = childrenPark.rotunda;
+  const count = 32;
+  const angles = Array.from({ length: count }, (_, index) => index / count * Math.PI * 2);
+  const at = (angle: number, radius: number, z: number) =>
+    project([middle[0] + Math.cos(angle) * radius, middle[1] + Math.sin(angle) * radius], turn, z);
+  const facing = (angle: number) => project([middle[0] + Math.cos(angle), middle[1] + Math.sin(angle)], turn)[1] - project(middle, turn)[1];
+  const columns = Array.from({ length: 16 }, (_, index) => (index + 0.5) / 16 * Math.PI * 2)
+    .flatMap((angle) => [outer - 0.5, inner + 0.4].map((radius) => ({ ground: at(angle, radius, 0), top: at(angle, radius, height - 0.4) })))
+    .sort((a, b) => a.ground[1] - b.ground[1]);
+  for (const { ground, top } of columns) {
+    segment(context, [ground, top], palette.plasterShade, 1.25);
+    segment(context, [[ground[0] - 0.2, ground[1]], [top[0] - 0.2, top[1]]], palette.plaster, 0.55);
+  }
+  const band = (radius: number, outward: boolean, color: string) => {
+    for (let index = 0; index < count; index++) {
+      const a = angles[index];
+      const b = angles[(index + 1) % count];
+      const side = facing((a + b) / 2 + (b < a ? Math.PI : 0));
+      if (outward ? side <= 0 : side >= 0) continue;
+      fill(context, [at(a, radius, height - 0.5), at(b, radius, height - 0.5), at(b, radius, height), at(a, radius, height)], color);
+    }
+  };
+  band(inner, false, palette.ochreShade);
+  band(outer, true, palette.ochre);
+  context.beginPath();
+  angles.forEach((angle, index) => context[index ? 'lineTo' : 'moveTo'](...at(angle, outer, height)));
+  context.closePath();
+  [...angles].reverse().forEach((angle, index) => context[index ? 'lineTo' : 'moveTo'](...at(angle, inner, height)));
+  context.closePath();
+  context.fillStyle = palette.plaster;
+  context.fill('evenodd');
+  segment(context, [...angles, 0].map((angle) => at(angle, outer - 0.3, height)), palette.stone, 0.4);
+}
+
+/** Concha acústica: escenario bajo una cubierta escalonada abierta hacia la losa (u). */
+function shellModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-3.2, 2.6], v: [-6.2, 6.2] },
+    blocks: [
+      { u: [-2.8, 2.4], v: [-5.8, 5.8], z: [0, 0.9], layer: 0, color: palette.stone,
+        decals: [{ face: 'front', span: [-5.6, 5.6], z: [0.1, 0.8], color: palette.plasterShade }] },
+      { u: [-3.2, -2.5], v: [-6.2, 6.2], z: [0, 4.6], layer: 1, color: palette.plaster },
+      { u: [-3.2, 2.4], v: [-6.2, -5.6], z: [0.9, 4.4], layer: 1, color: palette.plaster },
+      { u: [-3.2, 2.4], v: [5.6, 6.2], z: [0.9, 4.4], layer: 1, color: palette.plaster },
+      ...[0, 1, 2, 3, 4].map((step): Block => ({
+        u: [-3.2, 2.6 - step * 1.1], v: [-6.4 + step * 1.25, 6.4 - step * 1.25], z: [4.4 + step * 0.42, 4.82 + step * 0.42],
+        layer: 2 + step, color: step % 2 ? palette.ochreShade : palette.ochre, faces: { top: palette.sand },
+      })),
+    ],
+  };
+}
+
+/** Edificio de la esquina Junín con Emiliano Niño: reja dorada abajo y piso alto acristalado. */
+function parkHallModel(palette: Palette): Model {
+  const faces = ['front', 'back', 'left', 'right'] as const;
+  const railing = (face: (typeof faces)[number]): Decal[] => {
+    const half = face === 'front' || face === 'back' ? 4.7 : 4.2;
+    const bars = Array.from({ length: Math.round(half * 2 / 0.7) - 1 }, (_, index): Decal => {
+      const at = -half + 0.7 * (index + 1);
+      return { face, span: [at - 0.05, at + 0.05], z: [0.2, 2.5], color: palette.yellowShade };
+    });
+    return [
+      { face, span: [-half + 0.2, half - 0.2], z: [0.05, 2.75], color: palette.galleryDark },
+      ...bars,
+      { face, span: [-half + 0.2, half - 0.2], z: [2.3, 2.42], color: palette.yellowShade },
+      { face, span: [-half + 0.2, half - 0.2], z: [0.2, 0.3], color: palette.yellowShade },
+    ];
+  };
+  const glazing = (face: (typeof faces)[number]): Decal[] => {
+    const half = face === 'front' || face === 'back' ? 4.7 : 4.2;
+    const mullions = Array.from({ length: 5 }, (_, index): Decal => {
+      const at = -half + (index + 1) * half * 2 / 6;
+      return { face, span: [at - 0.07, at + 0.07], z: [3.75, 5.75], color: palette.plaster };
+    });
+    return [
+      { face, span: [-half + 0.3, half - 0.3], z: [3.75, 5.75], color: palette.window },
+      { face, span: [-half + 0.3, half - 0.3], z: [4.75, 4.85], color: palette.plaster },
+      ...mullions,
+    ];
+  };
+  return {
+    footprint: { u: [-4.4, 4.4], v: [-4.9, 4.9] },
+    blocks: [
+      { u: [-4.2, 4.2], v: [-4.7, 4.7], z: [0, 3], layer: 0, color: palette.plaster, decals: faces.flatMap(railing) },
+      { u: [-4.5, 4.5], v: [-5, 5], z: [3, 3.4], layer: 1, color: palette.plasterShade, faces: { top: palette.plaster } },
+      { u: [-4.2, 4.2], v: [-4.7, 4.7], z: [3.4, 6.1], layer: 2, color: palette.plaster, decals: faces.flatMap(glazing) },
+      { u: [-4.4, 4.4], v: [-4.9, 4.9], z: [6.1, 6.5], layer: 3, color: palette.plasterShade, faces: { top: palette.stone },
+        inset: { front: 0.3, back: 0.3, left: 0.3, right: 0.3 } },
+    ],
+  };
+}
+
+/** Obelisco blanco sobre basamento oscuro escalonado. */
+function obeliskModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-1.5, 1.5], v: [-1.5, 1.5] },
+    blocks: [
+      { u: [-1.5, 1.5], v: [-1.5, 1.5], z: [0, 0.45], layer: 0, color: palette.slateShade },
+      { u: [-1.1, 1.1], v: [-1.1, 1.1], z: [0.45, 1.25], layer: 1, color: palette.galleryDark, faces: { top: palette.slateShade } },
+      { u: [-0.75, 0.75], v: [-0.75, 0.75], z: [1.25, 1.7], layer: 2, color: palette.plasterShade, faces: { top: palette.plaster } },
+      { u: [-0.55, 0.55], v: [-0.55, 0.55], z: [1.7, 6.6], layer: 3, color: palette.plaster,
+        inset: { front: 0.22, back: 0.22, left: 0.22, right: 0.22 } },
+      { u: [-0.33, 0.33], v: [-0.33, 0.33], z: [6.6, 7.3], layer: 4, color: palette.plaster,
+        inset: { front: 0.33, back: 0.33, left: 0.33, right: 0.33 } },
+    ],
+  };
+}
+
+/** Pedestal escalonado en el centro de la fuente octogonal. */
+function fountainPedestalModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-0.9, 0.9], v: [-0.9, 0.9] },
+    blocks: [
+      { u: [-0.8, 0.8], v: [-0.8, 0.8], z: [0.4, 1.3], layer: 0, color: palette.plasterShade },
+      { u: [-1.5, 1.5], v: [-1.5, 1.5], z: [1.3, 1.6], layer: 1, color: palette.stone, faces: { top: palette.coliseum },
+        inset: { front: -0.1, back: -0.1, left: -0.1, right: -0.1 } },
+      { u: [-0.35, 0.35], v: [-0.35, 0.35], z: [1.6, 2.4], layer: 2, color: palette.plasterShade },
+      { u: [-0.7, 0.7], v: [-0.7, 0.7], z: [2.4, 2.6], layer: 3, color: palette.stone, faces: { top: palette.coliseum } },
+      { u: [-0.12, 0.12], v: [-0.12, 0.12], z: [2.6, 3.1], layer: 4, color: palette.glint },
+    ],
+  };
+}
+
+function copyKioskModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-1.65, 1.65], v: [-3, 3] },
+    blocks: [
+      { u: [-1.6, 1.6], v: [-2.85, 2.85], z: [0, 1.16], layer: 0, color: palette.ochreShade },
+      { u: [-1.7, 1.92], v: [-3, 3], z: [1.16, 1.35], layer: 1, color: palette.stone },
+      { u: [-1.6, 1.48], v: [-2.78, 2.78], z: [1.35, 2.6], layer: 2, color: palette.galleryDark },
+      { u: [-2, 2.2], v: [-3.45, 3.45], z: [2.6, 3.08], layer: 3, color: palette.glint,
+        decals: [{ face: 'front', span: [-0.8, 0.8], z: [2.68, 2.98], color: palette.foliage }] },
+      { u: [-2, 2.2], v: [-3.45, 3.45], z: [3.08, 3.72], layer: 4, color: palette.plaster,
+        inset: { front: 1.2, back: 1.2, left: 1.4, right: 1.4 } },
     ],
   };
 }
@@ -1696,7 +2350,61 @@ function collectSceneItems(
       paint: (context) => { for (const { points, color } of polygons) fill(context, points, color); },
     });
   }
+  if (scene.courtyard) {
+    const planterLamp: Model = {
+      footprint: { u: [-0.84, 0.84], v: [-0.84, 0.84] },
+      blocks: [
+        { u: [-0.54, 0.54], v: [-0.54, 0.54], z: [0, 0.87], layer: 0, color: palette.concrete,
+          inset: { front: -0.36, back: -0.36, left: -0.36, right: -0.36 }, faces: { top: palette.border } },
+        { u: [-0.09, 0.09], v: [-0.09, 0.09], z: [0.87, 4.2], layer: 1, color: palette.galleryDark },
+        { u: [-0.28, 0.28], v: [-0.28, 0.28], z: [4.2, 4.8], layer: 2, color: palette.lamp },
+      ],
+    };
+    const lamp = scene.courtyard.lamp;
+    addModel('patio-lamp', lamp, planterLamp, 1, [1, 0], theme === 'night' ? (context) => {
+      paintLamp(context, project(lamp, turn, 4.5), palette, 2.6);
+    } : undefined);
+    const bench: Model = {
+      footprint: { u: [-1.18, 1.18], v: [-0.28, 0.28] },
+      blocks: [
+        { u: [-0.94, -0.72], v: [-0.26, 0.26], z: [0, 0.48], color: palette.curb, layer: 0 },
+        { u: [0.72, 0.94], v: [-0.26, 0.26], z: [0, 0.48], color: palette.curb, layer: 0 },
+        { u: [-1.18, 1.18], v: [-0.32, 0.32], z: [0.48, 0.72], color: palette.slateShade, faces: { top: palette.curb }, layer: 1 },
+      ],
+    };
+    scene.courtyard.benches.forEach(({ position, tangent }, index) =>
+      addModel(`patio-bench-${index}`, position, bench, 1, tangent));
+  }
+  if (scene.medicine) {
+    addModel('medicine-bust', scene.medicine.bust, medicineBustModel(palette), 1.25, [0.74, 0.673]);
+    addModel('copy-kiosk', scene.medicine.kiosk, copyKioskModel(palette), 1, [0, 1]);
+  }
+  if (scene.armsPlazaOrigin) {
+    const [x, y] = scene.armsPlazaOrigin;
+    armsPlaza.obelisks.forEach(([east, south], index) =>
+      addModel(`plaza-obelisco-${index}`, [x + east, y + south], obeliskModel(palette), 1, [1, 0]));
+    addModel('plaza-fuente', [x, y], fountainPedestalModel(palette), 1, [1, 0]);
+  }
+  if (scene.childrenParkOrigin) {
+    const [x, y] = scene.childrenParkOrigin;
+    const local = ([east, south]: readonly [number, number]): Point => [x + east, y + south];
+    const { rotunda, shell, hall } = childrenPark;
+    const middle = local(rotunda.center);
+    const rim = Array.from({ length: 24 }, (_, index): Point => {
+      const angle = index / 24 * Math.PI * 2;
+      return [middle[0] + Math.cos(angle) * rotunda.outer, middle[1] + Math.sin(angle) * rotunda.outer];
+    });
+    const base = rim.map((point) => project(point, turn));
+    const top = rim.map((point) => project(point, turn, rotunda.height));
+    items.push({
+      id: 'parque-galeria', base, screenBox: boxOf([...base, ...top], 1), depth: project(middle, turn)[1],
+      paint: (context) => paintRotunda(context, middle, turn, palette),
+    });
+    addModel('parque-concha', local(shell.position), shellModel(palette), 1, shell.tangent);
+    addModel('parque-esquina', local(hall.position), parkHallModel(palette), 1, hall.tangent);
+  }
   if (scene.plaza) addModel('monument', scene.plaza.center, monumentModel(palette), 1.3, [1, 0]);
+  addModel('courtyard-shrine', toWorld(courtyardShrine), courtyardShrineModel(palette), 1.6, [0, -1]);
   addModel('virgin-shrine', toWorld(virginShrine.position), shrineModel(palette), 1.7, virginShrine.tangent);
   addModel('drinking-fountain', toWorld(drinkingFountain.position), fountainModel(palette), 1.4, drinkingFountain.tangent);
   addModel('bus-stop', toWorld(busStop), busStopModel(palette), 1.25, [0.334, 0.942]);
@@ -1835,8 +2543,22 @@ export function renderBase(
     fill(context, scene.plaza.perimeter.map((point) => project(point, turn)), palette.campus);
     fill(context, scene.plaza.path.map((point) => project(point, turn)), palette.green);
   }
+  if (scene.courtyard) {
+    const { paving, bed } = scene.courtyard;
+    fill(context, paving.map((point) => project(point, turn)), palette.path);
+    if (detailed) for (const line of scene.courtyard.joints) {
+      segment(context, line.map((point) => project(point, turn)), palette.stone, 0.2);
+    }
+    const border = bed.map((point) => project(point, turn));
+    fill(context, border, palette.green);
+    segment(context, [...border, border[0]], palette.curb, 0.32);
+  }
   const routePalette = mode === 'layers' ? { ...palette, path: theme === 'night' ? '#9fd5c8' : '#f9f1d5', curb: '#507b75' } : palette;
   paintStreets(context, [...scene.mapStreets, ...scene.passages], turn, routePalette, scene.patches);
+  // Continuidad visual de la vereda sobre el pavimento, sin señalización inventada.
+  for (const crossing of scene.crossings) {
+    segment(context, crossing.map((point) => project(point, turn)), routePalette.concrete, 2.1);
+  }
   for (const access of scene.accesses) {
     const [x, y] = project(access.position, turn);
     const size = access.kind === 'rampa' ? 1.75 : 1.28;

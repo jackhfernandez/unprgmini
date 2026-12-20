@@ -2,10 +2,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { removedBuildings, splitBuildings } from '../src/data/landmarks.ts';
 import { fieldBuildings, fieldGroves } from '../src/data/levantamiento.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
+import { extendDirectory } from '../src/data/huellas-identificadas.ts';
 
 const repo = (path) => new URL(`../${path}`, import.meta.url);
 const { features } = JSON.parse(await readFile(repo('src/data/campus.geojson'), 'utf8'));
-const places = JSON.parse(await readFile(repo('src/data/places.json'), 'utf8'));
+const places = extendDirectory(JSON.parse(await readFile(repo('src/data/places.json'), 'utf8')), features);
 const output = 'docs/levantamientos/';
 const registry = repo(`${output}numeracion-huellas.csv`);
 const prior = await readFile(registry, 'utf8').catch((error) => {

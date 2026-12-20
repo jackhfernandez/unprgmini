@@ -14,6 +14,23 @@ export const fieldBuildings: readonly CampusFeature[] = [{
       [-79.906708, -6.707832], [-79.906694, -6.707833], [-79.906690, -6.707738],
     ]],
   },
+}, {
+  type: 'Feature',
+  id: 'campo-quiosco-electronica',
+  properties: { kind: 'building' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.908486, -6.707573], [-79.908448, -6.707573], [-79.908448, -6.707603],
+    [-79.908486, -6.707603], [-79.908486, -6.707573],
+  ]] },
+}, {
+  // F280 muestra el local al oeste del camino y la losa al este. El contorno es de maqueta.
+  type: 'Feature',
+  id: 'campo-local-suta',
+  properties: { kind: 'building' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.905730, -6.708110], [-79.905629, -6.708114], [-79.905638, -6.708221],
+    [-79.905737, -6.708217], [-79.905730, -6.708110],
+  ]] },
 }];
 
 // Sector arbolado de F075, F225 y F229. La way 551192085 sirve de referencia:

@@ -30,7 +30,7 @@
     "id": "biblioteca",
     "name": "Biblioteca",
     "category": "Servicio",
-    "aliases": [],
+    "aliases": ["biblioteca central", "H083"],
     "position": [-79.9058174, -6.7078924],
     "featureId": "osm-way-1209870979",
     "description": "Biblioteca General. La fachada es crema con marcos ocres y franjas de ventanas altas. Un cuerpo de dos niveles se ve junto al ingreso desde el paseo arbolado.",
@@ -83,14 +83,14 @@
   },
   {
     "id": "almacen-deportivo",
-    "name": "Almacén de material deportivo",
+    "name": "Gimnasio",
     "category": "Servicio",
-    "aliases": ["deportes", "canchas", "préstamo de material"],
+    "aliases": ["deportes", "canchas", "almacén de material deportivo"],
     "position": [-79.9051863, -6.7079873],
     "featureId": "osm-way-1209870978",
-    "description": "Almacén de material deportivo junto a las losas. Tiene una sola planta, cubierta curva, paredes crema, pilares ocres y una franja alta de vanos con rejas.",
+    "description": "Construcción junto a las losas identificada como Gimnasio en el CSV del campus (H082). Tiene una sola planta visible, cubierta curva, paredes crema, pilares ocres y una franja alta de vanos con rejas.",
     "source": {
-      "label": "Foto de campo · huella de OpenStreetMap",
+      "label": "Identificación local H082 y fotos de campo · huella de OpenStreetMap",
       "url": "https://www.openstreetmap.org/way/1209870978"
     }
   },
@@ -117,18 +117,18 @@
   },
   {
     "id": "plaza-vicerrectorado",
-    "name": "Plaza del Vicerrectorado",
+    "name": "Plaza de las Banderas",
     "category": "Espacio común",
-    "aliases": ["plaza vicerrectorado"],
+    "aliases": ["plaza vicerrectorado", "plaza del vicerrectorado", "mástiles"],
     "position": [-79.9063395, -6.7070466],
     "description": "Plaza con monumento, mástiles y un borde curvo al frente.",
-    "source": { "label": "Foto y coordenada de campo" }
+    "source": { "label": "Nombre confirmado en el CSV de identificación · foto y coordenada de campo" }
   },
   {
     "id": "arboleda-vicerrectorado",
     "name": "Arboleda frente al Vicerrectorado",
     "category": "Espacio común",
-    "aliases": ["área verde", "bosque", "zoológico", "arboleda del óvalo"],
+    "aliases": ["área verde", "bosque", "zoológico UNPRG", "arboleda del óvalo"],
     "position": [-79.906021, -6.706759],
     "featureId": "campo-arboleda-vicerrectorado",
     "description": "Área verde entre la entrada y el óvalo de la Plaza del Saber, frente al Vicerrectorado. Las fotos muestran árboles grandes, tramos de césped, claros de tierra y una vereda junto a la calzada.",
@@ -151,8 +151,8 @@
     "aliases": ["pabellón 01", "aulas"],
     "position": [-79.9065444, -6.7076340],
     "featureId": "osm-way-708346927",
-    "description": "Pabellón de aulas de dos pisos, con planta en Z, franjas ocres, paneles crema y ventanas con marcos grises. Los patios tienen galerías abiertas y escaleras exteriores de ida y vuelta.",
-    "source": { "label": "Fotos de fachada, patio y escaleras · coordenada de campo y huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346927" }
+    "description": "Pabellón de aulas de dos pisos, con planta en Z, franjas amarillas, paneles crema y ventanas altas. Los patios tienen galerías abiertas y escaleras exteriores de ida y vuelta.",
+    "source": { "label": "Fotos de fachada, patio y escaleras · amarillo actual por indicación local · coordenada de campo y huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346927" }
   },
   {
     "id": "pabellon-2",
@@ -188,7 +188,7 @@
     "id": "arquitectura",
     "name": "Edificio nuevo de Arquitectura",
     "category": "Académico",
-    "aliases": ["arquitectura"],
+    "aliases": ["arquitectura", "H084"],
     "position": [-79.9065082, -6.7078098],
     "featureId": "campo-arquitectura",
     "description": "Edificio blanco al sur del Pabellón 1, con base y torre grises, balcones abiertos, lamas horizontales y un paño vegetal.",
@@ -200,8 +200,57 @@
     "name": "Comedor Universitario",
     "category": "Servicio",
     "aliases": ["comedor"],
-    "description": "El plano señalizado del campus identifica el Comedor como el número 41. Sirve de referencia para los bloques nuevos de Informática y la losa situada detrás.",
-    "source": { "label": "Plano señalizado fotografiado el 19 de diciembre · huella exacta pendiente" }
+    "position": [-79.909409, -6.705624],
+    "featureId": "osm-way-1209870897",
+    "description": "El Comedor da a Emiliano Niño. Se ven tres niveles, un frente amarillo y crema con cuerpos gris oscuro, celosías y ventanas altas. El ingreso acristalado queda bajo el rótulo «Comedor Universitario U.N.P.R.G.».",
+    "accessibility": "Se ven peldaños bajos en el ingreso fotografiado. Las fotos no confirman un acceso alternativo sin escalones.",
+    "source": { "label": "Letrero y fotos nocturnas del 19 de diciembre · identificación local H038 y OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870897" }
+  },
+  {
+    "id": "edificio-electronica",
+    "name": "Edificio de Electrónica — FACFyM",
+    "category": "Académico",
+    "aliases": ["electrónica", "FACFYM", "Facultad de Ciencias Físicas y Matemáticas"],
+    "position": [-79.908433, -6.707720],
+    "featureId": "osm-way-708346933",
+    "description": "Edificio de la Facultad de Ciencias Físicas y Matemáticas. El Quiosco de techo marrón queda enfrente.",
+    "source": { "label": "Identificación local H010 · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346933" }
+  },
+  {
+    "id": "quiosco-electronica",
+    "name": "Quiosco",
+    "category": "Servicio",
+    "aliases": ["kiosco", "quiosco de electrónica", "útiles de escritorio", "bebidas", "H085"],
+    "position": [-79.908467, -6.707588],
+    "featureId": "campo-quiosco-electronica",
+    "description": "Quiosco pequeño de techo marrón frente al edificio de Electrónica. Según la indicación local, vende útiles de escritorio y bebidas.",
+    "source": { "label": "Identificación local frente a H010 · contorno y posición aproximados" }
+  },
+  {
+    "id": "local-suta",
+    "name": "Local del SUTA",
+    "category": "Administración",
+    "aliases": ["SUTA", "H086"],
+    "position": [-79.905682, -6.708170],
+    "featureId": "campo-local-suta",
+    "description": "Construcción baja crema y ocre, junto a la esquina frente a la Biblioteca y al paseo paralelo a las losas 2 y 3.",
+    "source": { "label": "CSV de identificación y foto F280 · contorno y posición aproximados" }
+  },
+  {
+    "id": "unidad-ejecutora-inversiones",
+    "name": "Unidad Ejecutora de Inversiones",
+    "category": "Administración",
+    "aliases": ["UEI"],
+    "description": "El plano señalizado y las notas del levantamiento la sitúan detrás del Comedor Universitario. Falta confirmar el contorno.",
+    "source": { "label": "Indicación local y edificio 40 del plano F075 · huella pendiente" }
+  },
+  {
+    "id": "almacen-general",
+    "name": "Almacén General",
+    "category": "Servicio",
+    "aliases": [],
+    "description": "El CSV lo relaciona con el sector del antiguo toldo H081. La posición exacta del almacén está pendiente de confirmar.",
+    "source": { "label": "CSV de identificación y edificio 15 del plano F075 · huella pendiente" }
   },
   {
     "id": "ingenieria-computacion-informatica",
@@ -224,9 +273,10 @@
     "name": "Facultad de Ingeniería Agrícola",
     "category": "Facultad",
     "aliases": ["ingeniería agrícola"],
-    "description": "La fachada rotulada tiene dos niveles visibles, marcos ocres, paños crema y ventanas grises. El plano señalizado indica varios bloques de la facultad.",
-    "accessibility": "Se ve una rampa azul señalizada en el frente fotografiado.",
-    "source": { "label": "Fotos del letrero del 19 de diciembre · falta identificar el contorno de esa entrada" }
+    "position": [-79.908770, -6.707640],
+    "featureId": "osm-way-708346934",
+    "description": "Uno de los bloques de Ingeniería Agrícola identificados en el plano (H011). Las fotos documentan un frente de la facultad con marcos ocres y paños crema.",
+    "source": { "label": "Identificación local H011 · fotos de la facultad y OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346934" }
   },
   {
     "id": "decanato-medicina-humana",
@@ -244,9 +294,9 @@
     "aliases": ["FMV", "veterinaria"],
     "position": [-79.909788, -6.706898],
     "featureId": "osm-way-1209870924",
-    "description": "El ingreso rotulado junto al final de la vía de servicio tiene marcos ocres, paños crema y un pórtico gris. En el mismo sector hay otro bloque de Veterinaria con marcos verde claro y escalera exterior.",
+    "description": "El frente de tres niveles junto al final de la vía de servicio tiene un pórtico oscuro y un panel claro con el escudo y el nombre de Veterinaria. En el mismo sector hay otros bloques de la facultad.",
     "accessibility": "En la foto se ve un rebaje azul junto al ingreso principal.",
-    "source": { "label": "Letrero de fachada F095 y F097 · plano señalizado F075 y huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870924" }
+    "source": { "label": "Letrero F095 y F097 · identificación local H064 y huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870924" }
   },
   {
     "id": "agronomia",
@@ -266,6 +316,16 @@
     "source": { "label": "Letrero de fachada F009 y plano señalizado F075 · huella por confirmar" }
   },
   {
+    "id": "pabellon-servicios-entrada",
+    "name": "Pabellón de servicios junto a la entrada",
+    "category": "Servicio",
+    "aliases": ["local de cesantes", "capilla", "farmacia", "FEDURG", "control de personal"],
+    "position": [-79.907248, -6.706277],
+    "featureId": "osm-way-1209870915",
+    "description": "El bloque H056 reúne el local de Cesantes, la Capilla, la Farmacia, FEDURG y Control de Personal. El pin señala la huella completa; no se han delimitado las dependencias.",
+    "source": { "label": "Identificación local H056 · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870915" }
+  },
+  {
     "id": "talleres-enfermeria",
     "name": "Talleres de la Facultad de Enfermería",
     "category": "Académico",
@@ -278,9 +338,11 @@
     "name": "Dirección de Responsabilidad Social Universitaria",
     "category": "Administración",
     "aliases": ["DRSU", "responsabilidad social"],
-    "description": "Local de una planta con letrero sobre la puerta, pilares ocres, paños crema y rejas oscuras. El plano señalizado lo identifica con el número 55.",
+    "position": [-79.907623, -6.706252],
+    "featureId": "osm-way-1209870914",
+    "description": "Local de una planta con letrero sobre la puerta, pilares ocres, paños crema y rejas oscuras. La identificación local corresponde a H055.",
     "accessibility": "Se ve un escalón en el frente fotografiado.",
-    "source": { "label": "Letrero de fachada F019 y plano señalizado F075 · huella por confirmar" }
+    "source": { "label": "Letrero F019 e identificación local H055 · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870914" }
   },
   {
     "id": "microbiologia-ciencias-biologicas",
@@ -334,8 +396,10 @@
     "name": "Facultad de Ingeniería Civil, Sistemas y Arquitectura",
     "category": "Facultad",
     "aliases": ["FICSA", "ingeniería civil", "ingeniería de sistemas"],
-    "description": "El letrero pintado está en el extremo crema de un pabellón con marcos ocres, junto a un sendero arbolado. Es distinto del edificio blanco nuevo de Arquitectura.",
-    "source": { "label": "Letrero de fachada F167 y plano señalizado F075 · huella por confirmar" }
+    "position": [-79.908313, -6.708154],
+    "featureId": "osm-way-708346925",
+    "description": "Uno de los bloques de la facultad (H002). El edificio blanco nuevo de Arquitectura tiene una ficha aparte.",
+    "source": { "label": "Identificación local H002 y plano señalizado F075 · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346925" }
   },
   {
     "id": "libreria-universitaria",
@@ -429,8 +493,8 @@
     "position": [-79.904649, -6.704881],
     "featureId": "osm-relation-1338542",
     "outsideCampus": true,
-    "description": "Parque público fuera del campus, entre la avenida Huamachuco y las calles Junín, Atahualpa y Emiliano Niño. En las fotos se ven juegos, cancha cercada y una galería circular.",
-    "source": { "label": "Fotos del 19 de diciembre · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1338542" }
+    "description": "Parque público cercado fuera del campus, entre la avenida Huamachuco y las calles Junín, Atahualpa y Emiliano Niño. Tiene una galería circular al centro, una losa multiuso con graderías de colores frente a la concha acústica, juegos infantiles, jardineras y una arboleda hacia Huamachuco.",
+    "source": { "label": "Fotos del 19 de diciembre · vista satelital y panorámica de febrero de 2025 como referencia visual · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1338542" }
   },
   {
     "id": "plaza-armas-lambayeque",
@@ -440,8 +504,8 @@
     "position": [-79.906178, -6.704095],
     "featureId": "osm-relation-1337429",
     "outsideCampus": true,
-    "description": "Plaza principal de Lambayeque, con jardines, paseos pavimentados y una fuente frente a la iglesia San Pedro.",
-    "source": { "label": "Fotos del 19 de diciembre · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1337429" }
+    "description": "Plaza principal de Lambayeque, frente a la iglesia San Pedro. Tiene jardines con sardineles rojos y árboles grandes, paseos de losetas que van del borde a una fuente octogonal en el centro y un obelisco blanco en la esquina de 2 de Mayo con Bolívar.",
+    "source": { "label": "Fotos del 19 de diciembre · vista satelital y panorámica de julio de 2025 como referencia visual · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1337429" }
   },
   {
     "id": "iglesia-san-pedro-lambayeque",

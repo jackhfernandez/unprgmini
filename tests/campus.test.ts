@@ -5,13 +5,15 @@ import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
 import { buildingArt, busGate, closedKiosk, posgradoGate } from '../src/data/landmarks.ts';
 import { fieldBuildings, fieldGroves } from '../src/data/levantamiento.ts';
+import { extendDirectory, identifiedFootprints } from '../src/data/huellas-identificadas.ts';
 import { pavilionLayout, stairFootprint } from '../src/map/pavilion.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
 
-const directory: Place[] = JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url), 'utf8'));
+const places: Place[] = JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url), 'utf8'));
 const loadGeometry = (name: string): CampusFeature[] =>
   JSON.parse(readFileSync(new URL(`../src/data/${name}.geojson`, import.meta.url), 'utf8')).features;
 const features = [...loadGeometry('campus'), ...fieldBuildings, ...fieldGroves, ...loadGeometry('lambayeque')];
+const directory = extendDirectory(places, features);
 
 test('el directorio contiene referencias consistentes a la geometría', () => {
   assert.equal(new Set(features.map(({ id }) => id)).size, features.length);
@@ -53,6 +55,28 @@ test('la búsqueda permite siglas, tildes y términos en distinto orden', () => 
   assert.equal(searchPlaces(directory, 'voleibol')[0]?.featureId, 'osm-way-1582400540');
   assert.equal(searchPlaces(directory, 'ingenieria computacion informatica')[0]?.id, 'ingenieria-computacion-informatica');
   assert.equal(searchPlaces(directory, 'parque infantil')[0]?.featureId, 'osm-relation-1338542');
+  assert.equal(searchPlaces(directory, 'útiles de escritorio')[0]?.id, 'quiosco-electronica');
+  assert.equal(searchPlaces(directory, 'H038')[0]?.id, 'comedor-universitario');
+  assert.equal(searchPlaces(directory, 'H012B')[0]?.featureId, 'osm-way-708346935');
+});
+
+test('cada código aceptado del levantamiento conserva su relación con la huella del plano', () => {
+  const registry = readFileSync(new URL('../docs/levantamientos/numeracion-huellas.csv', import.meta.url), 'utf8');
+  const codes = new Map(registry.trim().split('\n').slice(1).map((line) => {
+    const [code, featureId] = line.split(',');
+    return [code, featureId];
+  }));
+  const supplied = readFileSync(new URL('../docs/levantamientos/Codigos_y_Nombres_Huellas_UNPRG_llenado.csv', import.meta.url), 'utf8');
+  const candidates = supplied.split(/\r?\n/).flatMap((line) => {
+    const code = line.match(/^(H\d{3})[AB]?,\s*\S/)?.[1];
+    return code ? [code] : [];
+  });
+  const exceptions = ['H075', 'H081', 'H083', 'H084'];
+  assert.deepEqual(new Set(identifiedFootprints.map(([code]) => code)), new Set(candidates.filter((code) => !exceptions.includes(code))));
+  for (const [code, way] of identifiedFootprints) {
+    assert.equal(codes.get(code), `osm-way-${way}`);
+    assert.equal(searchPlaces(directory, code)[0]?.featureId, `osm-way-${way}`);
+  }
 });
 
 test('los cuatro pabellones en Z tienen huellas distintas y los lugares pendientes no tienen pin', () => {

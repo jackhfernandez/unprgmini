@@ -55,8 +55,8 @@ test('respeta el movimiento reducido y responde al gesto de escritorio o móvil'
   expect(before).not.toBeNull();
   if (isMobile) {
     const touch = await context.newCDPSession(page);
-    // Usar el espacio bajo los pines del sector, no una etiqueta interactiva.
-    const y = Math.round(page.viewportSize()!.height * 0.75);
+    // Iniciar el gesto en el mapa, por debajo de las etiquetas del directorio.
+    const y = Math.round(page.viewportSize()!.height * 0.82);
     await touch.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
       touchPoints: [{ x: 150, y, id: 0 }, { x: 225, y, id: 1 }],
@@ -66,8 +66,7 @@ test('respeta el movimiento reducido y responde al gesto de escritorio o móvil'
       touchPoints: [{ x: 125, y, id: 0 }, { x: 250, y, id: 1 }],
     });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    const after = await marker.boundingBox();
-    expect(after?.y).toBeLessThan(before!.y - 15);
+    await expect.poll(async () => (await marker.boundingBox())?.y ?? Infinity).toBeLessThan(before!.y - 15);
     return;
   }
   await page.mouse.move(420, 520);
@@ -190,6 +189,32 @@ test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ 
     await expect(page.locator('.map-highlight polygon')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Recorrido desde la entrada' })).toHaveCount(0);
   }
+});
+
+test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Buscar un lugar' }).click();
+  const search = page.getByRole('searchbox', { name: 'Buscar un lugar' });
+  await search.fill('H038');
+  await page.getByRole('button', { name: 'Comedor Universitario', exact: true }).click();
+  await expect(page).toHaveURL(/\?lugar=comedor-universitario$/);
+  await expect(page.locator('.map-highlight polygon')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comedor Universitario', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver referencia' })).toHaveAttribute('href', 'https://www.openstreetmap.org/way/1209870897');
+
+  await page.goto('./?lugar=quiosco-electronica');
+  await expect(page.getByRole('heading', { name: 'Quiosco', exact: true })).toBeVisible();
+  await expect(page.getByText(/vende útiles de escritorio y bebidas/)).toBeVisible();
+  await expect(page.locator('.map-highlight polygon')).toBeVisible();
+
+  await page.goto('./?lugar=edificio-h012');
+  await expect(page.getByRole('heading', { name: 'Facultad de Agronomía · H012' })).toBeVisible();
+  await expect(page.locator('.map-highlight polygon')).toHaveCount(2);
+
+  await page.goto('./?lugar=unidad-ejecutora-inversiones');
+  await expect(page.getByRole('heading', { name: 'Unidad Ejecutora de Inversiones' })).toBeVisible();
+  await expect(page.locator('.map-pin')).toHaveCount(0);
 });
 
 test('anima carros y personas en el canvas sin errores de consola', async ({ page }) => {
