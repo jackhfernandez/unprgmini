@@ -330,8 +330,8 @@
     "position": [-79.906178, -6.704095],
     "featureId": "osm-relation-1337429",
     "outsideCampus": true,
-    "description": "Plaza principal de Lambayeque, con jardines, paseos pavimentados y una fuente frente a la iglesia San Pedro.",
-    "source": { "label": "Fotos del 19 de diciembre · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1337429" }
+    "description": "Plaza principal de Lambayeque, frente a la iglesia San Pedro. Tiene jardines con sardineles rojos y árboles grandes, paseos de losetas que van del borde a una fuente octogonal en el centro y un obelisco blanco en la esquina de 2 de Mayo con Bolívar.",
+    "source": { "label": "Fotos del 19 de diciembre · vista satelital y panorámica de julio de 2025 como referencia visual · contorno de OpenStreetMap", "url": "https://www.openstreetmap.org/relation/1337429" }
   },
   {
     "id": "iglesia-san-pedro-lambayeque",

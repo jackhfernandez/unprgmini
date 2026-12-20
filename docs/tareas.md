@@ -161,3 +161,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 
 - [x] Redibujar el Parque Infantil a partir de la panorámica vigente y la vista satelital. Incluye la galería circular, la losa multiuso con graderías de colores, la concha acústica, el edificio de la esquina, los juegos, las jardineras, la reja y la arboleda. Revisar cuatro giros en escritorio y móvil, el modo nocturno y el enlace directo de la ficha. Una prueba comprueba que los elementos quedan dentro del cerco, que los árboles dejan libres la galería y la losa y que los tres volúmenes aparecen una vez en cada giro. Pasaron tipos, compilación, 54 pruebas unitarias y 24 de navegador.
 - [ ] Confirmar en campo la ubicación de los juegos, el uso del edificio de la esquina y la forma de la concha acústica.
+
+### Plaza de Armas
+
+- [x] Redibujar la Plaza de Armas a partir de la panorámica vigente y la vista satelital. Incluye losetas, jardines con sardinel rojo, ejes y diagonales, la explanada con la fuente octogonal, árboles grandes, palmeras y obeliscos en las esquinas noroeste y sureste. Revisar cuatro giros en escritorio y móvil, el modo nocturno y el enlace directo de la ficha. Una prueba comprueba que los árboles dejan libres los paseos y la explanada, que los paseos y obeliscos quedan dentro del contorno y que los modelos aparecen una vez en cada giro. Pasaron tipos, compilación, 55 pruebas unitarias y 24 de navegador.
+- [ ] Confirmar en campo el obelisco sureste, la forma de la fuente y el trazado de los paseos.
