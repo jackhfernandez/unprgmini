@@ -564,6 +564,27 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'torre-vidrio') {
+      // H074: cuerpo amarillo y crema con un paño acristalado continuo de cinco pisos.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const east = area.ring[next][0] - area.ring[index][0];
+      const south = area.ring[next][1] - area.ring[index][1];
+      strip(0, 1, 0, h, yellow);
+      if (Math.abs(south) > Math.abs(east)) {
+        strip(0.08, 0.32, 0, h, white);
+        strip(0.32, 0.82, 0.2, h - 1.2, palette.galleryDark);
+        if (detailed) {
+          for (let row = 1; row < 10; row++) {
+            const z = 0.2 + (h - 1.4) * row / 10;
+            strip(0.32, 0.82, z, z + 0.1, slate);
+          }
+          for (const t of [0.445, 0.57, 0.695]) strip(t, t + 0.007, 0.2, h - 1.2, slate);
+        }
+      } else {
+        strip(0.27, 0.76, 0.45, h - 3.2, white);
+        strip(0.85, 0.93, 0.5, h - 1.1, slate);
+      }
     } else if (length > 3 && facade === 'galeria-amarilla') {
       // H015: tres niveles, galerías oscuras y antepechos amarillos continuos.
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;

@@ -200,3 +200,9 @@ La imagen corresponde a F067 (`IMG_20261219_102843738_HDR.jpg`, 19/12/2026 10:28
 El usuario confirma tres pisos para H015 ([OSM 708346938](https://www.openstreetmap.org/way/708346938)). La foto muestra galerías con antepechos amarillos, paños crema y una escalera exterior gris. El dibujo actualiza la altura y la fachada; falta ubicar y modelar la escalera con mayor precisión.
 
 La imagen corresponde a F156 (`IMG_20261219_105322430_HDR.jpg`, 19/12/2026 10:53:22). Su EXIF registra `[-79.9086304, -6.7078080]` mediante `CELLID`, posición de cámara con precisión desconocida. El CSV identifica H015 como Ingeniería Agrícola, mientras que el cartel en primer plano menciona un proyecto de FACFyM; el cartel no demuestra por sí solo qué dependencia ocupa el edificio. La identificación del usuario y el CSV se conservan, con esa discrepancia pendiente de contraste. El original no se publica.
+
+### H074: edificio de cinco pisos
+
+El usuario confirma cinco pisos para H074 ([OSM 1209870935](https://www.openstreetmap.org/way/1209870935)). La imagen muestra un volumen amarillo y crema con un paño vertical de vidrio oscuro, cubierta oscura y un rebaje azul frente al ingreso. La orientación de sus caras y su altura de dibujo son aproximadas. La dependencia no está identificada, por lo que no se crea ficha.
+
+La foto es F161 (`IMG_20261219_105416561.jpg`, 19/12/2026 10:54:16). Su EXIF indica orientación 6 y `[-79.9086304, -6.7078080]` mediante `CELLID`, posición de cámara con precisión desconocida. La asociación a H074 viene del usuario, no de la coordenada EXIF. El original permanece fuera del repositorio.

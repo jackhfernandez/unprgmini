@@ -57,6 +57,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Revisar en navegador H036 y sus escaleras frente a H061. El usuario confirma dos pisos; medir la posición y dimensiones de las escaleras. No se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador H037, OTI de dos pisos según el usuario, y contrastar las caras no visibles. No se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador H015, de tres pisos según el usuario; ubicar su escalera exterior y contrastar la identificación de Ingeniería Agrícola del CSV con el cartel de obra de FACFyM en F156. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H074, de cinco pisos según el usuario, y confirmar la orientación de la franja acristalada, el acceso y el nombre de la dependencia. No se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar la separación de las huellas H008/H069: las fotos muestran el conjunto unido. El usuario indica que esta discrepancia se repite en muchos edificios; contrastar otros conjuntos antes de modificar la geometría.
 - [x] Ampliar la cobertura a todo el perímetro OSM: se dibujan las 83 huellas y se retira la leyenda «Por dibujar».
 - [x] Ajustar el encuadre inicial para separar la maqueta del título y los créditos en escritorio.
