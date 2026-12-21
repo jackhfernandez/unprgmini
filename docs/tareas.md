@@ -48,6 +48,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Dibujar las gradas y los muros del Coliseo al aire libre, la cancha con red de vóley y el muro turquesa delante de las losas.
 - [ ] Medir en campo el contorno y la altura de los muros deportivos y la posición exacta del muro turquesa.
 - [ ] Completar geometría y perfiles de los edificios restantes con más fotos y medidas.
+- [ ] Revisar en navegador el perfil de H066, dibujado con la foto aportada: volumen blanco con ventanas altas, ala de tres niveles y paño crema con lamas. Confirmar orientación, medidas y situación actual en campo. No se ejecutaron pruebas por indicación del usuario.
 - [x] Ampliar la cobertura a todo el perímetro OSM: se dibujan las 83 huellas y se retira la leyenda «Por dibujar».
 - [x] Ajustar el encuadre inicial para separar la maqueta del título y los créditos en escritorio.
 - [ ] Revisar con un estudiante que la maqueta completa se reconozca.

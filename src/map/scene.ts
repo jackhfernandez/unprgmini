@@ -525,7 +525,46 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const h = area.height;
     const [u0, v0] = layout ? toLocal(layout, area.ring[index]) : [0, 0];
     const [u1, v1] = layout ? toLocal(layout, area.ring[next]) : [0, 0];
-    if (length > 3 && facade === 'mural') {
+    if (length > 3 && facade === 'biologicas-obra') {
+      // H066: volumen blanco de vanos altos y ala de obra con paños crema.
+      // Las caras del patio se asignan de forma aproximada a partir de la foto.
+      const east = area.ring[next][0] - area.ring[index][0];
+      const south = area.ring[next][1] - area.ring[index][1];
+      const innerLong = south < -20;
+      const innerWing = east < -15;
+      const white = lit ? palette.white : palette.whiteShade;
+      const cream = lit ? palette.plaster : palette.plasterShade;
+      strip(0, 1, 0, h, white);
+      if (innerLong || (!innerWing && Math.abs(east) > 10)) {
+        strip(0, 1, 0, h * 0.34, cream);
+        strip(0.06, 0.94, h * 0.72, h * 0.84, palette.galleryDark);
+        if (detailed) {
+          for (let i = 1; i < 5; i++) {
+            const t = 0.06 + i * 0.88 / 5;
+            strip(t - 0.008, t + 0.008, h * 0.72, h * 0.84, white);
+          }
+          for (const z of [0.43, 0.48, 0.53, 0.58]) {
+            strip(0.04, 0.96, h * z, h * z + 0.07, palette.stone);
+          }
+        }
+      } else if (innerWing) {
+        // Dos galerías oscuras sin carpintería y un tramo crema con lamas.
+        strip(0, 0.27, 0, h, cream);
+        for (let floor = 0; floor < 3; floor++) {
+          const low = floor * h / 3 + 0.55;
+          const high = (floor + 1) * h / 3 - 0.45;
+          strip(0.04, 0.23, low + 0.35, high, palette.galleryDark);
+          strip(0.31, 0.95, low, high, palette.galleryDark);
+          for (const post of [0.32, 0.56, 0.79, 0.94]) {
+            strip(post - 0.012, post + 0.012, low, high, white);
+          }
+          if (detailed) for (let i = 1; i <= 2; i++) {
+            const z = low + (high - low) * i / 3;
+            strip(0.04, 0.23, z, z + 0.1, cream);
+          }
+        }
+      }
+    } else if (length > 3 && facade === 'mural') {
       // Paño en gris hacia el jardín, con un motivo geométrico original.
       strip(0, 1, 0, 0.35, palette.slateShade);
       if (area.ring[next][0] - area.ring[index][0] > 15) {
