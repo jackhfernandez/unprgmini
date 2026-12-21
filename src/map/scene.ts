@@ -613,12 +613,39 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && (facade === 'taller-acristalado' || facade === 'quimica')) {
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, yellow);
+      const bays = Math.max(1, Math.round(length / 5));
+      for (let bay = 0; bay < bays; bay++) {
+        const left = (bay + 0.05) / bays;
+        const right = (bay + 0.95) / bays;
+        for (let floor = 0; floor < 2; floor++) {
+          const z = floor * h / 2;
+          strip(left, right, z + 0.2, z + 3.35, white);
+          if (facade === 'taller-acristalado' && floor === 1) {
+            strip(left, right, z + 0.12, z + 3.35, palette.galleryDark);
+            if (detailed) for (let bar = 1; bar < 4; bar++) {
+              const t = left + (right - left) * bar / 4;
+              strip(t, t + 0.09 / length, z + 0.12, z + 3.35, slate);
+            }
+          } else if (facade === 'quimica') {
+            strip(left, right, z + 2.15, z + 3.28, palette.galleryDark);
+            if (floor === 1 && bay % 2 === 0) strip(left, right, z + 0.3, z + 2.1, slate);
+          }
+        }
+      }
+      if (facade === 'taller-acristalado' && length > 12) {
+        strip(0.08, 0.23, h / 2, h - 0.25, slate);
+        strip(0.11, 0.20, h / 2 + 0.5, h - 0.65, palette.galleryDark);
+        strip(0.08, 0.23, 0, h / 2 - 0.1, palette.passage);
+      }
     } else if (length > 3 && facade === 'franjas-verticales') {
       // H067: una cara acristalada con aletas; la contigua es una retícula casi ciega.
-      // La orientación de las caras respecto a OSM es aproximada.
+      // La pista pasa al sur: el tramo occidental-oriental de esa cara recibe los ventanales.
       const east = area.ring[next][0] - area.ring[index][0];
-      const south = area.ring[next][1] - area.ring[index][1];
-      const glazed = Math.abs(south) > Math.abs(east);
+      const glazed = east > 15;
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
       const white = lit ? palette.white : palette.whiteShade;
       strip(0, 1, 0, h, yellow);

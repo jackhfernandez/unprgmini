@@ -153,7 +153,15 @@ La imagen aportada por el usuario para H066 muestra un conjunto blanco y crema c
 
 ### H067: edificio de cuatro pisos
 
-Las dos fotos aportadas para H067 muestran un edificio amarillo y blanco de cuatro pisos, según confirmó el usuario. Una fachada tiene franjas verticales de vidrio oscuro con aletas y pequeños paños blancos; la cara contigua presenta una retícula amarilla y blanca, algunas ventanas y bajantes grises. Se ven árboles, tierra y un equipo cercado delante. Se dibuja sobre la huella [OSM 1209870927](https://www.openstreetmap.org/way/1209870927); la orientación de las caras y la altura son aproximadas. El nombre y los accesos siguen sin confirmar, por lo que no se crea ficha. Las fotos no se incorporan al repositorio.
+Las dos fotos aportadas para H067 muestran un edificio amarillo y blanco de cuatro pisos, según confirmó el usuario. Una fachada tiene franjas verticales de vidrio oscuro con aletas y pequeños paños blancos; la cara contigua presenta una retícula amarilla y blanca, algunas ventanas y bajantes grises. El usuario precisó que los ventanales miran a la pista: se representan en la cara sur de la huella [OSM 1209870927](https://www.openstreetmap.org/way/1209870927), junto a la vía de servicio 1384061310. La altura es orientativa. El nombre y los accesos siguen sin confirmar, por lo que no se crea ficha.
+
+La imagen oblicua corresponde a F136 (`IMG_20261219_104746275_HDR.jpg`, 19/12/2026 10:47:46). El EXIF registra `[-79.9094086, -6.7081261]` mediante `CELLID`: posición de la cámara con precisión desconocida, no del edificio. Las fotos no se incorporan al repositorio.
+
+### H068 y H070: sector sur
+
+El usuario confirmó dos pisos para H068 y H070. H068 ([OSM 1209870928](https://www.openstreetmap.org/way/1209870928)) muestra un volumen amarillo y crema con un cuerpo gris sobre el acceso, un paño alto acristalado y paredes claras de ladrillo; su nombre sigue pendiente y no se crea ficha. H070 ([OSM 1209870930](https://www.openstreetmap.org/way/1209870930)) está identificado en el CSV como Ingeniería Química e Industrias Alimentarias; presenta marcos amarillos, paños crema y gris y vanos oscuros altos. Las fachadas del dibujo y su orientación son aproximadas.
+
+Las imágenes coinciden con F137 (`IMG_20261219_104818314_HDR.jpg`, 19/12/2026 10:48:18), F138 (`IMG_20261219_104844652_HDR.jpg`, 10:48:45) y F139 (`IMG_20261219_104850315_HDR.jpg`, 10:48:50). Las tres registran `[-79.9093246, -6.7082481]` en el EXIF con método `CELLID`: posición aproximada de la cámara, no del edificio. El muro, la vía y los edificios visibles se usan junto con la identificación local para contrastar la correspondencia. Los originales permanecen fuera del repositorio.
 
 ### H013: Laboratorios de Física
 
