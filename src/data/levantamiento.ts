@@ -85,4 +85,6 @@ export const fieldAccesses: readonly { position: LonLat; kind: 'rampa' | 'rebaje
   { position: [-79.906304, -6.707839], kind: 'rampa' }, // Arquitectura, 110649
   { position: [-79.905457, -6.707335], kind: 'rebaje' }, // Esquina del portón del Coliseo, 111231
   { position: [-79.904607, -6.706351], kind: 'rampa' }, // Bienestar, 114302
+  { position: [-79.909105, -6.707922], kind: 'rebaje' }, // Ciencias Biológicas H008, F140–F142; posición aproximada.
+  { position: [-79.908881, -6.708023], kind: 'rebaje' }, // Ciencias Biológicas H069, F140–F142; posición aproximada.
 ];

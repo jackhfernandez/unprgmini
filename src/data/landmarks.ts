@@ -1,7 +1,7 @@
 import type { LonLat } from '../domain/campus.ts';
 
 type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
-  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica';
+  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
@@ -28,6 +28,7 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-708346928': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346932': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346941': { facade: 'reticula', height: 10.8, trim: 'gris' }, // Entomología, F014–F015.
+  'osm-way-708346931': { facade: 'ciencias-biologicas', height: 10.8 }, // H008, F140–F142.
   'osm-way-708346946': { facade: 'reticula', height: 7.4, trim: 'gris' }, // Auditorio de Posgrado.
   'osm-way-708346947': { facade: 'bands', height: 15 },
   'osm-way-708346948': { facade: 'reticula', height: 11.4 }, // F252–F254, alas del patio.
@@ -37,6 +38,7 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870926': { facade: 'biologicas-obra', height: 10.8 }, // H066, tres pisos indicados por el usuario.
   'osm-way-1209870927': { facade: 'franjas-verticales', height: 14.4 }, // H067, cuatro pisos y fotografías aportadas.
   'osm-way-1209870928': { facade: 'taller-acristalado', height: 7.2 }, // H068, dos pisos, F137 y F139.
+  'osm-way-1209870929': { facade: 'ciencias-biologicas', height: 10.8 }, // H069, F140–F142.
   'osm-way-1209870930': { facade: 'quimica', height: 7.2 }, // H070, dos pisos, F138 y F139.
   // Panorámicas 360° del interior (agosto–octubre de 2021) y vista satelital, como referencia visual.
   // Las estructuras coinciden; los colores de 2021 pueden haber cambiado y quedan por confirmar.

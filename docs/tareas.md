@@ -53,6 +53,8 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Revisar en navegador las fachadas de H068 y H070, de dos pisos según el usuario. Confirmar orientación y nombre de H068; no se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador H013A/B con tres pisos y fachadas amarillas, crema y gris oscuro. Ubicar con más precisión las escaleras exteriores, el jardín y las rampas observadas; no se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador H065 con cuatro pisos y escalera exterior aproximada; confirmar medidas, orientación y posición de la escalera. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H008 y H069, sus fachadas y los puntos azules aproximados. Confirmar la ubicación de rótulo, escalera y rebajes; no se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar la separación de las huellas H008/H069: las fotos muestran el conjunto unido. El usuario indica que esta discrepancia se repite en muchos edificios; contrastar otros conjuntos antes de modificar la geometría.
 - [x] Ampliar la cobertura a todo el perímetro OSM: se dibujan las 83 huellas y se retira la leyenda «Por dibujar».
 - [x] Ajustar el encuadre inicial para separar la maqueta del título y los créditos en escritorio.
 - [ ] Revisar con un estudiante que la maqueta completa se reconozca.

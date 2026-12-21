@@ -586,7 +586,7 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           strip(0.32, 0.68, low + 1.65, high - 0.2, palette.galleryDark);
         }
       }
-    } else if (length > 3 && facade === 'laboratorios-fisica') {
+    } else if (length > 3 && (facade === 'laboratorios-fisica' || facade === 'ciencias-biologicas')) {
       // H013: marcos amarillos, paños crema y grises y ventanas altas con rejas.
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
       const white = lit ? palette.white : palette.whiteShade;
@@ -612,6 +612,13 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
             }
           }
         }
+      }
+      if (facade === 'ciencias-biologicas' && area.id === 'osm-way-708346931'
+        && area.ring[next][0] - area.ring[index][0] < -12) {
+        // Rótulo sugerido; ubicación y correspondencia exacta de la escalera quedan por verificar.
+        strip(0.28, 0.72, 6.8, 8.3, white);
+        strip(0.34, 0.66, 7.65, 7.86, palette.galleryDark);
+        strip(0.38, 0.62, 7.15, 7.36, palette.galleryDark);
       }
     } else if (length > 3 && (facade === 'taller-acristalado' || facade === 'quimica')) {
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
