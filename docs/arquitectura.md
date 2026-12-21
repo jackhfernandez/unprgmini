@@ -73,6 +73,8 @@ La losa `campo-losa-danzas` se incluye en `fieldGroves` como superficie `court` 
 
 La Plaza de las Banderas conserva su ID de ficha histórico; su jardín aproximado está en `levantamiento.ts` y su monumento, mástiles y palmeras son modelos de ambientación en `scene.ts`.
 
+El tanque de agua usa un punto y césped de campo aproximados en `levantamiento.ts`; `scene.ts` dibuja su torre y depósito cilíndricos en la capa ordenada por profundidad y despeja los árboles cercanos. No añade una ficha ni altera el grafo de recorridos.
+
 Los IDs generados tienen la forma `edificio-hNNN`. Cuando una ficha manual ya usa la huella, conserva su ID y recibe el código como alias. Las partes A y B de H012 y H013 comparten ficha y selección cuando tienen el mismo nombre. El pin está dentro de una de las partes. `node scripts/plano-huellas.mjs` actualiza el registro CSV y el plano SVG con los mismos nombres del visor.
 
 ## Próximas extensiones

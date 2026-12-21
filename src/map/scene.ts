@@ -4,7 +4,7 @@ import {
   hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaBanderas, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
-import { agronomyTrees, danceFloorId, fieldAccesses, fieldSurfaces, fieldWalkways, flagsGardenId, groveClearings, groveId, type FieldSurface } from '../data/levantamiento.ts';
+import { agronomyTrees, danceFloorId, fieldAccesses, fieldSurfaces, fieldWalkways, flagsGardenId, groveClearings, groveId, waterGardenId, waterTower, type FieldSurface } from '../data/levantamiento.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairFootprint, stairSize, toLocal, toPlan,
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
@@ -121,6 +121,10 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     ? [{ id: 'vereda-comedor', kind: 'path', highway: 'footway', surface: 'concreto', points: comedor.sidewalk }]
     : [];
   const trees = plantTrees(areas, [...streets, ...passages, ...sidewalks], coverage, plaza?.perimeter, [...patches, arrivalArea]);
+  const tank = toWorld(waterTower);
+  for (let index = trees.length - 1; index >= 0; index--) {
+    if (Math.hypot(trees[index].position[0] - tank[0], trees[index].position[1] - tank[1]) < 8) trees.splice(index, 1);
+  }
   const [flagsX, flagsY] = toWorld(plazaBanderas);
   for (const [dx, dy, rise] of [[-13, 2, 11], [-10, 8, 9], [9, 8, 11], [16, 5, 9], [3, 10, 8]]) {
     trees.push({ position: [flagsX + dx, flagsY + dy], radius: 3.1, rise, palm: true });
@@ -1889,7 +1893,7 @@ function plantTrees(
   };
   const trees: Tree[] = [];
   for (const area of areas.filter(({ kind, urban }) => kind === 'green' && !urban)) {
-    if (area.id === flagsGardenId) continue; // Palmeras colocadas a mano para dejar visible el monumento.
+    if (area.id === flagsGardenId || area.id === waterGardenId) continue; // Vegetación manual o arbolado existente.
     const xs = area.ring.map(([x]) => x);
     const ys = area.ring.map(([, y]) => y);
     const left = Math.min(...xs);
@@ -2059,6 +2063,39 @@ function flagMastModel(palette: Palette): Model {
       { u: [-0.06, 0.06], v: [-0.06, 0.06], z: [0.3, 7.5], layer: 1, color: palette.plaster },
     ],
   };
+}
+
+/** Torre cilíndrica y depósito ensanchado, representados como polígonos isométricos. */
+function paintWaterTower(context: CanvasRenderingContext2D, world: Point, turn: number, theme: Theme) {
+  const circle = (radius: number, z: number) => Array.from({ length: 24 }, (_, i) => {
+    const angle = i * Math.PI * 2 / 24;
+    return project([world[0] + Math.cos(angle) * radius, world[1] + Math.sin(angle) * radius], turn, z);
+  });
+  const cylinder = (radius: number, bottom: number, top: number, light: string, dark: string) => {
+    const low = circle(radius, bottom);
+    const high = circle(radius, top);
+    const faces = low.map((point, index) => ({
+      points: [point, low[(index + 1) % 24], high[(index + 1) % 24], high[index]],
+      depth: (point[1] + low[(index + 1) % 24][1]) / 2,
+    })).sort((a, b) => a.depth - b.depth);
+    faces.forEach((face, index) => fill(context, face.points, index < 12 ? dark : light));
+    fill(context, high, light);
+  };
+  const light = theme === 'night' ? '#93958b' : '#e5e3d3';
+  const dark = theme === 'night' ? '#646d6d' : '#babeb1';
+  const ochre = theme === 'night' ? '#92764d' : '#d1a34d';
+  cylinder(2.5, 0, 16, light, dark);
+  cylinder(4.1, 15.7, 16.3, '#343d42', '#283137');
+  cylinder(4.1, 16.3, 16.8, ochre, ochre);
+  cylinder(4.1, 16.8, 19.8, light, dark);
+  cylinder(4.1, 19.8, 20.2, ochre, ochre);
+  const [x, y] = project(world, turn, 18.2);
+  context.save();
+  context.fillStyle = theme === 'night' ? '#8eb5d9' : '#14549a';
+  context.font = 'bold 1.35px sans-serif';
+  context.textAlign = 'center';
+  context.fillText('UNPRG', x, y + 1.8);
+  context.restore();
 }
 
 function monumentModel(palette: Palette): Model {
@@ -3051,6 +3088,16 @@ function collectSceneItems(
     addModel('parque-esquina', local(hall.position), parkHallModel(palette), 1, hall.tangent);
   }
   if (scene.plaza) addModel('monument', scene.plaza.center, monumentModel(palette), 1.3, [1, 0]);
+  const water = toWorld(waterTower);
+  const waterBase = Array.from({ length: 12 }, (_, index): Point => {
+    const angle = index * Math.PI * 2 / 12;
+    return project([water[0] + 4.1 * Math.cos(angle), water[1] + 4.1 * Math.sin(angle)], turn);
+  });
+  const waterTop = waterBase.map(([x, y]): Point => [x, y - 20.2]);
+  items.push({
+    id: 'tanque-agua', base: waterBase, screenBox: boxOf([...waterBase, ...waterTop], 1),
+    depth: project(water, turn)[1], paint: (context) => paintWaterTower(context, water, turn, theme),
+  });
   const [flagsX, flagsY] = toWorld(plazaBanderas);
   addModel('monumento-banderas', [flagsX, flagsY], flagsMonumentModel(palette), 1, [1, 0]);
   for (let index = 0; index < 6; index++) {

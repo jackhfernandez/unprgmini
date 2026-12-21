@@ -39,6 +39,9 @@ export const fieldBuildings: readonly CampusFeature[] = [{
 export const groveId = 'campo-arboleda-vicerrectorado';
 export const danceFloorId = 'campo-losa-danzas';
 export const flagsGardenId = 'campo-jardin-banderas';
+export const waterGardenId = 'campo-cesped-ficsa';
+// Punto aproximado señalado en la captura; no es una medición topográfica.
+export const waterTower: LonLat = [-79.906155, -6.708392];
 export const fieldGroves: readonly CampusFeature[] = [{
   type: 'Feature',
   id: groveId,
@@ -51,6 +54,15 @@ export const fieldGroves: readonly CampusFeature[] = [{
       [-79.906509, -6.706750], [-79.906565, -6.706705], [-79.906575, -6.706337],
     ]],
   },
+}, {
+  type: 'Feature',
+  id: waterGardenId,
+  properties: { kind: 'green' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.906970, -6.708020], [-79.906225, -6.708035],
+    [-79.906225, -6.708068], [-79.906260, -6.708511],
+    [-79.906970, -6.708448], [-79.906970, -6.708020],
+  ]] },
 }, {
   // Jardín aproximado alrededor de la plaza, sin modificar las vías OSM.
   type: 'Feature',

@@ -17,6 +17,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Revisar en navegador el museo trasladado al lado este de H033 frente al parque, con su pin y rebaje. La posición y el contorno se corrigieron de forma aproximada por indicación del usuario; no se ejecutaron pruebas.
 - [ ] Revisar en navegador el cuadrángulo de danzas frente a la Plaza del Saber, su sendero y la animación de bailarines con Animación encendida y pausada. Contrastar las esquinas, la ubicación y el tamaño con las marcas del colaborador y medir en campo. No se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador la Plaza de las Banderas, su jardín, monumento, mástiles y palmeras; contrastar la posición y extensión en campo. Las fotos consultadas no aportan GPS y no se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador el tanque de agua con sus iniciales, su altura y visibilidad en los giros, y el césped hacia FICSA; confirmar posición y dimensiones en campo. No se ejecutaron pruebas por indicación del usuario.
 - [ ] Confirmar los accesos de las fichas de letrero sin correspondencia individual: FEDURG, talleres de Enfermería, Fitopatología, Escuela de Arte, FACHSE, LIBUN y Laboratorio de Pesquería A.
 - [x] Incorporar la puerta, las plazas, el Coliseo, las tres losas y Vicerrectorado a partir del levantamiento propio.
 - [x] Vincular Rectorado y Vicerrectorado a su huella compartida e incorporar un contorno aproximado para Arquitectura con base en la hoja y el nuevo recorrido fotográfico.
