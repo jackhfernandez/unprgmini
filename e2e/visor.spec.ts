@@ -213,7 +213,7 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   await expect(page.getByRole('heading', { name: 'Quiosco', exact: true })).toBeVisible();
   await expect(page.getByText(/vende útiles de escritorio y bebidas/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ver quiosco', exact: true })).toBeVisible();
-  await expect(page.locator('.map-highlight')).toHaveCount(0);
+  await expect(page.locator('.map-highlight circle')).toBeVisible();
   // Sin etiquetas ni ficha abierta, tocar el techo del propio modelo vuelve a abrirla.
   for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Acercar' }).click();
   await page.getByRole('button', { name: 'Cerrar ficha' }).click();
@@ -233,6 +233,10 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   await page.goto('./?lugar=unidad-ejecutora-inversiones');
   await expect(page.getByRole('heading', { name: 'Unidad Ejecutora de Inversiones' })).toBeVisible();
   await expect(page.locator('.map-pin')).toHaveCount(0);
+
+  await page.goto('./?lugar=decanato-medicina-humana');
+  await expect(page.getByRole('heading', { name: 'Decanato de la Facultad de Medicina Humana' })).toBeVisible();
+  await expect(page.locator('.map-highlight polygon')).toBeVisible();
 
   await page.goto('./?lugar=museo-historia-natural');
   await expect(page.getByRole('heading', { name: 'Museo de Historia Natural' })).toBeVisible();

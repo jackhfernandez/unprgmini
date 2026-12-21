@@ -83,7 +83,7 @@ test('el jardín de Medicina separa el busto, el quiosco y los árboles de las v
       assert.ok(distance(point, street.points) > margin, street.id);
     }
   }
-  assert.equal(places.find(({ id }) => id === 'decanato-medicina-humana')?.position, undefined);
+  assert.equal(places.find(({ id }) => id === 'decanato-medicina-humana')?.featureId, 'osm-way-1209870909');
 });
 
 test('el patio entre los pabellones 1 y 2 mantiene libres las escaleras y los senderos', () => {
@@ -149,7 +149,8 @@ test('las copas conservan la posición de sus árboles y se ordenan por profundi
     assert.equal(trees.length, scene.trees.length);
     trees.forEach((tree, index) => {
       assert.deepEqual([tree.x, tree.y], project(tree.position, turn));
-      if (tree.palm) assert.equal(tree.canopy.length, 7);
+      if (tree.pine) assert.equal(tree.canopy.length, 6);
+      else if (tree.palm) assert.equal(tree.canopy.length, 7);
       else assert.equal(tree.canopy[0].y, tree.y - tree.rise);
       if (index) assert.ok(tree.y >= trees[index - 1].y);
     });
@@ -177,7 +178,7 @@ test('el recorrido conecta la entrada con la plaza y solo usa vías aptas para l
 });
 
 test('los jugadores y la pelota permanecen dentro de las cinco canchas', () => {
-  const courts = places.filter(({ id, featureId }) => featureId && (id.startsWith('losa-') || id === 'coliseo-deportivo'));
+  const courts = places.filter(({ id, featureId }) => featureId && id !== 'losa-danzas-plaza-saber' && (id.startsWith('losa-') || id === 'coliseo-deportivo'));
   assert.equal(courts.length, 5);
   for (const [courtIndex, place] of courts.entries()) {
     const court = scene.areas.find(({ id }) => id === place.featureId);
@@ -954,6 +955,10 @@ test('el viento desplaza las copas de árboles y palmeras sin mover la base y ap
           assert.ok(Math.abs((tree.canopy[i].x - base.canopy[i].x) - tree.swayX) < 1e-9);
           assert.ok(Math.abs((tree.canopy[i].y - base.canopy[i].y) - tree.swayY) < 1e-9);
         }
+      } else if (tree.pine) {
+        maxTreeShift = Math.max(maxTreeShift, leafShift);
+        assert.ok(Math.abs((tree.canopy[0].x - base.canopy[0].x) - tree.swayX * 0.35) < 1e-9);
+        assert.ok(Math.abs((tree.canopy[5].x - base.canopy[5].x) - tree.swayX) < 1e-9);
       } else if (tree.shrub) {
         maxShrubShift = Math.max(maxShrubShift, leafShift);
       } else {

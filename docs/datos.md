@@ -76,6 +76,8 @@ El colaborador aportó una fotografía del tanque elevado con las iniciales UNPR
 
 Para H072, H073 y H001 el colaborador indicó respectivamente cuatro, tres y dos pisos; se dibujan fachadas crema con estructura ocre y ventanas oscuras, además de árboles y césped aproximados en el entorno de FICSA. Las fotografías adicionales muestran el arbolado y otra vista del edificio nuevo de Arquitectura; no se han vinculado con certeza a archivos originales, por lo que no se atribuyen fechas ni coordenadas EXIF. Las posiciones de árboles y el contorno del césped son interpretaciones visuales y deben contrastarse en campo.
 
+El colaborador identifica H050 (OSM 1209870909) como el Decanato de la Facultad de Medicina Humana, visible en el letrero fotografiado, y confirma sus tres pisos. La ficha anteriormente no tenía huella; ahora apunta a H050. La fachada y la posición del pin son aproximaciones. La imagen adjunta no se ha vinculado con certeza a su original; las fotos F024, F026 y F029 del inventario registran el frente y sus metadatos disponibles.
+
 El colaborador señaló las cuatro esquinas de una losa frente a H056, al oeste de la Plaza del Saber, y corrigió su ubicación inicial errónea en la arboleda del Vicerrectorado. Según su indicación, se usó para fútbol y ahora sirve para un taller de danzas: se dibuja como cuadrángulo sin porterías ni líneas deportivas, con un sendero gráfico a la pista y bailarines de ambientación. `campo-losa-danzas` y el sendero son geometría aproximada interpretada de la captura, separada del OSM y de las rutas; deben medirse y contrastarse en el lugar. No se ha vinculado con certeza la foto adjunta a un archivo original accesible, por lo que no se dispone de fecha ni ubicación EXIF verificables.
 
 ## Qué enviar si no hay planos

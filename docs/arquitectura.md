@@ -77,6 +77,8 @@ El tanque de agua usa un punto y césped de campo aproximados en `levantamiento.
 
 H072, H073 y H001 usan alturas y fachadas de dibujo en `buildingArt`; el césped y los árboles de su entorno son geometría aproximada en `levantamiento.ts`, con árboles filtrados contra edificios y vías.
 
+La ficha del Decanato de la Facultad de Medicina Humana conserva su ID anterior y se vincula a H050. Al buscar un código de huella exacto, el directorio prioriza la ficha que tiene ese código como alias exacto frente a menciones en otros lugares.
+
 Los IDs generados tienen la forma `edificio-hNNN`. Cuando una ficha manual ya usa la huella, conserva su ID y recibe el código como alias. Las partes A y B de H012 y H013 comparten ficha y selección cuando tienen el mismo nombre. El pin está dentro de una de las partes. `node scripts/plano-huellas.mjs` actualiza el registro CSV y el plano SVG con los mismos nombres del visor.
 
 ## Próximas extensiones

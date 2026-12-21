@@ -69,7 +69,7 @@ export const identifiedFootprints = [
   ['H047', 1209870906, arte, faculty],
   ['H048', 1209870907, arte, faculty],
   ['H049', 1209870908, med, faculty],
-  ['H050', 1209870909, med, faculty],
+  ['H050', 1209870909, 'Decanato de la Facultad de Medicina Humana', faculty],
   ['H051', 1209870910, 'Grados y Títulos', admin],
   ['H052', 1209870911, arte, faculty],
   ['H053', 1209870912, arte, faculty],

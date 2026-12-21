@@ -300,12 +300,14 @@
   },
   {
     "id": "decanato-medicina-humana",
-    "name": "Decanato de Medicina Humana",
+    "name": "Decanato de la Facultad de Medicina Humana",
     "category": "Facultad",
-    "aliases": ["medicina humana"],
+    "aliases": ["medicina humana", "decanato de medicina humana", "H050"],
+    "position": [-79.907680, -6.705625],
+    "featureId": "osm-way-1209870909",
     "description": "El decanato está rotulado sobre la entrada. Un cuerpo lateral color crema tiene tres niveles visibles y una cubierta oscura.",
     "accessibility": "El sendero del frente termina en un plano inclinado azul junto a la entrada.",
-    "source": { "label": "Foto del letrero del 19 de diciembre · huella exacta pendiente" }
+    "source": { "label": "Foto del letrero e identificación de H050 por el colaborador · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/1209870909" }
   },
   {
     "id": "medicina-veterinaria",

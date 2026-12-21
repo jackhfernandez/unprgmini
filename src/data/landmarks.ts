@@ -12,9 +12,10 @@ type BuildingArt = {
 
 // Alturas de dibujo orientativas. No representan mediciones ni se muestran en las fichas.
 export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
-  // Esquina de Medicina Humana. Arte aproximado, sin vincular el Decanato.
+  // Esquina de Medicina Humana; el decanato se identifica por separado en H050.
   'osm-way-1209870900': { facade: 'mural', height: 3.9 },
   'osm-way-1209870901': { facade: 'medicina', height: 11.5, roof: 'slate' },
+  'osm-way-1209870909': { facade: 'reticula', height: 10.8, trim: 'gris', roof: 'slate' }, // H050, decanato de Medicina Humana.
   'osm-way-1209870913': { facade: 'pabellon-rojo', height: 4.6 },
   // Frente ocre de F095 junto a la vía 498416241 (H064).
   'osm-way-1209870924': { facade: 'veterinaria', height: 11.4 },

@@ -42,12 +42,19 @@ export function normalizeSearch(text: string): string {
 
 export function searchPlaces(places: readonly Place[], query: string): Place[] {
   const terms = normalizeSearch(query).split(/\s+/).filter(Boolean);
-  return places.filter((place) => {
+  const matches = places.filter((place) => {
     const keywords = normalizeSearch([place.name, place.category, ...place.aliases].join(' '));
     return terms.every((term) => /^\d+$/.test(term)
       ? new RegExp(`\\b${term}\\b`).test(keywords)
       : keywords.includes(term));
   });
+  if (/^h\d{3}[ab]?$/i.test(query.trim())) {
+    const code = normalizeSearch(query.trim());
+    return matches.sort((a, b) =>
+      Number(b.aliases.some((alias) => normalizeSearch(alias) === code))
+      - Number(a.aliases.some((alias) => normalizeSearch(alias) === code)));
+  }
+  return matches;
 }
 
 export function placeUrl(href: string, placeId?: string): URL {
