@@ -182,3 +182,9 @@ El usuario identifica H008 ([OSM 708346931](https://www.openstreetmap.org/way/70
 Las fotos muestran el conjunto unido, mientras que las huellas aparecen separadas; el usuario indica que esta discrepancia se repite en muchos edificios. Se conserva la geometría actual y queda pendiente revisar la conexión de H008/H069 y los demás conjuntos antes de cambiarla.
 
 Las imágenes coinciden con F140 (`IMG_20261219_104914730_HDR.jpg`, 19/12/2026 10:49:15), F141 (`IMG_20261219_104940580_HDR.jpg`, 10:49:40) y F142 (`IMG_20261219_104944857_HDR.jpg`, 10:49:45). Los tres originales indican `[-79.9093246, -6.7082481]` mediante `CELLID`, con precisión desconocida: es una posición de cámara, no un pin de acceso. La identificación de las huellas proviene del usuario y el CSV, contrastada con el letrero y el entorno; las fotos no se incorporan al repositorio.
+
+### H036: bloque de Arte
+
+El usuario identifica H036 ([OSM 1209870895](https://www.openstreetmap.org/way/1209870895)) como un edificio de dos pisos y señala sus escaleras exteriores frente a H061. Las fotos muestran la fachada curva crema y amarilla, galerías acristaladas, escaleras rectas con barandas oscuras y elementos grises. La maqueta conserva la huella OSM y aproxima el emplazamiento y dimensiones de los tramos; faltan mediciones y revisión visual.
+
+Las imágenes corresponden a F088 (`IMG_20261219_103432629.jpg`, 19/12/2026 10:34:32), F089 (`IMG_20261219_103520767_HDR.jpg`, 10:35:21) y F084 (`IMG_20261219_103345125_HDR.jpg`, 10:33:45). Las tres registran `[-79.9091568, -6.7063532]` mediante `CELLID`; es la posición aproximada de la cámara, con precisión desconocida, no una coordenada de la escalera. La huella se vincula por la indicación del usuario, la curva y la relación con H061 y el cerco. Los originales no se publican.

@@ -564,6 +564,20 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'arte-curvo') {
+      // H036: galería curva de dos niveles, paños crema y antepecho ocre.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, white);
+      strip(0.05, 0.95, 1.55, 3.1, palette.galleryDark);
+      strip(0.05, 0.95, 4.5, 6.85, palette.galleryDark);
+      strip(0, 1, 3.55, 4.55, yellow);
+      strip(0, 1, h - 0.35, h, yellow);
+      if (detailed) for (let i = 1; i < 4; i++) {
+        const t = i / 4;
+        strip(t - 0.008, t + 0.008, 1.55, 3.1, white);
+        strip(t - 0.008, t + 0.008, 4.5, 6.85, white);
+      }
     } else if (length > 3 && facade === 'zootecnia') {
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
       const white = lit ? palette.white : palette.whiteShade;
@@ -995,6 +1009,20 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
       segment(context, [...slope.points, slope.points[0]], palette.redLeaf, 0.36);
     }
     return;
+  }
+  if (facade === 'arte-curvo' && orderWallFaces(base, signedArea).some((index) => index >= 1 && index <= 5)) {
+    // Dos tramos rectos exteriores hacia H061, con posiciones aproximadas.
+    for (const [longitude, latitude] of [[-79.909798, -6.706176], [-79.909604, -6.706128]]) {
+      const [east, south] = toWorld([longitude, latitude]);
+      const point = (x: number, y: number, z: number): Point => project([east + x, south + y], turn, z);
+      fill(context, [point(-1, 3, 0), point(-1, -1.5, 3.6), point(1, -1.5, 3.6), point(1, 3, 0)], palette.stone);
+      fill(context, [point(-1, 3, 0), point(-1, -1.5, 3.6), point(-1, -1.5, 4.3), point(-1, 3, 0.7)], palette.slate);
+      segment(context, [point(-1, 3, 0.8), point(-1, -1.5, 4.4)], palette.galleryDark, 0.18);
+      if (detailed) for (let step = 1; step < 12; step++) {
+        const t = step / 12;
+        segment(context, [point(-1, 3 - 4.5 * t, 3.6 * t), point(1, 3 - 4.5 * t, 3.6 * t)], palette.curb, 0.12);
+      }
+    }
   }
   if (facade === 'zootecnia' && orderWallFaces(base, signedArea).includes(2)) {
     // Escalera exterior de tres tramos y descansos dentro del retranqueo occidental de H065.
