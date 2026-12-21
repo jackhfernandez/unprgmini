@@ -1,7 +1,7 @@
 import type { LonLat } from '../domain/campus.ts';
 
 type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
-  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti';
+  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
@@ -50,7 +50,7 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-708346943': { facade: 'reticula', height: 10.8, trim: 'menta' }, // H020, escalera exterior.
   'osm-way-708346944': { facade: 'reticula', height: 7.6, trim: 'menta' }, // H021, auditorio.
   'osm-way-1209870894': { facade: 'reticula', height: 3.6, trim: 'gris', body: 'blanco' }, // H035, bloque bajo.
-  'osm-way-708346938': { facade: 'reticula', height: 12.6, trim: 'menta' }, // H015, Ingeniería Agrícola.
+  'osm-way-708346938': { facade: 'galeria-amarilla', height: 10.8 }, // H015, tres pisos, F156.
   'osm-way-708346942': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'amarillo' }, // H019.
   'osm-way-708346936': { facade: 'laboratorios-fisica', height: 10.8 }, // H013A/B, tres pisos, fotos F112–F113 y F120–F121.
   'osm-way-1209870935': { facade: 'reticula', height: 7.2, trim: 'menta', body: 'amarillo' }, // H074.

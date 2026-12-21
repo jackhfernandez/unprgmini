@@ -194,3 +194,9 @@ Las imágenes corresponden a F088 (`IMG_20261219_103432629.jpg`, 19/12/2026 10:3
 El usuario identifica H037 ([OSM 1209870896](https://www.openstreetmap.org/way/1209870896)) como un bloque de OTI de dos pisos frente a H036. La foto muestra marcos amarillos, paños crema, ventanas con carpintería clara y bandas horizontales gris oscuro. El dibujo adapta esas características a la huella; los detalles de las caras no visibles y la altura son aproximados.
 
 La imagen corresponde a F067 (`IMG_20261219_102843738_HDR.jpg`, 19/12/2026 10:28:44). Su EXIF indica `[-79.9086914, -6.7059049]` mediante `CELLID`, con precisión desconocida; corresponde a la cámara, no al edificio. Se emplea la identificación del usuario y el CSV, contrastada con la fachada, no la proximidad del EXIF. El original no se publica.
+
+### H015: bloque de tres pisos
+
+El usuario confirma tres pisos para H015 ([OSM 708346938](https://www.openstreetmap.org/way/708346938)). La foto muestra galerías con antepechos amarillos, paños crema y una escalera exterior gris. El dibujo actualiza la altura y la fachada; falta ubicar y modelar la escalera con mayor precisión.
+
+La imagen corresponde a F156 (`IMG_20261219_105322430_HDR.jpg`, 19/12/2026 10:53:22). Su EXIF registra `[-79.9086304, -6.7078080]` mediante `CELLID`, posición de cámara con precisión desconocida. El CSV identifica H015 como Ingeniería Agrícola, mientras que el cartel en primer plano menciona un proyecto de FACFyM; el cartel no demuestra por sí solo qué dependencia ocupa el edificio. La identificación del usuario y el CSV se conservan, con esa discrepancia pendiente de contraste. El original no se publica.

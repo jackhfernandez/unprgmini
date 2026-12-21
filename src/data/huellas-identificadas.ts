@@ -135,7 +135,9 @@ export function extendDirectory(places: readonly Place[], features: readonly Cam
     codes.set(featureId, aliases);
     if (places.some((place) => place.featureId === featureId)) continue;
     const position = interiorPoint(parts?.[0] ?? feature.geometry.coordinates[0]);
-    const description = code === 'H037'
+    const description = code === 'H015'
+      ? 'Bloque de tres pisos identificado localmente con Ingeniería Agrícola. La foto muestra galerías, antepechos amarillos y una escalera exterior gris. El cartel de obra cercano menciona FACFyM y no identifica por sí solo el bloque.'
+      : code === 'H037'
       ? 'Bloque de dos pisos de la Oficina de Tecnología de Información, identificado localmente frente a H036. La fachada fotografiada tiene columnas amarillas, paños crema, ventanas y bandas grises horizontales.'
       : code === 'H036'
       ? 'Bloque de Arte de dos pisos, identificado localmente. Tiene una fachada curva, galerías y escaleras exteriores frente a H061.'
@@ -154,7 +156,7 @@ export function extendDirectory(places: readonly Place[], features: readonly Cam
       ...(position ? { featureId } : {}),
       description,
       ...(['H013', 'H008', 'H069'].includes(code) ? { accessibility: 'Se observan rampas o rebajes azules en el patio; no se ha verificado la accesibilidad de un recorrido completo.' } : {}),
-      source: { label: code === 'H037' ? 'Identificación local H037 y fotografía F067 · OpenStreetMap' : code === 'H036' ? 'Identificación local H036 y fotografías F084, F088 y F089 · OpenStreetMap' : code === 'H008' || code === 'H069' ? `Identificación local ${code} y fotografías F140–F142 · OpenStreetMap` : code === 'H070' ? 'Identificación local H070 y fotografías F138–F139 · OpenStreetMap' : code === 'H065' ? 'Identificación local H065 y fotografías F130–F132 · OpenStreetMap' : code === 'H013' ? 'Identificación local H013 y fotografías F112, F113, F120 y F121 · OpenStreetMap' : `CSV de identificación local · ${code} · OpenStreetMap`, url: `https://www.openstreetmap.org/way/${osm}` },
+      source: { label: code === 'H015' ? 'Identificación local H015 y fotografía F156 · OpenStreetMap' : code === 'H037' ? 'Identificación local H037 y fotografía F067 · OpenStreetMap' : code === 'H036' ? 'Identificación local H036 y fotografías F084, F088 y F089 · OpenStreetMap' : code === 'H008' || code === 'H069' ? `Identificación local ${code} y fotografías F140–F142 · OpenStreetMap` : code === 'H070' ? 'Identificación local H070 y fotografías F138–F139 · OpenStreetMap' : code === 'H065' ? 'Identificación local H065 y fotografías F130–F132 · OpenStreetMap' : code === 'H013' ? 'Identificación local H013 y fotografías F112, F113, F120 y F121 · OpenStreetMap' : `CSV de identificación local · ${code} · OpenStreetMap`, url: `https://www.openstreetmap.org/way/${osm}` },
     });
   }
   return [...places.map((place) => {

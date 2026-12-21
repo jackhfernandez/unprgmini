@@ -564,6 +564,22 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'galeria-amarilla') {
+      // H015: tres niveles, galerías oscuras y antepechos amarillos continuos.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        strip(0.06, 0.94, z + 0.2, z + 3.2, palette.galleryDark);
+        if (floor === 0) strip(0.06, 0.94, z + 0.15, z + 1.25, white);
+        else strip(0.02, 0.98, z + 0.1, z + 1.65, yellow);
+        if (detailed) {
+          for (const t of [0.33, 0.66]) strip(t - 0.012, t + 0.012, z + 1.65, z + 3.2, yellow);
+          if (floor > 0) strip(0.06, 0.94, z + 1.7, z + 1.8, palette.galleryDark);
+        }
+      }
+      strip(0, 1, h - 0.4, h, yellow);
     } else if (length > 3 && facade === 'oti') {
       // Dos niveles con marcos amarillos, antepechos crema y bandas grises horizontales.
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
