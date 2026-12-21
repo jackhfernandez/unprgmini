@@ -71,6 +71,12 @@ export const fieldWalkways: readonly (readonly LonLat[])[] = [
     [-79.905436, -6.706915], [-79.905354, -6.706921]],
 ];
 
+// Árboles del patio entre Agronomía H012 y H007. Posiciones y tamaños de dibujo aproximados.
+export const agronomyTrees: readonly { position: LonLat; radius: number; rise: number; pine?: boolean }[] = [
+  { position: [-79.909318, -6.707630], radius: 2.3, rise: 13, pine: true },
+  { position: [-79.909225, -6.707632], radius: 3.0, rise: 7.5 },
+];
+
 export const fieldAccesses: readonly { position: LonLat; kind: 'rampa' | 'rebaje' }[] = [
   // Posiciones aproximadas del elemento, ubicadas por fachada/cruce, no por el GPS de la cámara.
   { position: [-79.905818, -6.707197], kind: 'rampa' }, // Rectorado, 110833

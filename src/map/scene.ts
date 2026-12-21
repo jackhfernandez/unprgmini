@@ -4,7 +4,7 @@ import {
   hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
-import { fieldAccesses, fieldSurfaces, fieldWalkways, groveClearings, groveId, type FieldSurface } from '../data/levantamiento.ts';
+import { agronomyTrees, fieldAccesses, fieldSurfaces, fieldWalkways, groveClearings, groveId, type FieldSurface } from '../data/levantamiento.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairFootprint, stairSize, toLocal, toPlan,
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
@@ -22,7 +22,7 @@ import {
 
 export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number; urban?: true };
 type Street = { id: string; points: Point[]; surface?: FieldSurface } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
-type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean; red?: boolean; whiteTrunk?: boolean };
+type Tree = { position: Point; radius: number; rise: number; palm?: boolean; pine?: boolean; shrub?: boolean; red?: boolean; whiteTrunk?: boolean };
 const plazaPathId = 'osm-way-1209870952';
 const childrenParkId = 'osm-relation-1338542';
 const armsPlazaId = 'osm-relation-1337429';
@@ -564,6 +564,21 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'zootecnia-patio') {
+      // H007: marcos amarillos, paños crema casi ciegos y ventanas oscuras.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const bays = Math.max(1, Math.round(length / 5.5));
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        for (let bay = 0; bay < bays; bay++) {
+          const a = (bay + 0.06) / bays;
+          const b = (bay + 0.94) / bays;
+          strip(a, b, z + 0.17, z + 3.3, white);
+          if (length > 10) strip(a + 0.04 / bays, b - 0.04 / bays, z + 2.2, z + 3.15, palette.galleryDark);
+        }
+      }
     } else if (length > 3 && facade === 'agronomia') {
       // H012: marcos y alero amarillos, paños crema, rejas y ventanas altas oscuras.
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
@@ -1089,6 +1104,26 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
       segment(context, [...slope.points, slope.points[0]], palette.redLeaf, 0.36);
     }
     return;
+  }
+  if (facade === 'agronomia' && area.ring[0][0] < toWorld([-79.9092, -6.7075])[0]
+    && orderWallFaces(base, signedArea).includes(2)) {
+    // Escalera exterior gris del bloque occidental de H012, hacia el patio de H007.
+    const [east, south] = toWorld([-79.909245, -6.707581]);
+    const point = (x: number, y: number, z: number): Point => project([east + x, south + y], turn, z);
+    for (let floor = 0; floor < 2; floor++) {
+      const bottom = floor * 3.6;
+      const from = floor % 2 === 0 ? -2.4 : 2.4;
+      const to = -from;
+      fill(context, [
+        point(from, 1.8, bottom), point(to, 1.8, bottom + 3.6),
+        point(to, 1.8, bottom + 4.3), point(from, 1.8, bottom + 0.7),
+      ], palette.slate);
+      fill(context, [
+        point(to, -0.6, bottom + 3.6), point(to, 1.8, bottom + 3.6),
+        point(to, 1.8, bottom + 4.3), point(to, -0.6, bottom + 4.3),
+      ], palette.slateShade);
+      segment(context, [point(from, 1.8, bottom + 0.8), point(to, 1.8, bottom + 4.4)], palette.galleryDark, 0.18);
+    }
   }
   if (facade === 'arte-curvo' && orderWallFaces(base, signedArea).some((index) => index >= 1 && index <= 5)) {
     // Dos tramos rectos exteriores hacia H061, con posiciones aproximadas.
@@ -1839,6 +1874,10 @@ function plantTrees(
     const position = toWorld(tree.position);
     if (isClear(position)) trees.push({ position, radius: tree.radius, rise: tree.rise });
   }
+  for (const tree of agronomyTrees) {
+    const position = toWorld(tree.position);
+    if (isClear(position)) trees.push({ ...tree, position });
+  }
   return trees;
 }
 
@@ -1878,7 +1917,18 @@ function hedgeFootways(areas: readonly Area[], streets: readonly Street[]): Tree
 }
 
 function treeCanopy(x: number, y: number, tree: Tree, turn: number, swayX = 0, swayY = 0) {
-  const { radius, rise, palm, position } = tree;
+  const { radius, rise, palm, pine, position } = tree;
+  if (pine) {
+    // Pisos de ramas estrechos, con el tronco visible entre los niveles.
+    return Array.from({ length: 6 }, (_, index) => {
+      const fraction = index / 5;
+      const sway = 0.35 + fraction * 0.65;
+      return {
+        x: x + swayX * sway, y: y - rise * (0.35 + fraction * 0.62) + swayY * sway,
+        rx: radius * (1 - fraction * 0.78), ry: 0.38 + radius * 0.1, rotation: 0,
+      };
+    });
+  }
   if (palm) {
     return Array.from({ length: 7 }, (_, index) => {
       const angle = index / 7 * Math.PI * 2 + position[0];

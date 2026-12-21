@@ -173,9 +173,15 @@ Las imágenes coinciden visualmente con los originales locales del 19/12/2026: F
 
 ### H012: Agronomía
 
-El usuario identifica H012A y H012B como Agronomía y confirma tres pisos. Las fotos muestran marcos amarillos, paños crema, ventanas altas con rejas, una escalera exterior gris y las letras «AGRONOMÍA» en el jardín. En las tomas del pasaje, Agronomía queda a la izquierda y FACFyM al otro lado. Se actualizan las fachadas de las dos partes de la huella [OSM 708346935](https://www.openstreetmap.org/way/708346935) y se añaden puntos azules aproximados por las rampas observadas; no acreditan un recorrido accesible completo. La escalera y el rótulo del jardín quedan pendientes de ubicar con precisión antes de dibujarlos.
+El usuario identifica H012A y H012B como Agronomía y confirma tres pisos. Las fotos muestran marcos amarillos, paños crema, ventanas altas con rejas, una escalera exterior gris y las letras «AGRONOMÍA» en el jardín. En las tomas del pasaje, Agronomía queda a la izquierda y FACFyM al otro lado. Se actualizan las fachadas de las dos partes de la huella [OSM 708346935](https://www.openstreetmap.org/way/708346935), se aproxima una escalera gris hacia el patio de H007 y se añaden puntos azules por las rampas observadas; no acreditan un recorrido accesible completo. Las posiciones, medidas y orientación de la escalera y las rampas quedan por confirmar; el rótulo del jardín sigue sin dibujar.
 
 Las tres primeras imágenes coinciden con F117 (`IMG_20261219_104218169_HDR.jpg`, 19/12/2026 10:42:18), F118 (`IMG_20261219_104237598_HDR.jpg`, 10:42:37) y F119 (`IMG_20261219_104258588_HDR.jpg`, 10:42:58). Las tres registran `[-79.9088745, -6.7073721]` mediante `CELLID`, posición de cámara de precisión desconocida. Las dos tomas adicionales desde la esquina de FACFyM no se han vinculado con certeza a archivos originales; sus metadatos quedan pendientes. La asociación con H012 viene del usuario y el CSV, contrastada con el letrero y el patio. Los originales no se publican.
+
+### H007 y patio de Agronomía
+
+El usuario identifica H007 ([OSM 708346930](https://www.openstreetmap.org/way/708346930)) como un bloque de tres pisos frente al patio de H012. El CSV lo atribuye a Ingeniería Zootecnia. Las fotos muestran marcos amarillos, paños crema, ventanas oscuras y, al otro lado, la escalera exterior gris de Agronomía. Se añaden un árbol de copa y un pino de ramas escalonadas con posiciones y tamaños aproximados, sujetos a las restricciones de edificios y caminos del visor. No se ha determinado la especie botánica.
+
+No se han podido vincular con certeza las tres imágenes adjuntas a sus archivos originales locales, por lo que no se dispone de metadatos verificables de esas tomas. Las coordenadas de F115–F116 corresponden a otras fotos cercanas y no se atribuyen a estas imágenes. La relación entre H007 y H012 proviene de la indicación del usuario y la comparación del patio; la posición exacta de la escalera y de los árboles queda por medir.
 
 ### H065: Ingeniería Zootecnia
 
