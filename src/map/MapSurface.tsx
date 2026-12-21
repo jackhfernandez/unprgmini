@@ -11,7 +11,8 @@ type PavilionPeopleModule = typeof import('./pavilionPeople.ts');
 type CampusPeopleModule = typeof import('./campusPeople.ts');
 type WeatherEffectsModule = typeof import('./weatherEffects.ts');
 import { BASE_WIND_DIRECTION, SWAY_LEVELS, swayVariantIndex, weatherSpeedScale, type TimeOfDay, type TreeSway, type Weather } from './weather.ts';
-import { drawBusSprite, drawCarSprite, drawCyclist, drawPersonModel, drawPersonSprite, rasterizePendingSprites, walkPhase, type Pose } from './models.ts';
+import { drawBusSprite, drawCarSprite, drawCyclist, drawDancerModel, drawPersonModel, drawPersonSprite, rasterizePendingSprites, walkPhase, type Pose } from './models.ts';
+import { danceFloorId } from '../data/levantamiento.ts';
 import { carPalette, personPalette, pickCarStyle, sampleRoute, shuttleSample, type PersonPalette, type RouteSample } from './sprites.ts';
 import { courtBall, courtPlayersAt, type CourtPlayerPose } from './sports.ts';
 import type { TravelMode } from './route.ts';
@@ -335,6 +336,8 @@ export function MapSurface({
     }),
   ])), [pickup, theme]);
   const explorerPalette = useMemo(() => ({ ...personPalette(theme, 'explorador'), shirt: '#ffcf77', shirtDark: '#a85c2b' }), [theme]);
+  const danceFloor = useMemo(() => scene.areas.find(({ id }) => id === danceFloorId), [scene]);
+  const dancerPalettes = useMemo(() => Array.from({ length: 12 }, (_, index) => personPalette(theme, `danza-${index}`)), [theme]);
   const pixelWidth = Math.max(1, Math.round(view.width * dpr));
   const pixelHeight = Math.max(1, Math.round(view.height * dpr));
 
@@ -599,6 +602,22 @@ export function MapSurface({
           drawPerson({ x, y, scale, turn: camera.turn, tangent: player.tangent }, phase, palette);
         }, 'person');
       }
+      if (mode !== 'layers' && danceFloor?.ring.length === 4) {
+        const [a, b, , d] = danceFloor.ring;
+        for (let index = 0; index < 12; index++) {
+          const phase = scaledElapsed / 520 + (index % 2) * Math.PI;
+          const u = 0.2 + (index % 4) * 0.2 + Math.sin(phase) * 0.015;
+          const v = 0.25 + Math.floor(index / 4) * 0.25 + Math.cos(phase) * 0.015;
+          const position: Point = [
+            a[0] + (b[0] - a[0]) * u + (d[0] - a[0]) * v,
+            a[1] + (b[1] - a[1]) * u + (d[1] - a[1]) * v,
+          ];
+          const direction = Math.sin(phase * 0.5) * 0.6;
+          addActor(position, (x, y) => {
+            drawDancerModel(context, { x, y, scale, turn: camera.turn, tangent: [Math.cos(direction), Math.sin(direction)] }, phase, dancerPalettes[index]);
+          }, 'person');
+        }
+      }
       for (const vehicle of ambient ? preparedVehicles : []) {
         const sample = sampleRoute(vehicle.route, elapsed + vehicle.offset, vehicle.duration, {
           reverse: vehicle.reverse,
@@ -821,7 +840,7 @@ export function MapSurface({
       context.clearRect(0, 0, element.width, element.height);
     };
   }, [
-    animation, campusPalettes, campusPeople, campusPlan, detailed, dpr, effectiveTimeOfDay, explorerMode, explorerPalette,
+    animation, campusPalettes, campusPeople, campusPlan, danceFloor, dancerPalettes, detailed, dpr, effectiveTimeOfDay, explorerMode, explorerPalette,
     hasWeatherEffects, initialSwayVariant, mode, pavilionById, pavilionPalettes, pavilionPeople, pavilionPlan, pickup, preparedPedestrians,
     preparedVehicles, ready, silhouettes, sportsPalettes, swayAnimated, swayTreeSets, theme, trafficActors, trees, walkway,
     weather, weatherEffects,

@@ -37,6 +37,7 @@ export const fieldBuildings: readonly CampusFeature[] = [{
 // Sector arbolado de F075, F225 y F229. La way 551192085 sirve de referencia:
 // el césped y las copas se dibujan retirados de la calzada, sin atribuirle un uso zoológico.
 export const groveId = 'campo-arboleda-vicerrectorado';
+export const danceFloorId = 'campo-losa-danzas';
 export const fieldGroves: readonly CampusFeature[] = [{
   type: 'Feature',
   id: groveId,
@@ -49,6 +50,17 @@ export const fieldGroves: readonly CampusFeature[] = [{
       [-79.906509, -6.706750], [-79.906565, -6.706705], [-79.906575, -6.706337],
     ]],
   },
+}, {
+  // Cuadrángulo marcado por el colaborador frente a la Plaza del Saber.
+  // No se añaden marcas deportivas: actualmente se usa como espacio de danza.
+  type: 'Feature',
+  id: danceFloorId,
+  properties: { kind: 'court' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.906430, -6.706580], [-79.906180, -6.706580],
+    [-79.906180, -6.706780], [-79.906430, -6.706780],
+    [-79.906430, -6.706580],
+  ]] },
 }];
 
 // Claros de tierra dentro del césped; contornos de dibujo inspirados en las fotos.
@@ -78,6 +90,8 @@ export const fieldWalkways: readonly (readonly LonLat[])[] = [
   // Vereda al norte de la calzada (F225–F229), desde la curva del óvalo hacia el este.
   [[-79.906477, -6.706865], [-79.906370, -6.706869], [-79.905776, -6.706899],
     [-79.905436, -6.706915], [-79.905354, -6.706921]],
+  // Conexión gráfica desde el borde de la losa de danzas hasta la vereda junto a la pista.
+  [[-79.906305, -6.706780], [-79.906305, -6.706870]],
 ];
 
 // Árboles del patio entre Agronomía H012 y H007. Posiciones y tamaños de dibujo aproximados.

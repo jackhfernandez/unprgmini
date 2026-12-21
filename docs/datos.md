@@ -70,6 +70,8 @@ Al cruzar las tomas se toma el EXIF como posición de la cámara y se verifica q
 
 La [huella OSM `551192085`](https://www.openstreetmap.org/way/551192085) sirve de referencia para la arboleda entre la entrada y el óvalo, frente al Vicerrectorado. Las fotos F225 y F229 confirman copas grandes, bases de tronco encaladas, césped y claros de tierra al otro lado de la calzada. El dibujo usa un contorno de campo retirado de la calzada, añade la vereda y conserva la etiqueta histórica de OSM solo como alias de búsqueda. La cantidad y posición de los árboles son aproximadas.
 
+El colaborador señaló las cuatro esquinas de una losa en esa arboleda frente a la Plaza del Saber. Según su indicación, se usó para fútbol y ahora sirve para un taller de danzas: se dibuja como cuadrángulo sin porterías ni líneas deportivas, con un sendero gráfico a la pista y bailarines de ambientación. `campo-losa-danzas` y el sendero son geometría aproximada de campo, separada del OSM y de las rutas; deben medirse y contrastarse en el lugar. No se ha vinculado con certeza la foto adjunta a un archivo original accesible, por lo que no se dispone de fecha ni ubicación EXIF verificables.
+
 ## Qué enviar si no hay planos
 
 **Lo más práctico es una nota o un CSV con un punto por lugar y dos fotos propias por edificio.** No hace falta JSON. Para una primera vuelta, basta con el acceso ya ubicado y cuatro lugares más. Envía:

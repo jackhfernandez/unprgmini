@@ -4,7 +4,7 @@ import {
   hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
-import { agronomyTrees, fieldAccesses, fieldSurfaces, fieldWalkways, groveClearings, groveId, type FieldSurface } from '../data/levantamiento.ts';
+import { agronomyTrees, danceFloorId, fieldAccesses, fieldSurfaces, fieldWalkways, groveClearings, groveId, type FieldSurface } from '../data/levantamiento.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairFootprint, stairSize, toLocal, toPlan,
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
@@ -3150,7 +3150,8 @@ export function renderBase(
     const points = area.ring.map((point) => project(point, turn));
     const isColiseum = area.id === coliseumCourtId;
     const volleyball = area.id === volleyballCourtId ? scene.volleyball : undefined;
-    const ground = area.id === groveId ? palette.grove
+    const ground = area.id === danceFloorId ? (theme === 'night' ? '#735d5b' : '#b98882')
+      : area.id === groveId ? palette.grove
       : area.kind === 'green' ? palette.green : isColiseum ? palette.coliseum : volleyball ? palette.volleyball : palette.court;
     fill(context, points, ground);
     segment(context, [...points, points[0]], palette.curb, 0.7);
@@ -3160,7 +3161,7 @@ export function renderBase(
       }
     } else if (volleyball) {
       paintVolleyball(context, volleyball, turn, palette, mode !== 'layers');
-    } else if (area.kind === 'court' && area.ring.length === 4) {
+    } else if (area.kind === 'court' && area.id !== danceFloorId && area.ring.length === 4) {
       const middle = center(points);
       const size = isColiseum ? 0.66 : 0.9;
       const lines = points.map(([x, y]): Point => [middle[0] * (1 - size) + x * size, middle[1] * (1 - size) + y * size]);
