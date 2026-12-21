@@ -220,10 +220,10 @@
     "id": "quiosco-electronica",
     "name": "Quiosco",
     "category": "Servicio",
-    "aliases": ["kiosco", "quiosco de ingeniería agrícola", "quiosco H015", "útiles de escritorio", "bebidas"],
+    "aliases": ["kiosco", "quiosco de ingeniería agrícola", "quiosco H015", "quiosco H074", "útiles de escritorio", "bebidas"],
     "position": [-79.9085467, -6.7074081],
-    "description": "Quiosco pequeño de techo marrón frente a H015. Según la indicación local, vende útiles de escritorio y bebidas.",
-    "source": { "label": "Corrección de ubicación del colaborador · posición aproximada frente a H015" }
+    "description": "Quiosco pequeño junto al edificio H015 de Ingeniería Agrícola y frente al bloque H074. Tiene paredes crema, ventanales oscuros y un borde de techo amarillo. Según la indicación local, vende útiles de escritorio y bebidas.",
+    "source": { "label": "Corrección de ubicación del colaborador y fotografía F159 · posición aproximada" }
   },
   {
     "id": "local-suta",

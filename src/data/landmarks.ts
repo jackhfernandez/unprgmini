@@ -268,7 +268,7 @@ export const walkwayPlants: readonly LandmarkTree[] = [
 ];
 
 // Quiosco pequeño en el rincón al sur de 708346938, junto al final de la vía de servicio
-// 1209870934. Mismo modelo que el quiosco del almacén, de frente al sur.
+// 1209870934. Modelo de fachada crema y ventanales oscuros, a partir de F159.
 // La ficha conserva el ID histórico `quiosco-electronica`, pero apunta aquí por corrección local.
 export const walkwayKiosk: { position: LonLat; tangent: readonly [number, number]; scale: number } = {
   position: [-79.9085467, -6.7074081],

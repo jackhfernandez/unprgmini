@@ -74,7 +74,7 @@ test('cada código aceptado del levantamiento conserva su relación con la huell
     return code ? [code] : [];
   });
   const exceptions = ['H075', 'H081', 'H083', 'H084'];
-  assert.deepEqual(new Set(identifiedFootprints.map(([code]) => code)), new Set(candidates.filter((code) => !exceptions.includes(code))));
+  assert.deepEqual(new Set(identifiedFootprints.map(([code]) => code)), new Set([...candidates.filter((code) => !exceptions.includes(code)), 'H074']));
   for (const [code, way] of identifiedFootprints) {
     assert.equal(codes.get(code), `osm-way-${way}`);
     assert.equal(searchPlaces(directory, code)[0]?.featureId, `osm-way-${way}`);

@@ -4,7 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, MapPin } from 'lucide-react'
 import type { Place, Point } from '../domain/campus.ts';
 import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, unproject, worldPoint, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
-import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherBuildings, paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, projectTrees, renderBase } from './scene.ts';
+import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherBuildings, paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, projectTrees, renderBase, walkwayKioskPolygons } from './scene.ts';
 import type { MapMode, PavilionEntry, Scene, Theme } from './scene.ts';
 import { pavilionExposedWing, stairSize, toPlan, type PavilionLayout } from './pavilion.ts';
 type PavilionPeopleModule = typeof import('./pavilionPeople.ts');
@@ -964,6 +964,19 @@ export function MapSurface({
         positionExplorer(worldPoint(point, camera, view));
         press.current = null;
         return;
+      }
+      if (mode !== 'layers') {
+        const [cx, cy] = project(camera.center, camera.turn);
+        const kiosk = places.find(({ id }) => id === 'quiosco-electronica');
+        const hitKiosk = kiosk && walkwayKioskPolygons(camera.turn, theme).some(({ points }) =>
+          pointInRing(point, points.map(([x, y]): Point => [
+            view.width / 2 + (x - cx) * scale, view.height / 2 + (y - cy) * scale,
+          ])));
+        if (hitKiosk && kiosk) {
+          onSelect(kiosk);
+          press.current = null;
+          return;
+        }
       }
       // Una huella partida en el dibujo tiene varias áreas con el mismo ID; cualquiera selecciona la ficha.
       const hit = places.find((place) => scene.areas.some((area) => {

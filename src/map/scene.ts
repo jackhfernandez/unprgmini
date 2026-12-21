@@ -2419,6 +2419,34 @@ function closedKioskModel(theme: Theme, palette: Palette): Model {
   };
 }
 
+// El modelo y sus polígonos proyectados se comparten entre el dibujo y la selección por toque.
+function walkwayKioskModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-1.65, 1.65], v: [-2.2, 2.2] },
+    blocks: [
+      { u: [-1.65, 1.65], v: [-2.2, 2.2], z: [0, 0.18], layer: 0, color: palette.stone },
+      {
+        u: [-1.5, 1.5], v: [-2.0, 2.0], z: [0.18, 2.45], layer: 1, color: palette.plaster,
+        decals: [
+          { face: 'front', span: [-1.8, 1.8], z: [0.85, 2.2], color: palette.galleryDark },
+          { face: 'front', span: [-1.84, 1.84], z: [0.78, 0.9], color: palette.concrete },
+          { face: 'front', span: [-0.06, 0.06], z: [0.85, 2.2], color: palette.slate },
+          { face: 'right', span: [-0.75, 0.4], z: [0.18, 2.15], color: palette.galleryDark },
+          { face: 'left', span: [-1.2, 1.2], z: [0.85, 2.2], color: palette.galleryDark },
+        ],
+      },
+      { u: [-1.7, 1.7], v: [-2.2, 2.2], z: [2.45, 2.66], layer: 2, color: palette.wallYellow, faces: { top: palette.stone } },
+    ],
+  };
+}
+
+export function walkwayKioskPolygons(turn: number, theme: Theme = 'day') {
+  const [x, y] = project(toWorld(walkwayKiosk.position), turn);
+  return modelPolygons(walkwayKioskModel(colors[theme]), {
+    x, y, turn, scale: walkwayKiosk.scale, tangent: walkwayKiosk.tangent,
+  });
+}
+
 function sportsPolygons(scene: Scene, turn: number, theme: Theme) {
   const { coliseum, volleyball } = scene;
   const projectModel = (court: CourtLayout, model: Model) => {
@@ -2883,7 +2911,7 @@ function collectSceneItems(
   addModel('drinking-fountain', toWorld(drinkingFountain.position), fountainModel(palette), 1.4, drinkingFountain.tangent);
   addModel('bus-stop', toWorld(busStop), busStopModel(palette), 1.25, [0.334, 0.942]);
   addModel('closed-kiosk', toWorld(closedKiosk.position), closedKioskModel(theme, palette), 1.2, closedKiosk.tangent);
-  addModel('walkway-kiosk', toWorld(walkwayKiosk.position), closedKioskModel(theme, palette), walkwayKiosk.scale, walkwayKiosk.tangent);
+  addModel('walkway-kiosk', toWorld(walkwayKiosk.position), walkwayKioskModel(palette), walkwayKiosk.scale, walkwayKiosk.tangent);
   addGate('posgrado-gate', posgradoGate, posgradoGateModel(theme), [[0.5, 6.3, 4.4], [0.5, -6.05, 4.4]]);
   addGate('bus-gate', busGate, busGateModel(theme), [[0.35, 4.6, 5.1], [0.35, -4.9, 5.1]]);
   items.push({ ...keyPlaces[0], paint: (context) => paintMainEntrance(context, turn, theme, palette) });

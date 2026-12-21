@@ -214,6 +214,17 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   await expect(page.getByText(/vende útiles de escritorio y bebidas/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ver quiosco', exact: true })).toBeVisible();
   await expect(page.locator('.map-highlight')).toHaveCount(0);
+  // Sin etiquetas ni ficha abierta, tocar el techo del propio modelo vuelve a abrirla.
+  for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Acercar' }).click();
+  await page.getByRole('button', { name: 'Cerrar ficha' }).click();
+  const map = page.getByRole('region', { name: 'Maqueta interactiva' });
+  const box = await map.boundingBox();
+  expect(box).not.toBeNull();
+  const baseScale = Math.min(box!.width / (box!.width < 620 ? 555 : 875), box!.height / 525);
+  const zoom = 1.65 * 1.23 ** 3;
+  await map.click({ position: { x: box!.width / 2, y: box!.height / 2 - 2.66 * 0.9 * baseScale * zoom } });
+  await expect(page.getByRole('heading', { name: 'Quiosco', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\?lugar=quiosco-electronica$/);
 
   await page.goto('./?lugar=edificio-h012');
   await expect(page.getByRole('heading', { name: 'Facultad de Agronomía · H012' })).toBeVisible();

@@ -65,6 +65,8 @@ Los vehículos, peatones y jugadores usan la misma proyección y escala de zoom,
 
 Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category`, `aliases`, `description` y `source`. `position: [longitud, latitud]` y `featureId` se pueden omitir: una ficha ya identificada, como la escuela de Informática, puede existir sin pin ni huella adjudicada. Si hay `featureId`, su posición debe corresponder a ese punto o caer dentro del polígono; no representa necesariamente una puerta. `accessibility` describe lo observado en un acceso puntual. `outsideCampus: true` identifica lugares públicos del entorno y evita ofrecer recorridos internos hacia ellos.
 
+El quiosco junto a H015 conserva el ID histórico `quiosco-electronica` y no tiene `featureId` OSM. En Maqueta, `walkwayKioskPolygons` comparte los polígonos del modelo con la detección de toque de `MapSurface`; en Radiografía el modelo no se dibuja y se usa su pin cuando corresponda.
+
 Los IDs generados tienen la forma `edificio-hNNN`. Cuando una ficha manual ya usa la huella, conserva su ID y recibe el código como alias. Las partes A y B de H012 y H013 comparten ficha y selección cuando tienen el mismo nombre. El pin está dentro de una de las partes. `node scripts/plano-huellas.mjs` actualiza el registro CSV y el plano SVG con los mismos nombres del visor.
 
 ## Próximas extensiones
