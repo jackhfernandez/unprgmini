@@ -74,15 +74,15 @@ export const fieldGroves: readonly CampusFeature[] = [{
     [-79.906480, -6.706983],
   ]] },
 }, {
-  // Cuadrángulo marcado por el colaborador frente a la Plaza del Saber.
+  // Cuadrángulo marcado frente a H056, al oeste de la Plaza del Saber.
   // No se añaden marcas deportivas: actualmente se usa como espacio de danza.
   type: 'Feature',
   id: danceFloorId,
   properties: { kind: 'court' },
   geometry: { type: 'Polygon', coordinates: [[
-    [-79.906430, -6.706580], [-79.906180, -6.706580],
-    [-79.906180, -6.706780], [-79.906430, -6.706780],
-    [-79.906430, -6.706580],
+    [-79.907190, -6.706851], [-79.907035, -6.706837],
+    [-79.907012, -6.706962], [-79.907178, -6.706990],
+    [-79.907190, -6.706851],
   ]] },
 }];
 
@@ -114,7 +114,7 @@ export const fieldWalkways: readonly (readonly LonLat[])[] = [
   [[-79.906477, -6.706865], [-79.906370, -6.706869], [-79.905776, -6.706899],
     [-79.905436, -6.706915], [-79.905354, -6.706921]],
   // Conexión gráfica desde el borde de la losa de danzas hasta la vereda junto a la pista.
-  [[-79.906305, -6.706780], [-79.906305, -6.706870]],
+  [[-79.907095, -6.706976], [-79.907118, -6.707162]],
 ];
 
 // Árboles del patio entre Agronomía H012 y H007. Posiciones y tamaños de dibujo aproximados.

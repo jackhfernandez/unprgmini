@@ -120,10 +120,10 @@
     "name": "Losa de danzas",
     "category": "Espacio común",
     "aliases": ["losa", "danza", "baile", "taller de danzas", "antigua losa de fútbol"],
-    "position": [-79.906305, -6.706680],
+    "position": [-79.907104, -6.706910],
     "featureId": "campo-losa-danzas",
-    "description": "Losa frente a la Plaza del Saber. Según la indicación local, antes se usaba para fútbol y actualmente funciona como espacio para taller de danzas. El contorno y el sendero son aproximados.",
-    "source": { "label": "Fotografía y cuadrángulo señalados por el colaborador · ubicación y medidas aproximadas" }
+    "description": "Losa frente al bloque H056, cerca de la Plaza del Saber. Según la indicación local, antes se usaba para fútbol y actualmente funciona como espacio para taller de danzas. El contorno y el sendero son aproximados.",
+    "source": { "label": "Fotografía y cuatro esquinas señaladas por el colaborador, ubicación corregida frente a H056 · medidas aproximadas" }
   },
   {
     "id": "plaza-vicerrectorado",
