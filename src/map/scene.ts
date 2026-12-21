@@ -564,6 +564,28 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'agronomia') {
+      // H012: marcos y alero amarillos, paños crema, rejas y ventanas altas oscuras.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const bays = Math.max(1, Math.round(length / 5));
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        for (let bay = 0; bay < bays; bay++) {
+          const a = (bay + 0.06) / bays;
+          const b = (bay + 0.94) / bays;
+          strip(a, b, z + 0.16, z + 3.25, white);
+          const low = floor === 0 ? z + 1.9 : z + 2.55;
+          strip(a, b, low, z + 3.2, palette.galleryDark);
+          if (detailed && floor < 2) for (let bar = 1; bar < 7; bar++) {
+            const t = a + (b - a) * bar / 7;
+            strip(t, t + 0.08 / length, low, z + 3.2, slate);
+          }
+          if (floor === 0 && bay % 2 === 0) strip(a + 0.04, a + 0.13, z + 0.16, z + 1.9, palette.terracotta);
+        }
+        if (floor === 0) strip(0, 1, z + 3.05, z + 3.6, yellow);
+      }
     } else if (length > 3 && facade === 'torre-vidrio') {
       // H074: cuerpo amarillo y crema con un paño acristalado continuo de cinco pisos.
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;

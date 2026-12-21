@@ -79,4 +79,6 @@ export const fieldAccesses: readonly { position: LonLat; kind: 'rampa' | 'rebaje
   { position: [-79.904607, -6.706351], kind: 'rampa' }, // Bienestar, 114302
   { position: [-79.909105, -6.707922], kind: 'rebaje' }, // Ciencias Biológicas H008, F140–F142; posición aproximada.
   { position: [-79.908881, -6.708023], kind: 'rebaje' }, // Ciencias Biológicas H069, F140–F142; posición aproximada.
+  { position: [-79.909255, -6.707426], kind: 'rampa' }, // Agronomía H012A, F117–F119; posición aproximada.
+  { position: [-79.909015, -6.707503], kind: 'rampa' }, // Agronomía H012B, fotos del patio; posición aproximada.
 ];

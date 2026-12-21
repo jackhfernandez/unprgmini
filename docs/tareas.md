@@ -52,6 +52,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Revisar en navegador H067, de cuatro pisos, con los ventanales orientados hacia la pista según el usuario. Confirmar nombre y accesos; no se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador las fachadas de H068 y H070, de dos pisos según el usuario. Confirmar orientación y nombre de H068; no se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador H013A/B con tres pisos y fachadas amarillas, crema y gris oscuro. Ubicar con más precisión las escaleras exteriores, el jardín y las rampas observadas; no se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H012A/B, de tres pisos según el usuario, y los puntos azules aproximados; ubicar la escalera exterior y el rótulo del jardín. Identificar los originales y metadatos de las dos fotos tomadas desde la esquina de FACFyM. No se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador H065 con cuatro pisos y escalera exterior aproximada; confirmar medidas, orientación y posición de la escalera. No se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador H008 y H069, sus fachadas y los puntos azules aproximados. Confirmar la ubicación de rótulo, escalera y rebajes; no se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador H036 y sus escaleras frente a H061. El usuario confirma dos pisos; medir la posición y dimensiones de las escaleras. No se ejecutaron pruebas por indicación del usuario.
