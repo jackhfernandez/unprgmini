@@ -69,6 +69,9 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870920': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'amarillo' }, // H061.
   'osm-way-1209870921': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'amarillo' }, // H062.
   'osm-way-1209870931': { facade: 'reticula', height: 10.8, trim: 'gris', body: 'blanco' }, // H071, FACFyM.
+  'osm-way-1209870932': { facade: 'reticula', height: 14.4 }, // H072, cuatro pisos.
+  'osm-way-1209870933': { facade: 'reticula', height: 10.8 }, // H073, tres pisos.
+  'osm-way-708346924': { facade: 'reticula', height: 7.2 }, // H001, dos pisos.
   // Ingeniería Mecánica y Eléctrica: panorámica de agosto de 2025 desde la vía sur.
   'osm-way-708346949': { facade: 'reticula', height: 14.4 }, // H026.
   'osm-way-708346950': { facade: 'reticula', height: 14.4 }, // H027.

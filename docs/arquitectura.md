@@ -75,6 +75,8 @@ La Plaza de las Banderas conserva su ID de ficha histórico; su jardín aproxima
 
 El tanque de agua usa un punto y césped de campo aproximados en `levantamiento.ts`; `scene.ts` dibuja su torre y depósito cilíndricos en la capa ordenada por profundidad y despeja los árboles cercanos. No añade una ficha ni altera el grafo de recorridos.
 
+H072, H073 y H001 usan alturas y fachadas de dibujo en `buildingArt`; el césped y los árboles de su entorno son geometría aproximada en `levantamiento.ts`, con árboles filtrados contra edificios y vías.
+
 Los IDs generados tienen la forma `edificio-hNNN`. Cuando una ficha manual ya usa la huella, conserva su ID y recibe el código como alias. Las partes A y B de H012 y H013 comparten ficha y selección cuando tienen el mismo nombre. El pin está dentro de una de las partes. `node scripts/plano-huellas.mjs` actualiza el registro CSV y el plano SVG con los mismos nombres del visor.
 
 ## Próximas extensiones

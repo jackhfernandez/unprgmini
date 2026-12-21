@@ -4,7 +4,7 @@ import {
   hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaBanderas, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
-import { agronomyTrees, danceFloorId, fieldAccesses, fieldSurfaces, fieldWalkways, flagsGardenId, groveClearings, groveId, waterGardenId, waterTower, type FieldSurface } from '../data/levantamiento.ts';
+import { agronomyTrees, danceFloorId, ficsaGardenId, ficsaTrees, fieldAccesses, fieldSurfaces, fieldWalkways, flagsGardenId, groveClearings, groveId, waterGardenId, waterTower, type FieldSurface } from '../data/levantamiento.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairFootprint, stairSize, toLocal, toPlan,
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
@@ -1893,7 +1893,7 @@ function plantTrees(
   };
   const trees: Tree[] = [];
   for (const area of areas.filter(({ kind, urban }) => kind === 'green' && !urban)) {
-    if (area.id === flagsGardenId || area.id === waterGardenId) continue; // Vegetación manual o arbolado existente.
+    if (area.id === flagsGardenId || area.id === waterGardenId || area.id === ficsaGardenId) continue; // Vegetación manual o arbolado existente.
     const xs = area.ring.map(([x]) => x);
     const ys = area.ring.map(([, y]) => y);
     const left = Math.min(...xs);
@@ -1928,6 +1928,10 @@ function plantTrees(
     if (isClear(position)) trees.push({ position, radius: tree.radius, rise: tree.rise });
   }
   for (const tree of agronomyTrees) {
+    const position = toWorld(tree.position);
+    if (isClear(position)) trees.push({ ...tree, position });
+  }
+  for (const tree of ficsaTrees) {
     const position = toWorld(tree.position);
     if (isClear(position)) trees.push({ ...tree, position });
   }

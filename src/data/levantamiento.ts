@@ -40,6 +40,7 @@ export const groveId = 'campo-arboleda-vicerrectorado';
 export const danceFloorId = 'campo-losa-danzas';
 export const flagsGardenId = 'campo-jardin-banderas';
 export const waterGardenId = 'campo-cesped-ficsa';
+export const ficsaGardenId = 'campo-jardin-h072-h073';
 // Punto aproximado señalado en la captura; no es una medición topográfica.
 export const waterTower: LonLat = [-79.906155, -6.708392];
 export const fieldGroves: readonly CampusFeature[] = [{
@@ -54,6 +55,16 @@ export const fieldGroves: readonly CampusFeature[] = [{
       [-79.906509, -6.706750], [-79.906565, -6.706705], [-79.906575, -6.706337],
     ]],
   },
+}, {
+  // Césped aproximado entre los edificios de FICSA; las vías se dibujan encima.
+  type: 'Feature',
+  id: ficsaGardenId,
+  properties: { kind: 'green' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.907950, -6.707910], [-79.906990, -6.707875],
+    [-79.906990, -6.708180], [-79.907410, -6.708245],
+    [-79.907930, -6.708245], [-79.907950, -6.707910],
+  ]] },
 }, {
   type: 'Feature',
   id: waterGardenId,
@@ -121,6 +132,16 @@ export const fieldWalkways: readonly (readonly LonLat[])[] = [
 export const agronomyTrees: readonly { position: LonLat; radius: number; rise: number; pine?: boolean }[] = [
   { position: [-79.909318, -6.707630], radius: 2.3, rise: 13, pine: true },
   { position: [-79.909225, -6.707632], radius: 3.0, rise: 7.5 },
+];
+
+// Arbolado aproximado visto junto a H072 y H073; no indica especies ni posición medida.
+export const ficsaTrees: readonly { position: LonLat; radius: number; rise: number }[] = [
+  { position: [-79.907225, -6.708015], radius: 4.1, rise: 10 },
+  { position: [-79.907190, -6.708065], radius: 3.7, rise: 9.5 },
+  { position: [-79.907140, -6.708100], radius: 3.5, rise: 9 },
+  { position: [-79.907310, -6.708105], radius: 3.8, rise: 10 },
+  { position: [-79.907595, -6.708065], radius: 3.5, rise: 9 },
+  { position: [-79.907915, -6.708090], radius: 3.8, rise: 10 },
 ];
 
 export const fieldAccesses: readonly { position: LonLat; kind: 'rampa' | 'rebaje' }[] = [

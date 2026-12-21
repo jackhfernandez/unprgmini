@@ -18,6 +18,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Revisar en navegador el cuadrángulo de danzas corregido frente a H056, la restauración de la arboleda del Vicerrectorado, su sendero y los bailarines con Animación encendida y pausada. Contrastar esquinas y tamaño con las marcas y medir en campo. No se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador la Plaza de las Banderas, su jardín, monumento, mástiles y palmeras; contrastar la posición y extensión en campo. Las fotos consultadas no aportan GPS y no se ejecutaron pruebas por indicación del usuario.
 - [ ] Revisar en navegador el tanque de agua con sus iniciales, su altura y visibilidad en los giros, y el césped hacia FICSA; confirmar posición y dimensiones en campo. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador las fachadas de cuatro, tres y dos pisos de H072, H073 y H001 y el césped y arbolado de FICSA; contrastar los detalles y posiciones en campo. No se ejecutaron pruebas por indicación del usuario.
 - [ ] Confirmar los accesos de las fichas de letrero sin correspondencia individual: FEDURG, talleres de Enfermería, Fitopatología, Escuela de Arte, FACHSE, LIBUN y Laboratorio de Pesquería A.
 - [x] Incorporar la puerta, las plazas, el Coliseo, las tres losas y Vicerrectorado a partir del levantamiento propio.
 - [x] Vincular Rectorado y Vicerrectorado a su huella compartida e incorporar un contorno aproximado para Arquitectura con base en la hoja y el nuevo recorrido fotográfico.
