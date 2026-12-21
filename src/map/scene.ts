@@ -564,6 +564,33 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'laboratorios-fisica') {
+      // H013: marcos amarillos, paños crema y grises y ventanas altas con rejas.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const longSide = Math.hypot(
+        area.ring[next][0] - area.ring[index][0],
+        area.ring[next][1] - area.ring[index][1],
+      ) > 15;
+      strip(0, 1, 0, h, yellow);
+      const bays = longSide ? Math.max(2, Math.round(length / 5)) : 1;
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        for (let bay = 0; bay < bays; bay++) {
+          const left = (bay + 0.06) / bays;
+          const right = (bay + 0.94) / bays;
+          const panel = longSide && floor > 0 && (floor + bay) % 2 === 0 ? slate : white;
+          strip(left, right, z + 0.15, z + 3.24, panel);
+          if (longSide) {
+            strip(left, right, z + 2.55, z + 3.3, palette.galleryDark);
+            strip(left, right, z + 2.5, z + 2.62, slate);
+            if (detailed) for (let bar = 1; bar < 7; bar++) {
+              const t = left + (right - left) * bar / 7;
+              strip(t, t + 0.08 / length, z + 2.62, z + 3.3, slate);
+            }
+          }
+        }
+      }
     } else if (length > 3 && facade === 'franjas-verticales') {
       // H067: una cara acristalada con aletas; la contigua es una retícula casi ciega.
       // La orientación de las caras respecto a OSM es aproximada.

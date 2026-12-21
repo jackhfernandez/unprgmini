@@ -50,6 +50,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Completar geometría y perfiles de los edificios restantes con más fotos y medidas.
 - [ ] Revisar en navegador el perfil de H066, de tres pisos según el usuario: volumen blanco con ventanas altas, ala con vanos oscuros y paño crema con lamas. Confirmar orientación, medidas y situación actual en campo.
 - [ ] Revisar en navegador H067, dibujado con cuatro pisos según el usuario y las fotos aportadas: fachada de franjas oscuras verticales y lateral amarillo y blanco. Confirmar orientación, nombre y accesos. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H013A/B con tres pisos y fachadas amarillas, crema y gris oscuro. Ubicar con más precisión las escaleras exteriores, el jardín y las rampas observadas; no se ejecutaron pruebas por indicación del usuario.
 - [x] Ampliar la cobertura a todo el perímetro OSM: se dibujan las 83 huellas y se retira la leyenda «Por dibujar».
 - [x] Ajustar el encuadre inicial para separar la maqueta del título y los créditos en escritorio.
 - [ ] Revisar con un estudiante que la maqueta completa se reconozca.
