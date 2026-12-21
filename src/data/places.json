@@ -226,6 +226,17 @@
     "source": { "label": "Corrección de ubicación del colaborador y fotografía F159 · posición aproximada" }
   },
   {
+    "id": "museo-historia-natural",
+    "name": "Museo de Historia Natural",
+    "category": "Servicio",
+    "aliases": ["museo", "historia natural"],
+    "position": [-79.9080085, -6.707294],
+    "featureId": "campo-museo-historia-natural",
+    "description": "Construcción baja junto a H033, con cubierta rojiza, fachada enrejada y el letrero del Museo de Historia Natural. Su contorno y posición son aproximados.",
+    "accessibility": "Se observa un rebaje azul frente al museo; no se ha verificado un recorrido accesible completo.",
+    "source": { "label": "Fotografía del letrero y ubicación junto a H033 indicadas por el colaborador · contorno aproximado" }
+  },
+  {
     "id": "local-suta",
     "name": "Local del SUTA",
     "category": "Administración",

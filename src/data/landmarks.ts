@@ -1,7 +1,7 @@
 import type { LonLat } from '../domain/campus.ts';
 
 type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
-  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla' | 'torre-vidrio' | 'agronomia' | 'zootecnia-patio';
+  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla' | 'torre-vidrio' | 'agronomia' | 'zootecnia-patio' | 'invernadero' | 'oti-h033' | 'museo-natural';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
@@ -43,6 +43,9 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870929': { facade: 'ciencias-biologicas', height: 10.8 }, // H069, F140–F142.
   'osm-way-1209870895': { facade: 'arte-curvo', height: 7.2 }, // H036, dos pisos y escaleras F084, F088–F089.
   'osm-way-1209870896': { facade: 'oti', height: 7.2 }, // H037, dos pisos y fachada F067.
+  'osm-way-1209870891': { facade: 'invernadero', height: 3.5 }, // H032, malla y cubierta inclinada.
+  'osm-way-1209870892': { facade: 'oti-h033', height: 7.2, roof: 'slate' }, // H033, dos pisos.
+  'campo-museo-historia-natural': { facade: 'museo-natural', height: 3.1, roof: 'terracota' },
   'osm-way-1209870930': { facade: 'quimica', height: 7.2 }, // H070, dos pisos, F138 y F139.
   // Panorámicas 360° del interior (agosto–octubre de 2021) y vista satelital, como referencia visual.
   // Las estructuras coinciden; los colores de 2021 pueden haber cambiado y quedan por confirmar.

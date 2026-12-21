@@ -564,6 +564,33 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'invernadero') {
+      // Malla gris translúcida representada con paños y montantes sobre un zócalo amarillo.
+      strip(0, 1, 0, h, palette.galleryBack);
+      strip(0, 1, 0, 0.8, lit ? palette.wallYellow : palette.wallYellowShade);
+      const bays = Math.max(2, Math.round(length / 2.5));
+      for (let bay = 0; bay <= bays; bay++) {
+        const t = bay / bays;
+        strip(Math.max(0, t - 0.08 / length), Math.min(1, t + 0.08 / length), 0.8, h, palette.slate);
+      }
+      strip(0, 1, h * 0.6, h * 0.6 + 0.12, palette.slate);
+    } else if (length > 3 && facade === 'oti-h033') {
+      const white = lit ? palette.white : palette.whiteShade;
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      strip(0, 1, 0, h, white);
+      strip(0, 1, h - 0.85, h, yellow);
+      strip(0.12, 0.9, 1, 2.8, palette.galleryDark);
+      strip(0.12, 0.2, 0.1, 2.8, palette.galleryDark);
+    } else if (length > 3 && facade === 'museo-natural') {
+      // Letrero sugerido bajo la reja; no implica horarios ni apertura.
+      strip(0, 1, 0, h, slate);
+      strip(0.06, 0.94, 0.3, 1.05, lit ? palette.white : palette.whiteShade);
+      strip(0.08, 0.92, 1.2, h - 0.35, palette.galleryDark);
+      if (detailed) for (let bar = 1; bar < 12; bar++) {
+        const t = 0.08 + 0.84 * bar / 12;
+        strip(t, t + 0.07 / length, 1.2, h - 0.35, palette.slate);
+      }
+      strip(0.2, 0.8, 0.62, 0.72, palette.galleryDark);
     } else if (length > 3 && facade === 'zootecnia-patio') {
       // H007: marcos amarillos, paños crema casi ciegos y ventanas oscuras.
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
@@ -1156,6 +1183,23 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
       segment(context, [point(-1.8, from, bottom + 0.72), point(-1.8, to, bottom + 4.32)], palette.galleryDark, 0.17);
     }
     panel([[-2.2, -3, 13.25], [1.1, -3, 13.25], [1.1, 3, 13.25], [-2.2, 3, 13.25]], palette.white);
+  }
+  if (facade === 'invernadero' && area.ring.length === 4) {
+    // Cumbrera sobre el eje largo de la huella; conserva las paredes de malla.
+    const [a, b, c, d] = area.ring;
+    const midpoint = (p: Point, q: Point): Point => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const ab = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const bc = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const [left, right, ridgeA, ridgeB]: [Point[], Point[], Point, Point] = ab > bc
+      ? [[a, b], [d, c], midpoint(a, d), midpoint(b, c)]
+      : [[b, c], [a, d], midpoint(a, b), midpoint(d, c)];
+    const ridge = [project(ridgeA, turn, area.height + 1.7), project(ridgeB, turn, area.height + 1.7)];
+    for (const side of [left, right]) {
+      const ends = side.map((point) => project(point, turn, area.height));
+      fill(context, [ends[0], ends[1], ridge[1], ridge[0]], palette.galleryBack);
+      segment(context, [ends[0], ridge[0], ridge[1], ends[1]], palette.slate, 0.22);
+    }
+    return;
   }
   const roof = art?.roof === 'slate' ? palette.slate : art?.roof === 'terracota' ? palette.terracotta
     : facade ? palette.plaster : palette.stone;

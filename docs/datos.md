@@ -220,3 +220,9 @@ La imagen corresponde a F156 (`IMG_20261219_105322430_HDR.jpg`, 19/12/2026 10:53
 El usuario confirma que H074 ([OSM 1209870935](https://www.openstreetmap.org/way/1209870935)) pertenece a Ingeniería Agrícola y tiene cinco pisos. La imagen muestra un volumen amarillo y crema con un paño vertical de vidrio oscuro, cubierta oscura y un rebaje azul frente al ingreso. La orientación de sus caras y su altura de dibujo son aproximadas. Se incorpora la ficha con el ID estable `edificio-h074`.
 
 La foto es F161 (`IMG_20261219_105416561.jpg`, 19/12/2026 10:54:16). Su EXIF indica orientación 6 y `[-79.9086304, -6.7078080]` mediante `CELLID`, posición de cámara con precisión desconocida. La asociación a H074 viene del usuario, no de la coordenada EXIF. El original permanece fuera del repositorio.
+
+### Invernadero, OTI y Museo de Historia Natural
+
+El usuario identifica el invernadero H032 ([OSM 1209870891](https://www.openstreetmap.org/way/1209870891)): la foto muestra malla gris, zócalo amarillo y cubierta inclinada; el cartel dice «Invernadero 2» y menciona el anexo de los laboratorios 1 y 2 de Fitopatología. H033 ([OSM 1209870892](https://www.openstreetmap.org/way/1209870892)) tiene dos pisos según el usuario. Sus paños claros y cubierta oscura son aproximaciones del dibujo.
+
+El Museo de Historia Natural aparece en la imagen como una construcción baja junto a H033, con reja, cubierta rojiza y letrero. Se agrega una huella de campo independiente y aproximada, `campo-museo-historia-natural`, con ficha seleccionable y un punto azul por el rebaje observado; el punto no acredita un recorrido accesible completo. La asignación anterior de museo a H035 se retira por corrección del usuario: H035 queda sin nombre hasta confirmar. No se han localizado con certeza los originales de las cuatro fotos adjuntas, de modo que no se pueden registrar sus coordenadas EXIF ni fechas; no se usan metadatos de otras imágenes como sustituto.

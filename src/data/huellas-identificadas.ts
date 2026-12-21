@@ -57,7 +57,6 @@ export const identifiedFootprints = [
   ['H032', 1209870891, 'Invernadero de la Facultad de Agronomía', academic],
   ['H033', 1209870892, oti, admin],
   ['H034', 1209870893, 'Unidad de Recursos Humanos', admin],
-  ['H035', 1209870894, 'Museo de Arte Natural', service],
   ['H036', 1209870895, arte, faculty],
   ['H037', 1209870896, oti, admin],
   ['H038', 1209870897, 'Comedor Universitario', service],
@@ -136,7 +135,11 @@ export function extendDirectory(places: readonly Place[], features: readonly Cam
     codes.set(featureId, aliases);
     if (places.some((place) => place.featureId === featureId)) continue;
     const position = interiorPoint(parts?.[0] ?? feature.geometry.coordinates[0]);
-    const description = code === 'H007'
+    const description = code === 'H032'
+      ? 'Invernadero de Agronomía con estructura de malla y cubierta inclinada. El rótulo dice «Invernadero 2» y menciona el anexo del laboratorio de Fitopatología.'
+      : code === 'H033'
+      ? 'Bloque de dos pisos de la Oficina de Tecnología de Información, identificado localmente. Junto a él se representa el Museo de Historia Natural.'
+      : code === 'H007'
       ? 'Bloque de tres pisos de Ingeniería Zootecnia, identificado localmente frente al patio de Agronomía. Presenta marcos amarillos, paños claros y ventanas oscuras.'
       : code === 'H012'
       ? 'Dos bloques de tres pisos identificados como Agronomía. Las fotos muestran marcos amarillos, paños crema, ventanas altas con rejas y una escalera exterior gris junto al patio.'
@@ -163,7 +166,7 @@ export function extendDirectory(places: readonly Place[], features: readonly Cam
       ...(position ? { featureId } : {}),
       description,
       ...(['H012', 'H013', 'H008', 'H069'].includes(code) ? { accessibility: 'Se observan rampas o rebajes azules en el patio; no se ha verificado la accesibilidad de un recorrido completo.' } : {}),
-      source: { label: code === 'H007' ? 'Identificación local H007 y fotografías del patio · OpenStreetMap' : code === 'H012' ? 'Identificación local H012 y fotografías F117–F119 · OpenStreetMap' : code === 'H074' ? 'Identificación local H074 y fotografía F161 · OpenStreetMap' : code === 'H015' ? 'Identificación local H015 y fotografía F156 · OpenStreetMap' : code === 'H037' ? 'Identificación local H037 y fotografía F067 · OpenStreetMap' : code === 'H036' ? 'Identificación local H036 y fotografías F084, F088 y F089 · OpenStreetMap' : code === 'H008' || code === 'H069' ? `Identificación local ${code} y fotografías F140–F142 · OpenStreetMap` : code === 'H070' ? 'Identificación local H070 y fotografías F138–F139 · OpenStreetMap' : code === 'H065' ? 'Identificación local H065 y fotografías F130–F132 · OpenStreetMap' : code === 'H013' ? 'Identificación local H013 y fotografías F112, F113, F120 y F121 · OpenStreetMap' : `CSV de identificación local · ${code} · OpenStreetMap`, url: `https://www.openstreetmap.org/way/${osm}` },
+      source: { label: code === 'H032' || code === 'H033' ? `Identificación local ${code} y fotografías adjuntas · OpenStreetMap` : code === 'H007' ? 'Identificación local H007 y fotografías del patio · OpenStreetMap' : code === 'H012' ? 'Identificación local H012 y fotografías F117–F119 · OpenStreetMap' : code === 'H074' ? 'Identificación local H074 y fotografía F161 · OpenStreetMap' : code === 'H015' ? 'Identificación local H015 y fotografía F156 · OpenStreetMap' : code === 'H037' ? 'Identificación local H037 y fotografía F067 · OpenStreetMap' : code === 'H036' ? 'Identificación local H036 y fotografías F084, F088 y F089 · OpenStreetMap' : code === 'H008' || code === 'H069' ? `Identificación local ${code} y fotografías F140–F142 · OpenStreetMap` : code === 'H070' ? 'Identificación local H070 y fotografías F138–F139 · OpenStreetMap' : code === 'H065' ? 'Identificación local H065 y fotografías F130–F132 · OpenStreetMap' : code === 'H013' ? 'Identificación local H013 y fotografías F112, F113, F120 y F121 · OpenStreetMap' : `CSV de identificación local · ${code} · OpenStreetMap`, url: `https://www.openstreetmap.org/way/${osm}` },
     });
   }
   return [...places.map((place) => {

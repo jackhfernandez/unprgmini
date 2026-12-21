@@ -233,6 +233,18 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   await page.goto('./?lugar=unidad-ejecutora-inversiones');
   await expect(page.getByRole('heading', { name: 'Unidad Ejecutora de Inversiones' })).toBeVisible();
   await expect(page.locator('.map-pin')).toHaveCount(0);
+
+  await page.goto('./?lugar=museo-historia-natural');
+  await expect(page.getByRole('heading', { name: 'Museo de Historia Natural' })).toBeVisible();
+  await expect(page.locator('.map-highlight polygon')).toBeVisible();
+  for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Acercar' }).click();
+  await page.getByRole('button', { name: 'Cerrar ficha' }).click();
+  const museumMap = page.getByRole('region', { name: 'Maqueta interactiva' });
+  const museumBox = await museumMap.boundingBox();
+  expect(museumBox).not.toBeNull();
+  const museumBaseScale = Math.min(museumBox!.width / (museumBox!.width < 620 ? 555 : 875), museumBox!.height / 525);
+  await museumMap.click({ position: { x: museumBox!.width / 2, y: museumBox!.height / 2 - 3.1 * museumBaseScale * 1.65 * 1.23 ** 3 } });
+  await expect(page.getByRole('heading', { name: 'Museo de Historia Natural' })).toBeVisible();
 });
 
 test('anima carros y personas en el canvas sin errores de consola', async ({ page }) => {

@@ -33,7 +33,7 @@ H031,osm-way-1209870874,"identificada","Facultad de Ingeniería Civil, Sistemas 
 H032,osm-way-1209870891,"identificada","Invernadero de la Facultad de Agronomía · H032",1
 H033,osm-way-1209870892,"identificada","Oficina de Tecnología de Información (OTI) · H033",1
 H034,osm-way-1209870893,"identificada","Unidad de Recursos Humanos · H034",1
-H035,osm-way-1209870894,"identificada","Museo de Arte Natural · H035",1
+H035,osm-way-1209870894,"pendiente de nombre","",1
 H036,osm-way-1209870895,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H036",1
 H037,osm-way-1209870896,"identificada","Oficina de Tecnología de Información (OTI) · H037",1
 H038,osm-way-1209870897,"identificada","Comedor Universitario",1
@@ -85,3 +85,4 @@ H083,osm-way-1209870979,"identificada","Biblioteca",1
 H084,campo-arquitectura,"contorno aproximado","Edificio nuevo de Arquitectura",1
 H085,campo-quiosco-electronica,"retirada","",0
 H086,campo-local-suta,"contorno aproximado","Local del SUTA",1
+H087,campo-museo-historia-natural,"contorno aproximado","Museo de Historia Natural",1

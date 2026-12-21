@@ -978,6 +978,22 @@ export function MapSurface({
           return;
         }
       }
+      const museum = places.find(({ id }) => id === 'museo-historia-natural');
+      const museumArea = scene.areas.find(({ id }) => id === museum?.featureId);
+      if (museum && museumArea && isDrawn(museumArea, scene)) {
+        const height = mode === 'layers' ? 0 : museumArea.height * scale;
+        const ground = museumArea.ring.map((position) => screenPoint(position, camera, view));
+        const roof = ground.map(([x, y]): Point => [x, y - height]);
+        const wallHit = height > 0 && ground.some((_, index) => {
+          const next = (index + 1) % ground.length;
+          return pointInRing(point, [ground[index], ground[next], roof[next], roof[index]]);
+        });
+        if (pointInRing(point, roof) || wallHit) {
+          onSelect(museum);
+          press.current = null;
+          return;
+        }
+      }
       // Una huella partida en el dibujo tiene varias áreas con el mismo ID; cualquiera selecciona la ficha.
       const hit = places.find((place) => scene.areas.some((area) => {
         if (area.id !== place.featureId || !isDrawn(area, scene)) return false;
