@@ -133,9 +133,9 @@ El colaborador confirmó la vigencia de la panorámica de febrero de 2025 tomada
 
 ### Plaza de Armas de Lambayeque
 
-El colaborador compartió la panorámica de julio de 2025 desde 2 de Mayo con Bolívar. También se consultó la vista satelital como referencia visual para ubicar la fuente octogonal, la explanada central, los ejes y diagonales, los jardines con sardinel rojo, los árboles grandes y los obeliscos. El contorno sigue siendo la relación OSM 1337429, cuyo lado de 8 de Octubre es oblicuo. El dibujo es arte propio. No se incorporaron imágenes ni trazados de Google Maps.
+El colaborador compartió la panorámica de julio de 2025 desde 2 de Mayo con Bolívar. También se consultó la vista satelital como referencia visual para ubicar la fuente octogonal, la explanada central, los paseos, los jardines con sardinel rojo, los árboles grandes y los obeliscos. El contorno sigue siendo la relación OSM 1337429, cuyo lado de 8 de Octubre es oblicuo. El dibujo es arte propio. No se incorporaron imágenes ni trazados de Google Maps.
 
-`armsPlaza` guarda la composición en metros respecto al centro del recuadro. La panorámica muestra el obelisco de la esquina noroeste. El de la esquina sureste se dedujo de un pedestal visible en la vista satelital y queda por confirmar. La cantidad y especie de los árboles, el trazado exacto de los paseos y la forma del pedestal de la fuente son aproximados.
+`armsPlaza` guarda la composición en metros respecto al centro del recuadro. El usuario indicó que hay un obelisco en cada esquina y que los paseos diagonales desde los obeliscos al centro no existen; el dibujo conserva solo los paseos rectos. Las posiciones de los cuatro obeliscos, la cantidad y especie de los árboles, el trazado exacto de los paseos y la forma del pedestal de la fuente son aproximados.
 
 ### Muro perimetral
 

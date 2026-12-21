@@ -851,7 +851,7 @@ test('la Plaza de Armas deja libres sus paseos, la explanada y la fuente, y proy
   const fence = park.ring.map(([px, py]): Point => [(px - x) * 0.82, (py - y) * 0.86]);
   const beds = park.ring.map(([px, py]): Point => [(px - x) * armsPlaza.garden[0], (py - y) * armsPlaza.garden[1]]);
   const walks = armsPlazaWalks(beds);
-  assert.equal(walks.length, 8);
+  assert.equal(walks.length, 4);
   for (const walk of walks) for (const corner of walk) assert.ok(pointInRing(corner, fence), 'paseo fuera de la plaza');
   const [halfX, halfY] = armsPlaza.half;
   const plazaTrees = city.trees.map(({ position }) => [position[0] - x, position[1] - y] as Point)
@@ -868,7 +868,7 @@ test('la Plaza de Armas deja libres sus paseos, la explanada y la fuente, y proy
   }
   for (let turn = 0; turn < 8; turn++) {
     const ids = sceneDrawOrder(city, turn).map(({ id }) => id);
-    for (const id of ['plaza-obelisco-0', 'plaza-obelisco-1', 'plaza-fuente']) assert.equal(ids.filter((item) => item === id).length, 1);
+    for (const id of ['plaza-obelisco-0', 'plaza-obelisco-1', 'plaza-obelisco-2', 'plaza-obelisco-3', 'plaza-fuente']) assert.equal(ids.filter((item) => item === id).length, 1);
   }
 });
 

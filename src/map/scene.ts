@@ -1421,7 +1421,6 @@ function paintUrbanPark(context: CanvasRenderingContext2D, park: Area, turn: num
 
 /** Paseos de la Plaza de Armas: ejes y diagonales desde la explanada central hasta el borde de los jardines. */
 export function armsPlazaWalks(beds: readonly Point[]): Point[][] {
-  const [halfX, halfY] = armsPlaza.half;
   const width = armsPlaza.path / 2;
   // Distancia desde el centro hasta el borde de los jardines en la dirección (ux, uy).
   const edge = (ux: number, uy: number) => {
@@ -1438,7 +1437,7 @@ export function armsPlazaWalks(beds: readonly Point[]): Point[][] {
     return best;
   };
   const walks: Point[][] = [];
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [halfX, halfY], [-halfX, -halfY], [halfX, -halfY], [-halfX, halfY]]) {
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const length = Math.hypot(dx, dy);
     const [ux, uy] = [dx / length, dy / length];
     const reach = edge(ux, uy) + 0.8;

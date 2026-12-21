@@ -360,8 +360,8 @@ export const armsPlaza = {
   // perimetral; el lado de 8 de Octubre es oblicuo) y radio de la explanada central.
   half: [36.5, 24.5], garden: [0.745, 0.74], hub: 10.5, path: 3.2,
   fountain: { radius: 3.6 },
-  // Obeliscos de las esquinas noroeste (panorámica) y sureste (pedestal en la vista satelital).
-  obelisks: [[-39.6, -26.2], [35.2, 26]],
+  // Un obelisco por esquina, según la corrección del usuario; posiciones aproximadas.
+  obelisks: [[-39.6, -26.2], [35.2, 26], [40, -26], [-40, 24]],
   // Árboles del cuadrante noroeste; la escena los refleja en los otros tres con pequeñas variaciones.
   trees: [
     { at: [-11, -19], radius: 5, rise: 9.5 }, { at: [-24, -20], radius: 4.4, rise: 8.6 },

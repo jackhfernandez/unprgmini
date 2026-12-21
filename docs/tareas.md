@@ -178,7 +178,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 ### Plaza de Armas
 
 - [x] Redibujar la Plaza de Armas a partir de la panorámica vigente y la vista satelital. Incluye losetas, jardines con sardinel rojo, ejes y diagonales, la explanada con la fuente octogonal, árboles grandes, palmeras y obeliscos en las esquinas noroeste y sureste. Revisar cuatro giros en escritorio y móvil, el modo nocturno y el enlace directo de la ficha. Una prueba comprueba que los árboles dejan libres los paseos y la explanada, que los paseos y obeliscos quedan dentro del contorno y que los modelos aparecen una vez en cada giro. Pasaron tipos, compilación, 55 pruebas unitarias y 24 de navegador.
-- [ ] Confirmar en campo el obelisco sureste, la forma de la fuente y el trazado de los paseos.
+- [ ] Revisar en navegador la corrección indicada por el usuario: cuatro obeliscos, uno en cada esquina, y sin paseos diagonales al centro. Confirmar posiciones, forma de la fuente y trazado de los paseos; no se ejecutaron pruebas por indicación del usuario.
 
 ### Muro perimetral
 
