@@ -287,7 +287,7 @@ const colors = {
     path: '#eee1c8', curb: '#aba08a', stripe: '#d8c9a7', shadow: '#6f63514a',
     window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374', redLeaf: '#843e3a', redLight: '#be6943',
     ochre: '#b68a50', facadeOchre: '#c49346', ochreShade: '#a47639', plaster: '#e2dac9', plasterShade: '#bdb4a4',
-    mint: '#a3bda4', mintShade: '#799582', terracotta: '#a56453', brownRoof: '#795340',
+    mint: '#a3bda4', mintShade: '#799582', terracotta: '#a56453',
     slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
     yellow: '#f4c84e', yellowShade: '#dca737', galleryWall: '#c2b191', door: '#513c32',
     galleryBack: '#636b68', galleryDark: '#3f4a4d', galleryGlow: 'rgba(255,232,175,0)',
@@ -302,7 +302,7 @@ const colors = {
     path: '#89806a', curb: '#5e5e53', stripe: '#938269', shadow: '#14262c75',
     window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66', redLeaf: '#512e39', redLight: '#845044',
     ochre: '#8e6948', facadeOchre: '#8e6948', ochreShade: '#6e533c', plaster: '#817c75', plasterShade: '#645e59',
-    mint: '#5c7a6d', mintShade: '#456054', terracotta: '#66464b', brownRoof: '#503c36',
+    mint: '#5c7a6d', mintShade: '#456054', terracotta: '#66464b',
     slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
     yellow: '#a67d37', yellowShade: '#806133', galleryWall: '#655947', door: '#342d2a',
     galleryBack: '#303b42', galleryDark: '#263139', galleryGlow: 'rgba(223,170,105,0.22)',
@@ -1101,7 +1101,7 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     panel([[-2.2, -3, 13.25], [1.1, -3, 13.25], [1.1, 3, 13.25], [-2.2, 3, 13.25]], palette.white);
   }
   const roof = art?.roof === 'slate' ? palette.slate : art?.roof === 'terracota' ? palette.terracotta
-    : art?.roof === 'marron' ? palette.brownRoof : facade ? palette.plaster : palette.stone;
+    : facade ? palette.plaster : palette.stone;
   fill(context, top, roof);
   segment(context, [...top, top[0]], art?.roof === 'slate' ? palette.slateShade : palette.border, 0.9);
   if (detailed) {

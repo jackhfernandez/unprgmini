@@ -5,7 +5,7 @@ type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor'
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
-  roof?: 'slate' | 'terracota' | 'marron'; trim?: 'menta' | 'gris';
+  roof?: 'slate' | 'terracota'; trim?: 'menta' | 'gris';
   /** Color del paño en `reticula`; sin valor, crema. */
   body?: 'amarillo' | 'blanco' | 'menta';
 };
@@ -74,7 +74,6 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870979': { facade: 'portico', height: 6.3, roof: 'slate' },
   'osm-way-1209870978': { facade: 'warehouse', height: 5, roof: 'terracota' },
   'campo-arquitectura': { facade: 'lamas-horizontales', height: 19, roof: 'slate' },
-  'campo-quiosco-electronica': { facade: 'portico', height: 2.8, roof: 'marron' },
   'campo-local-suta': { facade: 'portico', height: 4.3 },
   'osm-way-91235681': { facade: 'templo', height: 13.5 },
 };
@@ -269,7 +268,8 @@ export const walkwayPlants: readonly LandmarkTree[] = [
 ];
 
 // Quiosco pequeño en el rincón al sur de 708346938, junto al final de la vía de servicio
-// 1209870934. Mismo modelo que el quiosco del almacén, de frente al sur. Sin ficha.
+// 1209870934. Mismo modelo que el quiosco del almacén, de frente al sur.
+// La ficha conserva el ID histórico `quiosco-electronica`, pero apunta aquí por corrección local.
 export const walkwayKiosk: { position: LonLat; tangent: readonly [number, number]; scale: number } = {
   position: [-79.9085467, -6.7074081],
   tangent: [0, 1],

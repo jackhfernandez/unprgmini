@@ -212,7 +212,8 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   await page.goto('./?lugar=quiosco-electronica');
   await expect(page.getByRole('heading', { name: 'Quiosco', exact: true })).toBeVisible();
   await expect(page.getByText(/vende útiles de escritorio y bebidas/)).toBeVisible();
-  await expect(page.locator('.map-highlight polygon')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver quiosco', exact: true })).toBeVisible();
+  await expect(page.locator('.map-highlight')).toHaveCount(0);
 
   await page.goto('./?lugar=edificio-h012');
   await expect(page.getByRole('heading', { name: 'Facultad de Agronomía · H012' })).toBeVisible();

@@ -213,18 +213,17 @@
     "aliases": ["electrónica", "FACFYM", "Facultad de Ciencias Físicas y Matemáticas"],
     "position": [-79.908433, -6.707720],
     "featureId": "osm-way-708346933",
-    "description": "Edificio de la Facultad de Ciencias Físicas y Matemáticas. El Quiosco de techo marrón queda enfrente.",
+    "description": "Edificio de la Facultad de Ciencias Físicas y Matemáticas, identificado localmente como H010.",
     "source": { "label": "Identificación local H010 · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/708346933" }
   },
   {
     "id": "quiosco-electronica",
     "name": "Quiosco",
     "category": "Servicio",
-    "aliases": ["kiosco", "quiosco de electrónica", "útiles de escritorio", "bebidas", "H085"],
-    "position": [-79.908467, -6.707588],
-    "featureId": "campo-quiosco-electronica",
-    "description": "Quiosco pequeño de techo marrón frente al edificio de Electrónica. Según la indicación local, vende útiles de escritorio y bebidas.",
-    "source": { "label": "Identificación local frente a H010 · contorno y posición aproximados" }
+    "aliases": ["kiosco", "quiosco de ingeniería agrícola", "quiosco H015", "útiles de escritorio", "bebidas"],
+    "position": [-79.9085467, -6.7074081],
+    "description": "Quiosco pequeño de techo marrón frente a H015. Según la indicación local, vende útiles de escritorio y bebidas.",
+    "source": { "label": "Corrección de ubicación del colaborador · posición aproximada frente a H015" }
   },
   {
     "id": "local-suta",

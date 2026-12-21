@@ -15,14 +15,6 @@ export const fieldBuildings: readonly CampusFeature[] = [{
     ]],
   },
 }, {
-  type: 'Feature',
-  id: 'campo-quiosco-electronica',
-  properties: { kind: 'building' },
-  geometry: { type: 'Polygon', coordinates: [[
-    [-79.908486, -6.707573], [-79.908448, -6.707573], [-79.908448, -6.707603],
-    [-79.908486, -6.707603], [-79.908486, -6.707573],
-  ]] },
-}, {
   // F280 muestra el local al oeste del camino y la losa al este. El contorno es de maqueta.
   type: 'Feature',
   id: 'campo-local-suta',

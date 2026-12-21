@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
-import { buildingArt, busGate, closedKiosk, posgradoGate } from '../src/data/landmarks.ts';
+import { buildingArt, busGate, closedKiosk, posgradoGate, walkwayKiosk } from '../src/data/landmarks.ts';
 import { fieldBuildings, fieldGroves } from '../src/data/levantamiento.ts';
 import { extendDirectory, identifiedFootprints } from '../src/data/huellas-identificadas.ts';
 import { pavilionLayout, stairFootprint } from '../src/map/pavilion.ts';
@@ -56,6 +56,8 @@ test('la búsqueda permite siglas, tildes y términos en distinto orden', () => 
   assert.equal(searchPlaces(directory, 'ingenieria computacion informatica')[0]?.id, 'ingenieria-computacion-informatica');
   assert.equal(searchPlaces(directory, 'parque infantil')[0]?.featureId, 'osm-relation-1338542');
   assert.equal(searchPlaces(directory, 'útiles de escritorio')[0]?.id, 'quiosco-electronica');
+  assert.deepEqual(searchPlaces(directory, 'útiles de escritorio')[0]?.position, walkwayKiosk.position);
+  assert.equal(searchPlaces(directory, 'útiles de escritorio')[0]?.featureId, undefined);
   assert.equal(searchPlaces(directory, 'H038')[0]?.id, 'comedor-universitario');
   assert.equal(searchPlaces(directory, 'H012B')[0]?.featureId, 'osm-way-708346935');
 });
