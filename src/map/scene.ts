@@ -564,6 +564,44 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'franjas-verticales') {
+      // H067: una cara acristalada con aletas; la contigua es una retícula casi ciega.
+      // La orientación de las caras respecto a OSM es aproximada.
+      const east = area.ring[next][0] - area.ring[index][0];
+      const south = area.ring[next][1] - area.ring[index][1];
+      const glazed = Math.abs(south) > Math.abs(east);
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, yellow);
+      if (glazed) {
+        strip(0.06, 0.94, 0.35, h - 0.35, white);
+        for (let bay = 0; bay < 4; bay++) {
+          const left = 0.1 + bay * 0.205;
+          const right = left + 0.17;
+          strip(left, right, 0.65, h - 0.8, palette.galleryDark);
+          for (let fin = 1; fin <= 3; fin++) {
+            const t = left + (right - left) * fin / 4;
+            strip(t - 0.005, t + 0.005, 0.65, h - 0.8, slate);
+            for (let floor = 1; floor < 4; floor++) {
+              const z = floor * h / 4;
+              strip(t - 0.012, t + 0.012, z - 0.32, z + 0.35, white);
+            }
+          }
+        }
+      } else {
+        for (let floor = 0; floor < 4; floor++) {
+          for (let bay = 0; bay < 3; bay++) {
+            const left = 0.06 + bay * 0.3;
+            strip(left, left + 0.26, floor * h / 4 + 0.3, (floor + 1) * h / 4 - 0.3, white);
+          }
+        }
+        if (detailed) {
+          // Bajantes grises observadas sobre el paño lateral.
+          for (const t of [0.48, 0.76]) strip(t, t + 0.012, 0.4, h - 0.15, slate);
+          strip(0.36, 0.58, h * 0.25, h * 0.31, palette.galleryDark);
+          strip(0.36, 0.58, h * 0.50, h * 0.56, palette.galleryDark);
+        }
+      }
     } else if (length > 3 && facade === 'mural') {
       // Paño en gris hacia el jardín, con un motivo geométrico original.
       strip(0, 1, 0, 0.35, palette.slateShade);
