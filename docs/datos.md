@@ -188,3 +188,9 @@ Las imágenes coinciden con F140 (`IMG_20261219_104914730_HDR.jpg`, 19/12/2026 1
 El usuario identifica H036 ([OSM 1209870895](https://www.openstreetmap.org/way/1209870895)) como un edificio de dos pisos y señala sus escaleras exteriores frente a H061. Las fotos muestran la fachada curva crema y amarilla, galerías acristaladas, escaleras rectas con barandas oscuras y elementos grises. La maqueta conserva la huella OSM y aproxima el emplazamiento y dimensiones de los tramos; faltan mediciones y revisión visual.
 
 Las imágenes corresponden a F088 (`IMG_20261219_103432629.jpg`, 19/12/2026 10:34:32), F089 (`IMG_20261219_103520767_HDR.jpg`, 10:35:21) y F084 (`IMG_20261219_103345125_HDR.jpg`, 10:33:45). Las tres registran `[-79.9091568, -6.7063532]` mediante `CELLID`; es la posición aproximada de la cámara, con precisión desconocida, no una coordenada de la escalera. La huella se vincula por la indicación del usuario, la curva y la relación con H061 y el cerco. Los originales no se publican.
+
+### H037: Oficina de Tecnología de Información
+
+El usuario identifica H037 ([OSM 1209870896](https://www.openstreetmap.org/way/1209870896)) como un bloque de OTI de dos pisos frente a H036. La foto muestra marcos amarillos, paños crema, ventanas con carpintería clara y bandas horizontales gris oscuro. El dibujo adapta esas características a la huella; los detalles de las caras no visibles y la altura son aproximados.
+
+La imagen corresponde a F067 (`IMG_20261219_102843738_HDR.jpg`, 19/12/2026 10:28:44). Su EXIF indica `[-79.9086914, -6.7059049]` mediante `CELLID`, con precisión desconocida; corresponde a la cámara, no al edificio. Se emplea la identificación del usuario y el CSV, contrastada con la fachada, no la proximidad del EXIF. El original no se publica.

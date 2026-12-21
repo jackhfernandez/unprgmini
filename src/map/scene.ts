@@ -564,6 +564,27 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'oti') {
+      // Dos niveles con marcos amarillos, antepechos crema y bandas grises horizontales.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 2; floor++) {
+        const z = floor * h / 2;
+        strip(0.04, 0.96, z + 0.15, z + 3.05, white);
+        strip(0.04, 0.96, z + 1.4, z + 3.0, palette.galleryDark);
+        if (detailed) {
+          const bays = Math.max(2, Math.round(length / 3.5));
+          for (let bay = 1; bay < bays; bay++) {
+            const t = bay / bays;
+            strip(t - 0.012, t + 0.012, z + 0.15, z + 3.0, yellow);
+            strip(t - 0.005, t + 0.005, z + 1.4, z + 3.0, white);
+          }
+          strip(0.04, 0.96, z + 2.15, z + 2.23, white);
+        }
+      }
+      strip(0, 1, 3.35, 3.72, slate);
+      strip(0, 1, h - 0.65, h, slate);
     } else if (length > 3 && facade === 'arte-curvo') {
       // H036: galería curva de dos niveles, paños crema y antepecho ocre.
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
