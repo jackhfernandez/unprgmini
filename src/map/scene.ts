@@ -564,6 +564,28 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (length > 3 && facade === 'zootecnia') {
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const lengthWorld = Math.hypot(
+        area.ring[next][0] - area.ring[index][0],
+        area.ring[next][1] - area.ring[index][1],
+      );
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 4; floor++) {
+        const low = floor * h / 4 + 0.22;
+        const high = (floor + 1) * h / 4 - 0.32;
+        if (lengthWorld > 14) {
+          for (let bay = 0; bay < 3; bay++) {
+            const a = (bay + 0.05) / 3;
+            const b = (bay + 0.95) / 3;
+            strip(a, b, low, high, white);
+            strip(a + 0.025, b - 0.025, low + 1.85, high - 0.15, palette.galleryDark);
+          }
+        } else {
+          strip(0.32, 0.68, low + 1.65, high - 0.2, palette.galleryDark);
+        }
+      }
     } else if (length > 3 && facade === 'laboratorios-fisica') {
       // H013: marcos amarillos, paños crema y grises y ventanas altas con rejas.
       const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
@@ -939,6 +961,24 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
       segment(context, [...slope.points, slope.points[0]], palette.redLeaf, 0.36);
     }
     return;
+  }
+  if (facade === 'zootecnia' && orderWallFaces(base, signedArea).includes(2)) {
+    // Escalera exterior de tres tramos y descansos dentro del retranqueo occidental de H065.
+    // Ubicación y tamaño son aproximados; se conserva la huella OSM sin modificar.
+    const [east, south] = toWorld([-79.909648, -6.707868]);
+    const point = (x: number, y: number, z: number): Point => project([east + x, south + y], turn, z);
+    const panel = (points: readonly (readonly [number, number, number])[], color: string) =>
+      fill(context, points.map(([x, y, z]) => point(x, y, z)), color);
+    panel([[-1, -2.7, 0], [0.3, -2.7, 0], [0.3, -2.7, 12.5], [-1, -2.7, 12.5]], palette.plasterShade);
+    for (let floor = 0; floor < 3; floor++) {
+      const bottom = floor * 3.6;
+      const from = floor % 2 === 0 ? -2.5 : 2.5;
+      const to = -from;
+      panel([[-1.8, from, bottom], [-1.8, to, bottom + 3.6], [-1.8, to, bottom + 4.25], [-1.8, from, bottom + 0.65]], palette.slate);
+      panel([[-1.8, to, bottom + 3.6], [0.8, to, bottom + 3.6], [0.8, to, bottom + 4.25], [-1.8, to, bottom + 4.25]], palette.slateShade);
+      segment(context, [point(-1.8, from, bottom + 0.72), point(-1.8, to, bottom + 4.32)], palette.galleryDark, 0.17);
+    }
+    panel([[-2.2, -3, 13.25], [1.1, -3, 13.25], [1.1, 3, 13.25], [-2.2, 3, 13.25]], palette.white);
   }
   const roof = art?.roof === 'slate' ? palette.slate : art?.roof === 'terracota' ? palette.terracotta
     : art?.roof === 'marron' ? palette.brownRoof : facade ? palette.plaster : palette.stone;

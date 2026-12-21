@@ -135,7 +135,9 @@ export function extendDirectory(places: readonly Place[], features: readonly Cam
     codes.set(featureId, aliases);
     if (places.some((place) => place.featureId === featureId)) continue;
     const position = interiorPoint(parts?.[0] ?? feature.geometry.coordinates[0]);
-    const description = code === 'H013'
+    const description = code === 'H065'
+      ? 'Bloque de cuatro pisos identificado localmente con Ingeniería Zootecnia. Las fotos muestran marcos amarillos, paños crema y una escalera exterior con antepechos grises.'
+      : code === 'H013'
       ? 'Dos bloques de tres pisos identificados como laboratorios de Física. Las fotos muestran marcos amarillos, paños crema y grises, escaleras exteriores y rampas o rebajes azules junto al patio.'
       : parts ? `Identificación local de los dos bloques ${code}A y ${code}B.`
       : `Identificación local en el plano de huellas (${code}).`;
@@ -144,7 +146,7 @@ export function extendDirectory(places: readonly Place[], features: readonly Cam
       ...(position ? { featureId } : {}),
       description,
       ...(code === 'H013' ? { accessibility: 'Se observan rampas o rebajes azules en el patio; no se ha verificado la accesibilidad de un recorrido completo.' } : {}),
-      source: { label: code === 'H013' ? 'Identificación local H013 y fotografías F112, F113, F120 y F121 · OpenStreetMap' : `CSV de identificación local · ${code} · OpenStreetMap`, url: `https://www.openstreetmap.org/way/${osm}` },
+      source: { label: code === 'H065' ? 'Identificación local H065 y fotografías F130–F132 · OpenStreetMap' : code === 'H013' ? 'Identificación local H013 y fotografías F112, F113, F120 y F121 · OpenStreetMap' : `CSV de identificación local · ${code} · OpenStreetMap`, url: `https://www.openstreetmap.org/way/${osm}` },
     });
   }
   return [...places.map((place) => {

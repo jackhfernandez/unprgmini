@@ -1,7 +1,7 @@
 import type { LonLat } from '../domain/campus.ts';
 
 type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
-  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica';
+  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
@@ -33,6 +33,7 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-708346948': { facade: 'reticula', height: 11.4 }, // F252–F254, alas del patio.
   'osm-way-1209870916': { facade: 'reticula', height: 7.3 }, // Microbiología, F015.
   'osm-way-1209870922': { facade: 'reticula', height: 10.8, trim: 'menta' }, // Veterinaria H063, F103–F104.
+  'osm-way-1209870925': { facade: 'zootecnia', height: 14.4 }, // H065, cuatro pisos y escalera exterior F130–F132.
   'osm-way-1209870926': { facade: 'biologicas-obra', height: 10.8 }, // H066, tres pisos indicados por el usuario.
   'osm-way-1209870927': { facade: 'franjas-verticales', height: 14.4 }, // H067, cuatro pisos y fotografías aportadas.
   // Panorámicas 360° del interior (agosto–octubre de 2021) y vista satelital, como referencia visual.
