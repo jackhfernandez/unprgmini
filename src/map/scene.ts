@@ -1,10 +1,10 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
   armsPlaza, buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, comedorGate, courtyardShrine, drinkingFountain, entrance,
-  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
+  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaBanderas, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
-import { agronomyTrees, danceFloorId, fieldAccesses, fieldSurfaces, fieldWalkways, groveClearings, groveId, type FieldSurface } from '../data/levantamiento.ts';
+import { agronomyTrees, danceFloorId, fieldAccesses, fieldSurfaces, fieldWalkways, flagsGardenId, groveClearings, groveId, type FieldSurface } from '../data/levantamiento.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairFootprint, stairSize, toLocal, toPlan,
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
@@ -121,6 +121,10 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     ? [{ id: 'vereda-comedor', kind: 'path', highway: 'footway', surface: 'concreto', points: comedor.sidewalk }]
     : [];
   const trees = plantTrees(areas, [...streets, ...passages, ...sidewalks], coverage, plaza?.perimeter, [...patches, arrivalArea]);
+  const [flagsX, flagsY] = toWorld(plazaBanderas);
+  for (const [dx, dy, rise] of [[-13, 2, 11], [-10, 8, 9], [9, 8, 11], [16, 5, 9], [3, 10, 8]]) {
+    trees.push({ position: [flagsX + dx, flagsY + dy], radius: 3.1, rise, palm: true });
+  }
   const pavilion = areas.find(({ id }) => id === pavilionCourtyard.building);
   const courtyard = pavilion && makePavilionCourtyard(pavilion);
   if (courtyard) trees.push(...courtyard.trees);
@@ -1885,6 +1889,7 @@ function plantTrees(
   };
   const trees: Tree[] = [];
   for (const area of areas.filter(({ kind, urban }) => kind === 'green' && !urban)) {
+    if (area.id === flagsGardenId) continue; // Palmeras colocadas a mano para dejar visible el monumento.
     const xs = area.ring.map(([x]) => x);
     const ys = area.ring.map(([, y]) => y);
     const left = Math.min(...xs);
@@ -2031,6 +2036,30 @@ function paintTrees(context: CanvasRenderingContext2D, trees: ReturnType<typeof 
 
 // Monumento de la Plaza del Saber: arte aproximado a partir de fotos.
 const monumentBronze = '#3f4446';
+
+// Figura y mástiles sin banderas: arte esquemático basado en las fotos.
+function flagsMonumentModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-1.3, 1.3], v: [-1.3, 1.3] },
+    blocks: [
+      { u: [-1.3, 1.3], v: [-1.3, 1.3], z: [0, 0.35], layer: 0, color: palette.stone },
+      { u: [-0.85, 0.85], v: [-0.85, 0.85], z: [0.35, 2.4], layer: 1, color: palette.plasterShade },
+      { u: [-1, 1], v: [-1, 1], z: [2.4, 2.7], layer: 2, color: palette.plaster },
+      { u: [-0.38, 0.38], v: [-0.28, 0.28], z: [2.7, 4.25], layer: 3, color: monumentBronze },
+      { u: [-0.23, 0.23], v: [-0.22, 0.22], z: [4.25, 4.7], layer: 4, color: monumentBronze },
+    ],
+  };
+}
+
+function flagMastModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-0.35, 0.35], v: [-0.35, 0.35] },
+    blocks: [
+      { u: [-0.35, 0.35], v: [-0.35, 0.35], z: [0, 0.3], layer: 0, color: palette.slateShade },
+      { u: [-0.06, 0.06], v: [-0.06, 0.06], z: [0.3, 7.5], layer: 1, color: palette.plaster },
+    ],
+  };
+}
 
 function monumentModel(palette: Palette): Model {
   const bronze = monumentBronze;
@@ -3022,6 +3051,11 @@ function collectSceneItems(
     addModel('parque-esquina', local(hall.position), parkHallModel(palette), 1, hall.tangent);
   }
   if (scene.plaza) addModel('monument', scene.plaza.center, monumentModel(palette), 1.3, [1, 0]);
+  const [flagsX, flagsY] = toWorld(plazaBanderas);
+  addModel('monumento-banderas', [flagsX, flagsY], flagsMonumentModel(palette), 1, [1, 0]);
+  for (let index = 0; index < 6; index++) {
+    addModel(`mastil-banderas-${index}`, [flagsX - 7.5 + index * 3, flagsY - 3], flagMastModel(palette), 1, [1, 0]);
+  }
   addModel('courtyard-shrine', toWorld(courtyardShrine), courtyardShrineModel(palette), 1.6, [0, -1]);
   addModel('virgin-shrine', toWorld(virginShrine.position), shrineModel(palette), 1.7, virginShrine.tangent);
   addModel('drinking-fountain', toWorld(drinkingFountain.position), fountainModel(palette), 1.4, drinkingFountain.tangent);

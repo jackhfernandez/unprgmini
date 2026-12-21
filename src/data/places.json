@@ -131,8 +131,8 @@
     "category": "Espacio común",
     "aliases": ["plaza vicerrectorado", "plaza del vicerrectorado", "mástiles"],
     "position": [-79.9063395, -6.7070466],
-    "description": "Plaza con monumento, mástiles y un borde curvo al frente.",
-    "source": { "label": "Nombre confirmado en el CSV de identificación · foto y coordenada de campo" }
+    "description": "Plaza ajardinada con monumento, mástiles y palmeras frente al Rectorado. Su ubicación y el dibujo son aproximados.",
+    "source": { "label": "Fotografías de campo e indicación del colaborador · ubicación aproximada por confirmar" }
   },
   {
     "id": "arboleda-vicerrectorado",

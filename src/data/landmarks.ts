@@ -138,6 +138,8 @@ export const veterinaryGarden = {
 export const entrance: LonLat = [-79.9066383, -6.706302];
 // Centro de la rotonda de la Plaza del Saber: el sendero circular de OSM (way 1209870952) tiene unos 18 m de diámetro.
 export const plazaDelSaber: LonLat = [-79.9066839, -6.7068911];
+// Posición aproximada de la plaza señalada, no una medición del monumento.
+export const plazaBanderas: LonLat = [-79.9063395, -6.7070466];
 
 export const coliseumCourtId = 'osm-way-1209870944';
 export const volleyballCourtId = 'osm-way-1582400540';

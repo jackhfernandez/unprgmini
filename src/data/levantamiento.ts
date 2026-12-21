@@ -38,6 +38,7 @@ export const fieldBuildings: readonly CampusFeature[] = [{
 // el césped y las copas se dibujan retirados de la calzada, sin atribuirle un uso zoológico.
 export const groveId = 'campo-arboleda-vicerrectorado';
 export const danceFloorId = 'campo-losa-danzas';
+export const flagsGardenId = 'campo-jardin-banderas';
 export const fieldGroves: readonly CampusFeature[] = [{
   type: 'Feature',
   id: groveId,
@@ -50,6 +51,16 @@ export const fieldGroves: readonly CampusFeature[] = [{
       [-79.906509, -6.706750], [-79.906565, -6.706705], [-79.906575, -6.706337],
     ]],
   },
+}, {
+  // Jardín aproximado alrededor de la plaza, sin modificar las vías OSM.
+  type: 'Feature',
+  id: flagsGardenId,
+  properties: { kind: 'green' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.906480, -6.706983], [-79.906115, -6.706999],
+    [-79.906110, -6.707138], [-79.906470, -6.707135],
+    [-79.906480, -6.706983],
+  ]] },
 }, {
   // Cuadrángulo marcado por el colaborador frente a la Plaza del Saber.
   // No se añaden marcas deportivas: actualmente se usa como espacio de danza.

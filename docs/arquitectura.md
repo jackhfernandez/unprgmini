@@ -71,6 +71,8 @@ El Museo de Historia Natural usa una huella de campo aproximada. `MapSurface` pe
 
 La losa `campo-losa-danzas` se incluye en `fieldGroves` como superficie `court` para evitar plantar árboles sobre ella, pero `scene.ts` la dibuja sin líneas ni animación deportiva. Su sendero es gráfico y no altera el grafo de rutas. `MapSurface` dispone doce bailarines de ambientación dentro del cuadrángulo; `dancerModel` mueve los brazos y los pasos y conserva la oclusión y la pausa de Animación. No representa un estilo, horario ni taller programado.
 
+La Plaza de las Banderas conserva su ID de ficha histórico; su jardín aproximado está en `levantamiento.ts` y su monumento, mástiles y palmeras son modelos de ambientación en `scene.ts`.
+
 Los IDs generados tienen la forma `edificio-hNNN`. Cuando una ficha manual ya usa la huella, conserva su ID y recibe el código como alias. Las partes A y B de H012 y H013 comparten ficha y selección cuando tienen el mismo nombre. El pin está dentro de una de las partes. `node scripts/plano-huellas.mjs` actualiza el registro CSV y el plano SVG con los mismos nombres del visor.
 
 ## Próximas extensiones
