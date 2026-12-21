@@ -212,7 +212,19 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   await page.goto('./?lugar=quiosco-electronica');
   await expect(page.getByRole('heading', { name: 'Quiosco', exact: true })).toBeVisible();
   await expect(page.getByText(/vende útiles de escritorio y bebidas/)).toBeVisible();
-  await expect(page.locator('.map-highlight polygon')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver quiosco', exact: true })).toBeVisible();
+  await expect(page.locator('.map-highlight circle')).toBeVisible();
+  // Sin etiquetas ni ficha abierta, tocar el techo del propio modelo vuelve a abrirla.
+  for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Acercar' }).click();
+  await page.getByRole('button', { name: 'Cerrar ficha' }).click();
+  const map = page.getByRole('region', { name: 'Maqueta interactiva' });
+  const box = await map.boundingBox();
+  expect(box).not.toBeNull();
+  const baseScale = Math.min(box!.width / (box!.width < 620 ? 555 : 875), box!.height / 525);
+  const zoom = 1.65 * 1.23 ** 3;
+  await map.click({ position: { x: box!.width / 2, y: box!.height / 2 - 2.66 * 0.9 * baseScale * zoom } });
+  await expect(page.getByRole('heading', { name: 'Quiosco', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\?lugar=quiosco-electronica$/);
 
   await page.goto('./?lugar=edificio-h012');
   await expect(page.getByRole('heading', { name: 'Facultad de Agronomía · H012' })).toBeVisible();
@@ -221,6 +233,22 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   await page.goto('./?lugar=unidad-ejecutora-inversiones');
   await expect(page.getByRole('heading', { name: 'Unidad Ejecutora de Inversiones' })).toBeVisible();
   await expect(page.locator('.map-pin')).toHaveCount(0);
+
+  await page.goto('./?lugar=decanato-medicina-humana');
+  await expect(page.getByRole('heading', { name: 'Decanato de la Facultad de Medicina Humana' })).toBeVisible();
+  await expect(page.locator('.map-highlight polygon')).toBeVisible();
+
+  await page.goto('./?lugar=museo-historia-natural');
+  await expect(page.getByRole('heading', { name: 'Museo de Historia Natural' })).toBeVisible();
+  await expect(page.locator('.map-highlight polygon')).toBeVisible();
+  for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Acercar' }).click();
+  await page.getByRole('button', { name: 'Cerrar ficha' }).click();
+  const museumMap = page.getByRole('region', { name: 'Maqueta interactiva' });
+  const museumBox = await museumMap.boundingBox();
+  expect(museumBox).not.toBeNull();
+  const museumBaseScale = Math.min(museumBox!.width / (museumBox!.width < 620 ? 555 : 875), museumBox!.height / 525);
+  await museumMap.click({ position: { x: museumBox!.width / 2, y: museumBox!.height / 2 - 3.1 * museumBaseScale * 1.65 * 1.23 ** 3 } });
+  await expect(page.getByRole('heading', { name: 'Museo de Historia Natural' })).toBeVisible();
 });
 
 test('anima carros y personas en el canvas sin errores de consola', async ({ page }) => {

@@ -15,12 +15,13 @@ export const fieldBuildings: readonly CampusFeature[] = [{
     ]],
   },
 }, {
+  // Museo al este de H033, hacia el parque; posición y contorno aproximados.
   type: 'Feature',
-  id: 'campo-quiosco-electronica',
+  id: 'campo-museo-historia-natural',
   properties: { kind: 'building' },
   geometry: { type: 'Polygon', coordinates: [[
-    [-79.908486, -6.707573], [-79.908448, -6.707573], [-79.908448, -6.707603],
-    [-79.908486, -6.707603], [-79.908486, -6.707573],
+    [-79.907829, -6.707272], [-79.907801, -6.707272], [-79.907801, -6.707340],
+    [-79.907829, -6.707340], [-79.907829, -6.707272],
   ]] },
 }, {
   // F280 muestra el local al oeste del camino y la losa al este. El contorno es de maqueta.
@@ -36,6 +37,12 @@ export const fieldBuildings: readonly CampusFeature[] = [{
 // Sector arbolado de F075, F225 y F229. La way 551192085 sirve de referencia:
 // el césped y las copas se dibujan retirados de la calzada, sin atribuirle un uso zoológico.
 export const groveId = 'campo-arboleda-vicerrectorado';
+export const danceFloorId = 'campo-losa-danzas';
+export const flagsGardenId = 'campo-jardin-banderas';
+export const waterGardenId = 'campo-cesped-ficsa';
+export const ficsaGardenId = 'campo-jardin-h072-h073';
+// Punto aproximado señalado en la captura; no es una medición topográfica.
+export const waterTower: LonLat = [-79.906155, -6.708392];
 export const fieldGroves: readonly CampusFeature[] = [{
   type: 'Feature',
   id: groveId,
@@ -48,6 +55,46 @@ export const fieldGroves: readonly CampusFeature[] = [{
       [-79.906509, -6.706750], [-79.906565, -6.706705], [-79.906575, -6.706337],
     ]],
   },
+}, {
+  // Césped aproximado entre los edificios de FICSA; las vías se dibujan encima.
+  type: 'Feature',
+  id: ficsaGardenId,
+  properties: { kind: 'green' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.907950, -6.707910], [-79.906990, -6.707875],
+    [-79.906990, -6.708180], [-79.907410, -6.708245],
+    [-79.907930, -6.708245], [-79.907950, -6.707910],
+  ]] },
+}, {
+  type: 'Feature',
+  id: waterGardenId,
+  properties: { kind: 'green' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.906970, -6.708020], [-79.906225, -6.708035],
+    [-79.906225, -6.708068], [-79.906260, -6.708511],
+    [-79.906970, -6.708448], [-79.906970, -6.708020],
+  ]] },
+}, {
+  // Jardín aproximado alrededor de la plaza, sin modificar las vías OSM.
+  type: 'Feature',
+  id: flagsGardenId,
+  properties: { kind: 'green' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.906480, -6.706983], [-79.906115, -6.706999],
+    [-79.906110, -6.707138], [-79.906470, -6.707135],
+    [-79.906480, -6.706983],
+  ]] },
+}, {
+  // Cuadrángulo marcado frente a H056, al oeste de la Plaza del Saber.
+  // No se añaden marcas deportivas: actualmente se usa como espacio de danza.
+  type: 'Feature',
+  id: danceFloorId,
+  properties: { kind: 'court' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.907190, -6.706851], [-79.907035, -6.706837],
+    [-79.907012, -6.706962], [-79.907178, -6.706990],
+    [-79.907190, -6.706851],
+  ]] },
 }];
 
 // Claros de tierra dentro del césped; contornos de dibujo inspirados en las fotos.
@@ -77,6 +124,24 @@ export const fieldWalkways: readonly (readonly LonLat[])[] = [
   // Vereda al norte de la calzada (F225–F229), desde la curva del óvalo hacia el este.
   [[-79.906477, -6.706865], [-79.906370, -6.706869], [-79.905776, -6.706899],
     [-79.905436, -6.706915], [-79.905354, -6.706921]],
+  // Conexión gráfica desde el borde de la losa de danzas hasta la vereda junto a la pista.
+  [[-79.907095, -6.706976], [-79.907118, -6.707162]],
+];
+
+// Árboles del patio entre Agronomía H012 y H007. Posiciones y tamaños de dibujo aproximados.
+export const agronomyTrees: readonly { position: LonLat; radius: number; rise: number; pine?: boolean }[] = [
+  { position: [-79.909318, -6.707630], radius: 2.3, rise: 13, pine: true },
+  { position: [-79.909225, -6.707632], radius: 3.0, rise: 7.5 },
+];
+
+// Arbolado aproximado visto junto a H072 y H073; no indica especies ni posición medida.
+export const ficsaTrees: readonly { position: LonLat; radius: number; rise: number }[] = [
+  { position: [-79.907225, -6.708015], radius: 4.1, rise: 10 },
+  { position: [-79.907190, -6.708065], radius: 3.7, rise: 9.5 },
+  { position: [-79.907140, -6.708100], radius: 3.5, rise: 9 },
+  { position: [-79.907310, -6.708105], radius: 3.8, rise: 10 },
+  { position: [-79.907595, -6.708065], radius: 3.5, rise: 9 },
+  { position: [-79.907915, -6.708090], radius: 3.8, rise: 10 },
 ];
 
 export const fieldAccesses: readonly { position: LonLat; kind: 'rampa' | 'rebaje' }[] = [
@@ -85,4 +150,9 @@ export const fieldAccesses: readonly { position: LonLat; kind: 'rampa' | 'rebaje
   { position: [-79.906304, -6.707839], kind: 'rampa' }, // Arquitectura, 110649
   { position: [-79.905457, -6.707335], kind: 'rebaje' }, // Esquina del portón del Coliseo, 111231
   { position: [-79.904607, -6.706351], kind: 'rampa' }, // Bienestar, 114302
+  { position: [-79.909105, -6.707922], kind: 'rebaje' }, // Ciencias Biológicas H008, F140–F142; posición aproximada.
+  { position: [-79.908881, -6.708023], kind: 'rebaje' }, // Ciencias Biológicas H069, F140–F142; posición aproximada.
+  { position: [-79.909255, -6.707426], kind: 'rampa' }, // Agronomía H012A, F117–F119; posición aproximada.
+  { position: [-79.909015, -6.707503], kind: 'rampa' }, // Agronomía H012B, fotos del patio; posición aproximada.
+  { position: [-79.907796, -6.707306], kind: 'rebaje' }, // Museo, hacia el parque; posición aproximada.
 ];

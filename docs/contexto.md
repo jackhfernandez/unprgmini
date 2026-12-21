@@ -10,6 +10,8 @@ El campus empezó con un sector piloto y el resto rayado con la leyenda «Por di
 
 El entorno incluye referencias públicas fotografiadas de Lambayeque: el Parque Infantil, la Plaza de Armas y la iglesia San Pedro. Se pueden buscar y compartir, pero los recorridos desde la entrada siguen dentro del campus. Las fichas y la maqueta muestran rampas o rebajes observados sin calificarlos como trayectos accesibles completos.
 
+La losa frente a H056, cerca de la Plaza del Saber, se usa actualmente para un taller de danzas según el colaborador. Se representa sin marcas ni porterías de fútbol, con bailarines ambientales que no indican horarios ni disponibilidad.
+
 ## Referencias de producto
 
 | Proyecto | Qué aporta |

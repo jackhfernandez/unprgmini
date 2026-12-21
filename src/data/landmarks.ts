@@ -1,20 +1,21 @@
 import type { LonLat } from '../domain/campus.ts';
 
 type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
-  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula';
+  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla' | 'torre-vidrio' | 'agronomia' | 'zootecnia-patio' | 'invernadero' | 'oti-h033' | 'museo-natural';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
-  roof?: 'slate' | 'terracota' | 'marron'; trim?: 'menta' | 'gris';
+  roof?: 'slate' | 'terracota'; trim?: 'menta' | 'gris';
   /** Color del paño en `reticula`; sin valor, crema. */
   body?: 'amarillo' | 'blanco' | 'menta';
 };
 
 // Alturas de dibujo orientativas. No representan mediciones ni se muestran en las fichas.
 export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
-  // Esquina de Medicina Humana. Arte aproximado, sin vincular el Decanato.
+  // Esquina de Medicina Humana; el decanato se identifica por separado en H050.
   'osm-way-1209870900': { facade: 'mural', height: 3.9 },
   'osm-way-1209870901': { facade: 'medicina', height: 11.5, roof: 'slate' },
+  'osm-way-1209870909': { facade: 'reticula', height: 10.8, trim: 'gris', roof: 'slate' }, // H050, decanato de Medicina Humana.
   'osm-way-1209870913': { facade: 'pabellon-rojo', height: 4.6 },
   // Frente ocre de F095 junto a la vía 498416241 (H064).
   'osm-way-1209870924': { facade: 'veterinaria', height: 11.4 },
@@ -28,11 +29,25 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-708346928': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346932': { facade: 'gallery', height: 7.2, plan: 'z' },
   'osm-way-708346941': { facade: 'reticula', height: 10.8, trim: 'gris' }, // Entomología, F014–F015.
+  'osm-way-708346935': { facade: 'agronomia', height: 10.8 }, // H012A/B, tres pisos, F117–F119.
+  'osm-way-708346930': { facade: 'zootecnia-patio', height: 10.8 }, // H007, tres pisos, indicación local.
+  'osm-way-708346931': { facade: 'ciencias-biologicas', height: 10.8 }, // H008, F140–F142.
   'osm-way-708346946': { facade: 'reticula', height: 7.4, trim: 'gris' }, // Auditorio de Posgrado.
   'osm-way-708346947': { facade: 'bands', height: 15 },
   'osm-way-708346948': { facade: 'reticula', height: 11.4 }, // F252–F254, alas del patio.
   'osm-way-1209870916': { facade: 'reticula', height: 7.3 }, // Microbiología, F015.
   'osm-way-1209870922': { facade: 'reticula', height: 10.8, trim: 'menta' }, // Veterinaria H063, F103–F104.
+  'osm-way-1209870925': { facade: 'zootecnia', height: 14.4 }, // H065, cuatro pisos y escalera exterior F130–F132.
+  'osm-way-1209870926': { facade: 'biologicas-obra', height: 10.8 }, // H066, tres pisos indicados por el usuario.
+  'osm-way-1209870927': { facade: 'franjas-verticales', height: 14.4 }, // H067, cuatro pisos y fotografías aportadas.
+  'osm-way-1209870928': { facade: 'taller-acristalado', height: 7.2 }, // H068, dos pisos, F137 y F139.
+  'osm-way-1209870929': { facade: 'ciencias-biologicas', height: 10.8 }, // H069, F140–F142.
+  'osm-way-1209870895': { facade: 'arte-curvo', height: 7.2 }, // H036, dos pisos y escaleras F084, F088–F089.
+  'osm-way-1209870896': { facade: 'oti', height: 7.2 }, // H037, dos pisos y fachada F067.
+  'osm-way-1209870891': { facade: 'invernadero', height: 3.5 }, // H032, malla y cubierta inclinada.
+  'osm-way-1209870892': { facade: 'oti-h033', height: 7.2, roof: 'slate' }, // H033, dos pisos.
+  'campo-museo-historia-natural': { facade: 'museo-natural', height: 3.1, roof: 'terracota' },
+  'osm-way-1209870930': { facade: 'quimica', height: 7.2 }, // H070, dos pisos, F138 y F139.
   // Panorámicas 360° del interior (agosto–octubre de 2021) y vista satelital, como referencia visual.
   // Las estructuras coinciden; los colores de 2021 pueden haber cambiado y quedan por confirmar.
   'osm-way-708346939': { facade: 'reticula', height: 7.2, trim: 'menta' }, // H016, plaza del busto.
@@ -41,10 +56,10 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-708346943': { facade: 'reticula', height: 10.8, trim: 'menta' }, // H020, escalera exterior.
   'osm-way-708346944': { facade: 'reticula', height: 7.6, trim: 'menta' }, // H021, auditorio.
   'osm-way-1209870894': { facade: 'reticula', height: 3.6, trim: 'gris', body: 'blanco' }, // H035, bloque bajo.
-  'osm-way-708346938': { facade: 'reticula', height: 12.6, trim: 'menta' }, // H015, Ingeniería Agrícola.
+  'osm-way-708346938': { facade: 'galeria-amarilla', height: 10.8 }, // H015, tres pisos, F156.
   'osm-way-708346942': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'amarillo' }, // H019.
-  'osm-way-708346936': { facade: 'reticula', height: 4.5, trim: 'menta', body: 'amarillo' }, // H013.
-  'osm-way-1209870935': { facade: 'reticula', height: 7.2, trim: 'menta', body: 'amarillo' }, // H074.
+  'osm-way-708346936': { facade: 'laboratorios-fisica', height: 10.8 }, // H013A/B, tres pisos, fotos F112–F113 y F120–F121.
+  'osm-way-1209870935': { facade: 'torre-vidrio', height: 18, roof: 'slate' }, // H074, cinco pisos, F161.
   'osm-way-708346937': { facade: 'reticula', height: 10.8, trim: 'gris', body: 'blanco' }, // H014.
   'osm-way-708346945': { facade: 'reticula', height: 10.8, trim: 'gris', body: 'blanco' }, // H022.
   'osm-way-1209870917': { facade: 'reticula', height: 3.6, trim: 'gris', body: 'menta' }, // H058.
@@ -55,6 +70,9 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870920': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'amarillo' }, // H061.
   'osm-way-1209870921': { facade: 'reticula', height: 10.8, trim: 'menta', body: 'amarillo' }, // H062.
   'osm-way-1209870931': { facade: 'reticula', height: 10.8, trim: 'gris', body: 'blanco' }, // H071, FACFyM.
+  'osm-way-1209870932': { facade: 'reticula', height: 14.4 }, // H072, cuatro pisos.
+  'osm-way-1209870933': { facade: 'reticula', height: 10.8 }, // H073, tres pisos.
+  'osm-way-708346924': { facade: 'reticula', height: 7.2 }, // H001, dos pisos.
   // Ingeniería Mecánica y Eléctrica: panorámica de agosto de 2025 desde la vía sur.
   'osm-way-708346949': { facade: 'reticula', height: 14.4 }, // H026.
   'osm-way-708346950': { facade: 'reticula', height: 14.4 }, // H027.
@@ -65,7 +83,6 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870979': { facade: 'portico', height: 6.3, roof: 'slate' },
   'osm-way-1209870978': { facade: 'warehouse', height: 5, roof: 'terracota' },
   'campo-arquitectura': { facade: 'lamas-horizontales', height: 19, roof: 'slate' },
-  'campo-quiosco-electronica': { facade: 'portico', height: 2.8, roof: 'marron' },
   'campo-local-suta': { facade: 'portico', height: 4.3 },
   'osm-way-91235681': { facade: 'templo', height: 13.5 },
 };
@@ -125,6 +142,8 @@ export const veterinaryGarden = {
 export const entrance: LonLat = [-79.9066383, -6.706302];
 // Centro de la rotonda de la Plaza del Saber: el sendero circular de OSM (way 1209870952) tiene unos 18 m de diámetro.
 export const plazaDelSaber: LonLat = [-79.9066839, -6.7068911];
+// Posición aproximada de la plaza señalada, no una medición del monumento.
+export const plazaBanderas: LonLat = [-79.9063395, -6.7070466];
 
 export const coliseumCourtId = 'osm-way-1209870944';
 export const volleyballCourtId = 'osm-way-1582400540';
@@ -260,7 +279,8 @@ export const walkwayPlants: readonly LandmarkTree[] = [
 ];
 
 // Quiosco pequeño en el rincón al sur de 708346938, junto al final de la vía de servicio
-// 1209870934. Mismo modelo que el quiosco del almacén, de frente al sur. Sin ficha.
+// 1209870934. Modelo de fachada crema y ventanales oscuros, a partir de F159.
+// La ficha conserva el ID histórico `quiosco-electronica`, pero apunta aquí por corrección local.
 export const walkwayKiosk: { position: LonLat; tangent: readonly [number, number]; scale: number } = {
   position: [-79.9085467, -6.7074081],
   tangent: [0, 1],
@@ -353,8 +373,8 @@ export const armsPlaza = {
   // perimetral; el lado de 8 de Octubre es oblicuo) y radio de la explanada central.
   half: [36.5, 24.5], garden: [0.745, 0.74], hub: 10.5, path: 3.2,
   fountain: { radius: 3.6 },
-  // Obeliscos de las esquinas noroeste (panorámica) y sureste (pedestal en la vista satelital).
-  obelisks: [[-39.6, -26.2], [35.2, 26]],
+  // Un obelisco por esquina, según la corrección del usuario; posiciones aproximadas.
+  obelisks: [[-39.6, -26.2], [35.2, 26], [40, -26], [-40, 24]],
   // Árboles del cuadrante noroeste; la escena los refleja en los otros tres con pequeñas variaciones.
   trees: [
     { at: [-11, -19], radius: 5, rise: 9.5 }, { at: [-24, -20], radius: 4.4, rise: 8.6 },

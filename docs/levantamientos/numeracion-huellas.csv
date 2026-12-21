@@ -33,7 +33,7 @@ H031,osm-way-1209870874,"identificada","Facultad de Ingeniería Civil, Sistemas 
 H032,osm-way-1209870891,"identificada","Invernadero de la Facultad de Agronomía · H032",1
 H033,osm-way-1209870892,"identificada","Oficina de Tecnología de Información (OTI) · H033",1
 H034,osm-way-1209870893,"identificada","Unidad de Recursos Humanos · H034",1
-H035,osm-way-1209870894,"identificada","Museo de Arte Natural · H035",1
+H035,osm-way-1209870894,"pendiente de nombre","",1
 H036,osm-way-1209870895,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H036",1
 H037,osm-way-1209870896,"identificada","Oficina de Tecnología de Información (OTI) · H037",1
 H038,osm-way-1209870897,"identificada","Comedor Universitario",1
@@ -48,7 +48,7 @@ H046,osm-way-1209870905,"pendiente de nombre","",1
 H047,osm-way-1209870906,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H047",1
 H048,osm-way-1209870907,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H048",1
 H049,osm-way-1209870908,"identificada","Facultad de Medicina Humana · H049",1
-H050,osm-way-1209870909,"identificada","Facultad de Medicina Humana · H050",1
+H050,osm-way-1209870909,"identificada","Decanato de la Facultad de Medicina Humana · H050",1
 H051,osm-way-1209870910,"identificada","Grados y Títulos · H051",1
 H052,osm-way-1209870911,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H052",1
 H053,osm-way-1209870912,"identificada","Facultad de Ciencias Histórico Sociales y Educación — Arte (FACHSE) · H053",1
@@ -72,7 +72,7 @@ H070,osm-way-1209870930,"identificada","Facultad de Ingeniería Química e Indus
 H071,osm-way-1209870931,"identificada","Facultad de Ciencias Físicas y Matemáticas (FACFyM) · H071",1
 H072,osm-way-1209870932,"identificada","Facultad de Ingeniería Civil, Sistemas y Arquitectura (FICSA) · H072",1
 H073,osm-way-1209870933,"identificada","Facultad de Ingeniería Civil, Sistemas y Arquitectura (FICSA) · H073",1
-H074,osm-way-1209870935,"pendiente de nombre","",1
+H074,osm-way-1209870935,"identificada","Facultad de Ingeniería Agrícola · H074",1
 H075,osm-way-1209870942,"identificada","Rectorado / Vicerrectorado",1
 H076,osm-way-1209870954,"identificada","Editorial Universitaria · H076",1
 H077,osm-way-1209870955,"pendiente de nombre","",1
@@ -83,5 +83,6 @@ H081,osm-way-1209870977,"retirada","",1
 H082,osm-way-1209870978,"identificada","Gimnasio",1
 H083,osm-way-1209870979,"identificada","Biblioteca",1
 H084,campo-arquitectura,"contorno aproximado","Edificio nuevo de Arquitectura",1
-H085,campo-quiosco-electronica,"contorno aproximado","Quiosco",1
+H085,campo-quiosco-electronica,"retirada","",0
 H086,campo-local-suta,"contorno aproximado","Local del SUTA",1
+H087,campo-museo-historia-natural,"contorno aproximado","Museo de Historia Natural",1

@@ -649,6 +649,29 @@ export function drawPersonModel(context: CanvasRenderingContext2D, pose: Pose, p
   drawModel(context, personModel(palette, phase), pose, { shadow: palette.shadow });
 }
 
+/** Paso de baile ambiental: brazos abiertos y alternados, sin representar una danza específica. */
+export function dancerModel(palette: PersonPalette, phase: number): Model {
+  const base = personModel(palette, phase);
+  const swing = Math.sin(phase);
+  const arm = (side: 1 | -1): Block => {
+    const lift = 0.16 * side * swing;
+    const outer = side * (0.48 + 0.12 * Math.cos(phase));
+    return {
+      u: [-0.08, 0.08],
+      v: side > 0 ? [0.27, outer + 0.1] : [outer - 0.1, -0.27],
+      z: [1.08 + lift, 1.28 + lift],
+      layer: 2,
+      color: palette.shirt,
+      decals: [{ face: 'front', span: side > 0 ? [outer - 0.04, outer + 0.1] : [outer - 0.1, outer + 0.04], z: [1.08 + lift, 1.28 + lift], color: palette.skin }],
+    };
+  };
+  return { ...base, blocks: [base.blocks[0], base.blocks[1], arm(1), arm(-1), ...base.blocks.slice(4)] };
+}
+
+export function drawDancerModel(context: CanvasRenderingContext2D, pose: Pose, phase: number, palette: PersonPalette) {
+  drawModel(context, dancerModel(palette, phase), pose, { shadow: palette.shadow });
+}
+
 // --- Sprites de peatones -------------------------------------------------------
 
 export const PERSON_SPRITE_DIRECTIONS = 16;

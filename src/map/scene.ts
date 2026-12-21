@@ -1,10 +1,10 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
   armsPlaza, buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, comedorGate, courtyardShrine, drinkingFountain, entrance,
-  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
+  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaBanderas, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
   sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
-import { fieldAccesses, fieldSurfaces, fieldWalkways, groveClearings, groveId, type FieldSurface } from '../data/levantamiento.ts';
+import { agronomyTrees, danceFloorId, ficsaGardenId, ficsaTrees, fieldAccesses, fieldSurfaces, fieldWalkways, flagsGardenId, groveClearings, groveId, waterGardenId, waterTower, type FieldSurface } from '../data/levantamiento.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, pavilionLayout, stairFootprint, stairSize, toLocal, toPlan,
   type PavilionGallerySpec, type PavilionLayout, type PavilionWing, type Stair,
@@ -22,7 +22,7 @@ import {
 
 export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number; urban?: true };
 type Street = { id: string; points: Point[]; surface?: FieldSurface } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
-type Tree = { position: Point; radius: number; rise: number; palm?: boolean; shrub?: boolean; red?: boolean; whiteTrunk?: boolean };
+type Tree = { position: Point; radius: number; rise: number; palm?: boolean; pine?: boolean; shrub?: boolean; red?: boolean; whiteTrunk?: boolean };
 const plazaPathId = 'osm-way-1209870952';
 const childrenParkId = 'osm-relation-1338542';
 const armsPlazaId = 'osm-relation-1337429';
@@ -121,6 +121,14 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
     ? [{ id: 'vereda-comedor', kind: 'path', highway: 'footway', surface: 'concreto', points: comedor.sidewalk }]
     : [];
   const trees = plantTrees(areas, [...streets, ...passages, ...sidewalks], coverage, plaza?.perimeter, [...patches, arrivalArea]);
+  const tank = toWorld(waterTower);
+  for (let index = trees.length - 1; index >= 0; index--) {
+    if (Math.hypot(trees[index].position[0] - tank[0], trees[index].position[1] - tank[1]) < 8) trees.splice(index, 1);
+  }
+  const [flagsX, flagsY] = toWorld(plazaBanderas);
+  for (const [dx, dy, rise] of [[-13, 2, 11], [-10, 8, 9], [9, 8, 11], [16, 5, 9], [3, 10, 8]]) {
+    trees.push({ position: [flagsX + dx, flagsY + dy], radius: 3.1, rise, palm: true });
+  }
   const pavilion = areas.find(({ id }) => id === pavilionCourtyard.building);
   const courtyard = pavilion && makePavilionCourtyard(pavilion);
   if (courtyard) trees.push(...courtyard.trees);
@@ -287,7 +295,7 @@ const colors = {
     path: '#eee1c8', curb: '#aba08a', stripe: '#d8c9a7', shadow: '#6f63514a',
     window: '#505d5e', glint: '#f0e4cc', foliage: '#54724f', foliageLight: '#90a374', redLeaf: '#843e3a', redLight: '#be6943',
     ochre: '#b68a50', facadeOchre: '#c49346', ochreShade: '#a47639', plaster: '#e2dac9', plasterShade: '#bdb4a4',
-    mint: '#a3bda4', mintShade: '#799582', terracotta: '#a56453', brownRoof: '#795340',
+    mint: '#a3bda4', mintShade: '#799582', terracotta: '#a56453',
     slate: '#67767d', slateShade: '#45535a', stone: '#d4c9af', lamp: '#fff2d3', passage: '#3a342e',
     yellow: '#f4c84e', yellowShade: '#dca737', galleryWall: '#c2b191', door: '#513c32',
     galleryBack: '#636b68', galleryDark: '#3f4a4d', galleryGlow: 'rgba(255,232,175,0)',
@@ -302,7 +310,7 @@ const colors = {
     path: '#89806a', curb: '#5e5e53', stripe: '#938269', shadow: '#14262c75',
     window: '#dfaa69', glint: '#afa080', foliage: '#3a5d55', foliageLight: '#597a66', redLeaf: '#512e39', redLight: '#845044',
     ochre: '#8e6948', facadeOchre: '#8e6948', ochreShade: '#6e533c', plaster: '#817c75', plasterShade: '#645e59',
-    mint: '#5c7a6d', mintShade: '#456054', terracotta: '#66464b', brownRoof: '#503c36',
+    mint: '#5c7a6d', mintShade: '#456054', terracotta: '#66464b',
     slate: '#4e5e69', slateShade: '#364651', stone: '#777268', lamp: '#f4c983', passage: '#141b20',
     yellow: '#a67d37', yellowShade: '#806133', galleryWall: '#655947', door: '#342d2a',
     galleryBack: '#303b42', galleryDark: '#263139', galleryGlow: 'rgba(223,170,105,0.22)',
@@ -525,7 +533,303 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const h = area.height;
     const [u0, v0] = layout ? toLocal(layout, area.ring[index]) : [0, 0];
     const [u1, v1] = layout ? toLocal(layout, area.ring[next]) : [0, 0];
-    if (length > 3 && facade === 'mural') {
+    if (length > 3 && facade === 'biologicas-obra') {
+      // H066: volumen blanco de vanos altos y ala de obra con paños crema.
+      // Las caras del patio se asignan de forma aproximada a partir de la foto.
+      const east = area.ring[next][0] - area.ring[index][0];
+      const south = area.ring[next][1] - area.ring[index][1];
+      const innerLong = south < -20;
+      const innerWing = east < -15;
+      const white = lit ? palette.white : palette.whiteShade;
+      const cream = lit ? palette.plaster : palette.plasterShade;
+      strip(0, 1, 0, h, white);
+      if (innerLong || (!innerWing && Math.abs(east) > 10)) {
+        strip(0, 1, 0, h * 0.34, cream);
+        strip(0.06, 0.94, h * 0.72, h * 0.84, palette.galleryDark);
+        if (detailed) {
+          for (let i = 1; i < 5; i++) {
+            const t = 0.06 + i * 0.88 / 5;
+            strip(t - 0.008, t + 0.008, h * 0.72, h * 0.84, white);
+          }
+          for (const z of [0.43, 0.48, 0.53, 0.58]) {
+            strip(0.04, 0.96, h * z, h * z + 0.07, palette.stone);
+          }
+        }
+      } else if (innerWing) {
+        // Dos galerías oscuras sin carpintería y un tramo crema con lamas.
+        strip(0, 0.27, 0, h, cream);
+        for (let floor = 0; floor < 3; floor++) {
+          const low = floor * h / 3 + 0.55;
+          const high = (floor + 1) * h / 3 - 0.45;
+          strip(0.04, 0.23, low + 0.35, high, palette.galleryDark);
+          strip(0.31, 0.95, low, high, palette.galleryDark);
+          for (const post of [0.32, 0.56, 0.79, 0.94]) {
+            strip(post - 0.012, post + 0.012, low, high, white);
+          }
+          if (detailed) for (let i = 1; i <= 2; i++) {
+            const z = low + (high - low) * i / 3;
+            strip(0.04, 0.23, z, z + 0.1, cream);
+          }
+        }
+      }
+    } else if (length > 3 && facade === 'invernadero') {
+      // Malla gris translúcida representada con paños y montantes sobre un zócalo amarillo.
+      strip(0, 1, 0, h, palette.galleryBack);
+      strip(0, 1, 0, 0.8, lit ? palette.wallYellow : palette.wallYellowShade);
+      const bays = Math.max(2, Math.round(length / 2.5));
+      for (let bay = 0; bay <= bays; bay++) {
+        const t = bay / bays;
+        strip(Math.max(0, t - 0.08 / length), Math.min(1, t + 0.08 / length), 0.8, h, palette.slate);
+      }
+      strip(0, 1, h * 0.6, h * 0.6 + 0.12, palette.slate);
+    } else if (length > 3 && facade === 'oti-h033') {
+      const white = lit ? palette.white : palette.whiteShade;
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      strip(0, 1, 0, h, white);
+      strip(0, 1, h - 0.85, h, yellow);
+      strip(0.12, 0.9, 1, 2.8, palette.galleryDark);
+      strip(0.12, 0.2, 0.1, 2.8, palette.galleryDark);
+    } else if (length > 3 && facade === 'museo-natural') {
+      // Letrero sugerido bajo la reja; no implica horarios ni apertura.
+      strip(0, 1, 0, h, slate);
+      strip(0.06, 0.94, 0.3, 1.05, lit ? palette.white : palette.whiteShade);
+      strip(0.08, 0.92, 1.2, h - 0.35, palette.galleryDark);
+      if (detailed) for (let bar = 1; bar < 12; bar++) {
+        const t = 0.08 + 0.84 * bar / 12;
+        strip(t, t + 0.07 / length, 1.2, h - 0.35, palette.slate);
+      }
+      strip(0.2, 0.8, 0.62, 0.72, palette.galleryDark);
+    } else if (length > 3 && facade === 'zootecnia-patio') {
+      // H007: marcos amarillos, paños crema casi ciegos y ventanas oscuras.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const bays = Math.max(1, Math.round(length / 5.5));
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        for (let bay = 0; bay < bays; bay++) {
+          const a = (bay + 0.06) / bays;
+          const b = (bay + 0.94) / bays;
+          strip(a, b, z + 0.17, z + 3.3, white);
+          if (length > 10) strip(a + 0.04 / bays, b - 0.04 / bays, z + 2.2, z + 3.15, palette.galleryDark);
+        }
+      }
+    } else if (length > 3 && facade === 'agronomia') {
+      // H012: marcos y alero amarillos, paños crema, rejas y ventanas altas oscuras.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const bays = Math.max(1, Math.round(length / 5));
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        for (let bay = 0; bay < bays; bay++) {
+          const a = (bay + 0.06) / bays;
+          const b = (bay + 0.94) / bays;
+          strip(a, b, z + 0.16, z + 3.25, white);
+          const low = floor === 0 ? z + 1.9 : z + 2.55;
+          strip(a, b, low, z + 3.2, palette.galleryDark);
+          if (detailed && floor < 2) for (let bar = 1; bar < 7; bar++) {
+            const t = a + (b - a) * bar / 7;
+            strip(t, t + 0.08 / length, low, z + 3.2, slate);
+          }
+          if (floor === 0 && bay % 2 === 0) strip(a + 0.04, a + 0.13, z + 0.16, z + 1.9, palette.terracotta);
+        }
+        if (floor === 0) strip(0, 1, z + 3.05, z + 3.6, yellow);
+      }
+    } else if (length > 3 && facade === 'torre-vidrio') {
+      // H074: cuerpo amarillo y crema con un paño acristalado continuo de cinco pisos.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const east = area.ring[next][0] - area.ring[index][0];
+      const south = area.ring[next][1] - area.ring[index][1];
+      strip(0, 1, 0, h, yellow);
+      if (Math.abs(south) > Math.abs(east)) {
+        strip(0.08, 0.32, 0, h, white);
+        strip(0.32, 0.82, 0.2, h - 1.2, palette.galleryDark);
+        if (detailed) {
+          for (let row = 1; row < 10; row++) {
+            const z = 0.2 + (h - 1.4) * row / 10;
+            strip(0.32, 0.82, z, z + 0.1, slate);
+          }
+          for (const t of [0.445, 0.57, 0.695]) strip(t, t + 0.007, 0.2, h - 1.2, slate);
+        }
+      } else {
+        strip(0.27, 0.76, 0.45, h - 3.2, white);
+        strip(0.85, 0.93, 0.5, h - 1.1, slate);
+      }
+    } else if (length > 3 && facade === 'galeria-amarilla') {
+      // H015: tres niveles, galerías oscuras y antepechos amarillos continuos.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        strip(0.06, 0.94, z + 0.2, z + 3.2, palette.galleryDark);
+        if (floor === 0) strip(0.06, 0.94, z + 0.15, z + 1.25, white);
+        else strip(0.02, 0.98, z + 0.1, z + 1.65, yellow);
+        if (detailed) {
+          for (const t of [0.33, 0.66]) strip(t - 0.012, t + 0.012, z + 1.65, z + 3.2, yellow);
+          if (floor > 0) strip(0.06, 0.94, z + 1.7, z + 1.8, palette.galleryDark);
+        }
+      }
+      strip(0, 1, h - 0.4, h, yellow);
+    } else if (length > 3 && facade === 'oti') {
+      // Dos niveles con marcos amarillos, antepechos crema y bandas grises horizontales.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 2; floor++) {
+        const z = floor * h / 2;
+        strip(0.04, 0.96, z + 0.15, z + 3.05, white);
+        strip(0.04, 0.96, z + 1.4, z + 3.0, palette.galleryDark);
+        if (detailed) {
+          const bays = Math.max(2, Math.round(length / 3.5));
+          for (let bay = 1; bay < bays; bay++) {
+            const t = bay / bays;
+            strip(t - 0.012, t + 0.012, z + 0.15, z + 3.0, yellow);
+            strip(t - 0.005, t + 0.005, z + 1.4, z + 3.0, white);
+          }
+          strip(0.04, 0.96, z + 2.15, z + 2.23, white);
+        }
+      }
+      strip(0, 1, 3.35, 3.72, slate);
+      strip(0, 1, h - 0.65, h, slate);
+    } else if (length > 3 && facade === 'arte-curvo') {
+      // H036: galería curva de dos niveles, paños crema y antepecho ocre.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, white);
+      strip(0.05, 0.95, 1.55, 3.1, palette.galleryDark);
+      strip(0.05, 0.95, 4.5, 6.85, palette.galleryDark);
+      strip(0, 1, 3.55, 4.55, yellow);
+      strip(0, 1, h - 0.35, h, yellow);
+      if (detailed) for (let i = 1; i < 4; i++) {
+        const t = i / 4;
+        strip(t - 0.008, t + 0.008, 1.55, 3.1, white);
+        strip(t - 0.008, t + 0.008, 4.5, 6.85, white);
+      }
+    } else if (length > 3 && facade === 'zootecnia') {
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const lengthWorld = Math.hypot(
+        area.ring[next][0] - area.ring[index][0],
+        area.ring[next][1] - area.ring[index][1],
+      );
+      strip(0, 1, 0, h, yellow);
+      for (let floor = 0; floor < 4; floor++) {
+        const low = floor * h / 4 + 0.22;
+        const high = (floor + 1) * h / 4 - 0.32;
+        if (lengthWorld > 14) {
+          for (let bay = 0; bay < 3; bay++) {
+            const a = (bay + 0.05) / 3;
+            const b = (bay + 0.95) / 3;
+            strip(a, b, low, high, white);
+            strip(a + 0.025, b - 0.025, low + 1.85, high - 0.15, palette.galleryDark);
+          }
+        } else {
+          strip(0.32, 0.68, low + 1.65, high - 0.2, palette.galleryDark);
+        }
+      }
+    } else if (length > 3 && (facade === 'laboratorios-fisica' || facade === 'ciencias-biologicas')) {
+      // H013: marcos amarillos, paños crema y grises y ventanas altas con rejas.
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      const longSide = Math.hypot(
+        area.ring[next][0] - area.ring[index][0],
+        area.ring[next][1] - area.ring[index][1],
+      ) > 15;
+      strip(0, 1, 0, h, yellow);
+      const bays = longSide ? Math.max(2, Math.round(length / 5)) : 1;
+      for (let floor = 0; floor < 3; floor++) {
+        const z = floor * h / 3;
+        for (let bay = 0; bay < bays; bay++) {
+          const left = (bay + 0.06) / bays;
+          const right = (bay + 0.94) / bays;
+          const panel = longSide && floor > 0 && (floor + bay) % 2 === 0 ? slate : white;
+          strip(left, right, z + 0.15, z + 3.24, panel);
+          if (longSide) {
+            strip(left, right, z + 2.55, z + 3.3, palette.galleryDark);
+            strip(left, right, z + 2.5, z + 2.62, slate);
+            if (detailed) for (let bar = 1; bar < 7; bar++) {
+              const t = left + (right - left) * bar / 7;
+              strip(t, t + 0.08 / length, z + 2.62, z + 3.3, slate);
+            }
+          }
+        }
+      }
+      if (facade === 'ciencias-biologicas' && area.id === 'osm-way-708346931'
+        && area.ring[next][0] - area.ring[index][0] < -12) {
+        // Rótulo sugerido; ubicación y correspondencia exacta de la escalera quedan por verificar.
+        strip(0.28, 0.72, 6.8, 8.3, white);
+        strip(0.34, 0.66, 7.65, 7.86, palette.galleryDark);
+        strip(0.38, 0.62, 7.15, 7.36, palette.galleryDark);
+      }
+    } else if (length > 3 && (facade === 'taller-acristalado' || facade === 'quimica')) {
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, yellow);
+      const bays = Math.max(1, Math.round(length / 5));
+      for (let bay = 0; bay < bays; bay++) {
+        const left = (bay + 0.05) / bays;
+        const right = (bay + 0.95) / bays;
+        for (let floor = 0; floor < 2; floor++) {
+          const z = floor * h / 2;
+          strip(left, right, z + 0.2, z + 3.35, white);
+          if (facade === 'taller-acristalado' && floor === 1) {
+            strip(left, right, z + 0.12, z + 3.35, palette.galleryDark);
+            if (detailed) for (let bar = 1; bar < 4; bar++) {
+              const t = left + (right - left) * bar / 4;
+              strip(t, t + 0.09 / length, z + 0.12, z + 3.35, slate);
+            }
+          } else if (facade === 'quimica') {
+            strip(left, right, z + 2.15, z + 3.28, palette.galleryDark);
+            if (floor === 1 && bay % 2 === 0) strip(left, right, z + 0.3, z + 2.1, slate);
+          }
+        }
+      }
+      if (facade === 'taller-acristalado' && length > 12) {
+        strip(0.08, 0.23, h / 2, h - 0.25, slate);
+        strip(0.11, 0.20, h / 2 + 0.5, h - 0.65, palette.galleryDark);
+        strip(0.08, 0.23, 0, h / 2 - 0.1, palette.passage);
+      }
+    } else if (length > 3 && facade === 'franjas-verticales') {
+      // H067: una cara acristalada con aletas; la contigua es una retícula casi ciega.
+      // La pista pasa al sur: el tramo occidental-oriental de esa cara recibe los ventanales.
+      const east = area.ring[next][0] - area.ring[index][0];
+      const glazed = east > 15;
+      const yellow = lit ? palette.wallYellow : palette.wallYellowShade;
+      const white = lit ? palette.white : palette.whiteShade;
+      strip(0, 1, 0, h, yellow);
+      if (glazed) {
+        strip(0.06, 0.94, 0.35, h - 0.35, white);
+        for (let bay = 0; bay < 4; bay++) {
+          const left = 0.1 + bay * 0.205;
+          const right = left + 0.17;
+          strip(left, right, 0.65, h - 0.8, palette.galleryDark);
+          for (let fin = 1; fin <= 3; fin++) {
+            const t = left + (right - left) * fin / 4;
+            strip(t - 0.005, t + 0.005, 0.65, h - 0.8, slate);
+            for (let floor = 1; floor < 4; floor++) {
+              const z = floor * h / 4;
+              strip(t - 0.012, t + 0.012, z - 0.32, z + 0.35, white);
+            }
+          }
+        }
+      } else {
+        for (let floor = 0; floor < 4; floor++) {
+          for (let bay = 0; bay < 3; bay++) {
+            const left = 0.06 + bay * 0.3;
+            strip(left, left + 0.26, floor * h / 4 + 0.3, (floor + 1) * h / 4 - 0.3, white);
+          }
+        }
+        if (detailed) {
+          // Bajantes grises observadas sobre el paño lateral.
+          for (const t of [0.48, 0.76]) strip(t, t + 0.012, 0.4, h - 0.15, slate);
+          strip(0.36, 0.58, h * 0.25, h * 0.31, palette.galleryDark);
+          strip(0.36, 0.58, h * 0.50, h * 0.56, palette.galleryDark);
+        }
+      }
+    } else if (length > 3 && facade === 'mural') {
       // Paño en gris hacia el jardín, con un motivo geométrico original.
       strip(0, 1, 0, 0.35, palette.slateShade);
       if (area.ring[next][0] - area.ring[index][0] > 15) {
@@ -836,8 +1140,77 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     }
     return;
   }
+  if (facade === 'agronomia' && area.ring[0][0] < toWorld([-79.9092, -6.7075])[0]
+    && orderWallFaces(base, signedArea).includes(2)) {
+    // Escalera exterior gris del bloque occidental de H012, hacia el patio de H007.
+    const [east, south] = toWorld([-79.909245, -6.707581]);
+    const point = (x: number, y: number, z: number): Point => project([east + x, south + y], turn, z);
+    for (let floor = 0; floor < 2; floor++) {
+      const bottom = floor * 3.6;
+      const from = floor % 2 === 0 ? -2.4 : 2.4;
+      const to = -from;
+      fill(context, [
+        point(from, 1.8, bottom), point(to, 1.8, bottom + 3.6),
+        point(to, 1.8, bottom + 4.3), point(from, 1.8, bottom + 0.7),
+      ], palette.slate);
+      fill(context, [
+        point(to, -0.6, bottom + 3.6), point(to, 1.8, bottom + 3.6),
+        point(to, 1.8, bottom + 4.3), point(to, -0.6, bottom + 4.3),
+      ], palette.slateShade);
+      segment(context, [point(from, 1.8, bottom + 0.8), point(to, 1.8, bottom + 4.4)], palette.galleryDark, 0.18);
+    }
+  }
+  if (facade === 'arte-curvo' && orderWallFaces(base, signedArea).some((index) => index >= 1 && index <= 5)) {
+    // Dos tramos rectos exteriores hacia H061, con posiciones aproximadas.
+    for (const [longitude, latitude] of [[-79.909798, -6.706176], [-79.909604, -6.706128]]) {
+      const [east, south] = toWorld([longitude, latitude]);
+      const point = (x: number, y: number, z: number): Point => project([east + x, south + y], turn, z);
+      fill(context, [point(-1, 3, 0), point(-1, -1.5, 3.6), point(1, -1.5, 3.6), point(1, 3, 0)], palette.stone);
+      fill(context, [point(-1, 3, 0), point(-1, -1.5, 3.6), point(-1, -1.5, 4.3), point(-1, 3, 0.7)], palette.slate);
+      segment(context, [point(-1, 3, 0.8), point(-1, -1.5, 4.4)], palette.galleryDark, 0.18);
+      if (detailed) for (let step = 1; step < 12; step++) {
+        const t = step / 12;
+        segment(context, [point(-1, 3 - 4.5 * t, 3.6 * t), point(1, 3 - 4.5 * t, 3.6 * t)], palette.curb, 0.12);
+      }
+    }
+  }
+  if (facade === 'zootecnia' && orderWallFaces(base, signedArea).includes(2)) {
+    // Escalera exterior de tres tramos y descansos dentro del retranqueo occidental de H065.
+    // Ubicación y tamaño son aproximados; se conserva la huella OSM sin modificar.
+    const [east, south] = toWorld([-79.909648, -6.707868]);
+    const point = (x: number, y: number, z: number): Point => project([east + x, south + y], turn, z);
+    const panel = (points: readonly (readonly [number, number, number])[], color: string) =>
+      fill(context, points.map(([x, y, z]) => point(x, y, z)), color);
+    panel([[-1, -2.7, 0], [0.3, -2.7, 0], [0.3, -2.7, 12.5], [-1, -2.7, 12.5]], palette.plasterShade);
+    for (let floor = 0; floor < 3; floor++) {
+      const bottom = floor * 3.6;
+      const from = floor % 2 === 0 ? -2.5 : 2.5;
+      const to = -from;
+      panel([[-1.8, from, bottom], [-1.8, to, bottom + 3.6], [-1.8, to, bottom + 4.25], [-1.8, from, bottom + 0.65]], palette.slate);
+      panel([[-1.8, to, bottom + 3.6], [0.8, to, bottom + 3.6], [0.8, to, bottom + 4.25], [-1.8, to, bottom + 4.25]], palette.slateShade);
+      segment(context, [point(-1.8, from, bottom + 0.72), point(-1.8, to, bottom + 4.32)], palette.galleryDark, 0.17);
+    }
+    panel([[-2.2, -3, 13.25], [1.1, -3, 13.25], [1.1, 3, 13.25], [-2.2, 3, 13.25]], palette.white);
+  }
+  if (facade === 'invernadero' && area.ring.length === 4) {
+    // Cumbrera sobre el eje largo de la huella; conserva las paredes de malla.
+    const [a, b, c, d] = area.ring;
+    const midpoint = (p: Point, q: Point): Point => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const ab = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const bc = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const [left, right, ridgeA, ridgeB]: [Point[], Point[], Point, Point] = ab > bc
+      ? [[a, b], [d, c], midpoint(a, d), midpoint(b, c)]
+      : [[b, c], [a, d], midpoint(a, b), midpoint(d, c)];
+    const ridge = [project(ridgeA, turn, area.height + 1.7), project(ridgeB, turn, area.height + 1.7)];
+    for (const side of [left, right]) {
+      const ends = side.map((point) => project(point, turn, area.height));
+      fill(context, [ends[0], ends[1], ridge[1], ridge[0]], palette.galleryBack);
+      segment(context, [ends[0], ridge[0], ridge[1], ends[1]], palette.slate, 0.22);
+    }
+    return;
+  }
   const roof = art?.roof === 'slate' ? palette.slate : art?.roof === 'terracota' ? palette.terracotta
-    : art?.roof === 'marron' ? palette.brownRoof : facade ? palette.plaster : palette.stone;
+    : facade ? palette.plaster : palette.stone;
   fill(context, top, roof);
   segment(context, [...top, top[0]], art?.roof === 'slate' ? palette.slateShade : palette.border, 0.9);
   if (detailed) {
@@ -1243,7 +1616,6 @@ function paintUrbanPark(context: CanvasRenderingContext2D, park: Area, turn: num
 
 /** Paseos de la Plaza de Armas: ejes y diagonales desde la explanada central hasta el borde de los jardines. */
 export function armsPlazaWalks(beds: readonly Point[]): Point[][] {
-  const [halfX, halfY] = armsPlaza.half;
   const width = armsPlaza.path / 2;
   // Distancia desde el centro hasta el borde de los jardines en la dirección (ux, uy).
   const edge = (ux: number, uy: number) => {
@@ -1260,7 +1632,7 @@ export function armsPlazaWalks(beds: readonly Point[]): Point[][] {
     return best;
   };
   const walks: Point[][] = [];
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [halfX, halfY], [-halfX, -halfY], [halfX, -halfY], [-halfX, halfY]]) {
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const length = Math.hypot(dx, dy);
     const [ux, uy] = [dx / length, dy / length];
     const reach = edge(ux, uy) + 0.8;
@@ -1521,6 +1893,7 @@ function plantTrees(
   };
   const trees: Tree[] = [];
   for (const area of areas.filter(({ kind, urban }) => kind === 'green' && !urban)) {
+    if (area.id === flagsGardenId || area.id === waterGardenId || area.id === ficsaGardenId) continue; // Vegetación manual o arbolado existente.
     const xs = area.ring.map(([x]) => x);
     const ys = area.ring.map(([, y]) => y);
     const left = Math.min(...xs);
@@ -1553,6 +1926,14 @@ function plantTrees(
   for (const tree of landmarkTrees) {
     const position = toWorld(tree.position);
     if (isClear(position)) trees.push({ position, radius: tree.radius, rise: tree.rise });
+  }
+  for (const tree of agronomyTrees) {
+    const position = toWorld(tree.position);
+    if (isClear(position)) trees.push({ ...tree, position });
+  }
+  for (const tree of ficsaTrees) {
+    const position = toWorld(tree.position);
+    if (isClear(position)) trees.push({ ...tree, position });
   }
   return trees;
 }
@@ -1593,7 +1974,18 @@ function hedgeFootways(areas: readonly Area[], streets: readonly Street[]): Tree
 }
 
 function treeCanopy(x: number, y: number, tree: Tree, turn: number, swayX = 0, swayY = 0) {
-  const { radius, rise, palm, position } = tree;
+  const { radius, rise, palm, pine, position } = tree;
+  if (pine) {
+    // Pisos de ramas estrechos, con el tronco visible entre los niveles.
+    return Array.from({ length: 6 }, (_, index) => {
+      const fraction = index / 5;
+      const sway = 0.35 + fraction * 0.65;
+      return {
+        x: x + swayX * sway, y: y - rise * (0.35 + fraction * 0.62) + swayY * sway,
+        rx: radius * (1 - fraction * 0.78), ry: 0.38 + radius * 0.1, rotation: 0,
+      };
+    });
+  }
   if (palm) {
     return Array.from({ length: 7 }, (_, index) => {
       const angle = index / 7 * Math.PI * 2 + position[0];
@@ -1652,6 +2044,63 @@ function paintTrees(context: CanvasRenderingContext2D, trees: ReturnType<typeof 
 
 // Monumento de la Plaza del Saber: arte aproximado a partir de fotos.
 const monumentBronze = '#3f4446';
+
+// Figura y mástiles sin banderas: arte esquemático basado en las fotos.
+function flagsMonumentModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-1.3, 1.3], v: [-1.3, 1.3] },
+    blocks: [
+      { u: [-1.3, 1.3], v: [-1.3, 1.3], z: [0, 0.35], layer: 0, color: palette.stone },
+      { u: [-0.85, 0.85], v: [-0.85, 0.85], z: [0.35, 2.4], layer: 1, color: palette.plasterShade },
+      { u: [-1, 1], v: [-1, 1], z: [2.4, 2.7], layer: 2, color: palette.plaster },
+      { u: [-0.38, 0.38], v: [-0.28, 0.28], z: [2.7, 4.25], layer: 3, color: monumentBronze },
+      { u: [-0.23, 0.23], v: [-0.22, 0.22], z: [4.25, 4.7], layer: 4, color: monumentBronze },
+    ],
+  };
+}
+
+function flagMastModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-0.35, 0.35], v: [-0.35, 0.35] },
+    blocks: [
+      { u: [-0.35, 0.35], v: [-0.35, 0.35], z: [0, 0.3], layer: 0, color: palette.slateShade },
+      { u: [-0.06, 0.06], v: [-0.06, 0.06], z: [0.3, 7.5], layer: 1, color: palette.plaster },
+    ],
+  };
+}
+
+/** Torre cilíndrica y depósito ensanchado, representados como polígonos isométricos. */
+function paintWaterTower(context: CanvasRenderingContext2D, world: Point, turn: number, theme: Theme) {
+  const circle = (radius: number, z: number) => Array.from({ length: 24 }, (_, i) => {
+    const angle = i * Math.PI * 2 / 24;
+    return project([world[0] + Math.cos(angle) * radius, world[1] + Math.sin(angle) * radius], turn, z);
+  });
+  const cylinder = (radius: number, bottom: number, top: number, light: string, dark: string) => {
+    const low = circle(radius, bottom);
+    const high = circle(radius, top);
+    const faces = low.map((point, index) => ({
+      points: [point, low[(index + 1) % 24], high[(index + 1) % 24], high[index]],
+      depth: (point[1] + low[(index + 1) % 24][1]) / 2,
+    })).sort((a, b) => a.depth - b.depth);
+    faces.forEach((face, index) => fill(context, face.points, index < 12 ? dark : light));
+    fill(context, high, light);
+  };
+  const light = theme === 'night' ? '#93958b' : '#e5e3d3';
+  const dark = theme === 'night' ? '#646d6d' : '#babeb1';
+  const ochre = theme === 'night' ? '#92764d' : '#d1a34d';
+  cylinder(2.5, 0, 16, light, dark);
+  cylinder(4.1, 15.7, 16.3, '#343d42', '#283137');
+  cylinder(4.1, 16.3, 16.8, ochre, ochre);
+  cylinder(4.1, 16.8, 19.8, light, dark);
+  cylinder(4.1, 19.8, 20.2, ochre, ochre);
+  const [x, y] = project(world, turn, 18.2);
+  context.save();
+  context.fillStyle = theme === 'night' ? '#8eb5d9' : '#14549a';
+  context.font = 'bold 1.35px sans-serif';
+  context.textAlign = 'center';
+  context.fillText('UNPRG', x, y + 1.8);
+  context.restore();
+}
 
 function monumentModel(palette: Palette): Model {
   const bronze = monumentBronze;
@@ -2156,6 +2605,34 @@ function closedKioskModel(theme: Theme, palette: Palette): Model {
   };
 }
 
+// El modelo y sus polígonos proyectados se comparten entre el dibujo y la selección por toque.
+function walkwayKioskModel(palette: Palette): Model {
+  return {
+    footprint: { u: [-1.65, 1.65], v: [-2.2, 2.2] },
+    blocks: [
+      { u: [-1.65, 1.65], v: [-2.2, 2.2], z: [0, 0.18], layer: 0, color: palette.stone },
+      {
+        u: [-1.5, 1.5], v: [-2.0, 2.0], z: [0.18, 2.45], layer: 1, color: palette.plaster,
+        decals: [
+          { face: 'front', span: [-1.8, 1.8], z: [0.85, 2.2], color: palette.galleryDark },
+          { face: 'front', span: [-1.84, 1.84], z: [0.78, 0.9], color: palette.concrete },
+          { face: 'front', span: [-0.06, 0.06], z: [0.85, 2.2], color: palette.slate },
+          { face: 'right', span: [-0.75, 0.4], z: [0.18, 2.15], color: palette.galleryDark },
+          { face: 'left', span: [-1.2, 1.2], z: [0.85, 2.2], color: palette.galleryDark },
+        ],
+      },
+      { u: [-1.7, 1.7], v: [-2.2, 2.2], z: [2.45, 2.66], layer: 2, color: palette.wallYellow, faces: { top: palette.stone } },
+    ],
+  };
+}
+
+export function walkwayKioskPolygons(turn: number, theme: Theme = 'day') {
+  const [x, y] = project(toWorld(walkwayKiosk.position), turn);
+  return modelPolygons(walkwayKioskModel(colors[theme]), {
+    x, y, turn, scale: walkwayKiosk.scale, tangent: walkwayKiosk.tangent,
+  });
+}
+
 function sportsPolygons(scene: Scene, turn: number, theme: Theme) {
   const { coliseum, volleyball } = scene;
   const projectModel = (court: CourtLayout, model: Model) => {
@@ -2615,12 +3092,27 @@ function collectSceneItems(
     addModel('parque-esquina', local(hall.position), parkHallModel(palette), 1, hall.tangent);
   }
   if (scene.plaza) addModel('monument', scene.plaza.center, monumentModel(palette), 1.3, [1, 0]);
+  const water = toWorld(waterTower);
+  const waterBase = Array.from({ length: 12 }, (_, index): Point => {
+    const angle = index * Math.PI * 2 / 12;
+    return project([water[0] + 4.1 * Math.cos(angle), water[1] + 4.1 * Math.sin(angle)], turn);
+  });
+  const waterTop = waterBase.map(([x, y]): Point => [x, y - 20.2]);
+  items.push({
+    id: 'tanque-agua', base: waterBase, screenBox: boxOf([...waterBase, ...waterTop], 1),
+    depth: project(water, turn)[1], paint: (context) => paintWaterTower(context, water, turn, theme),
+  });
+  const [flagsX, flagsY] = toWorld(plazaBanderas);
+  addModel('monumento-banderas', [flagsX, flagsY], flagsMonumentModel(palette), 1, [1, 0]);
+  for (let index = 0; index < 6; index++) {
+    addModel(`mastil-banderas-${index}`, [flagsX - 7.5 + index * 3, flagsY - 3], flagMastModel(palette), 1, [1, 0]);
+  }
   addModel('courtyard-shrine', toWorld(courtyardShrine), courtyardShrineModel(palette), 1.6, [0, -1]);
   addModel('virgin-shrine', toWorld(virginShrine.position), shrineModel(palette), 1.7, virginShrine.tangent);
   addModel('drinking-fountain', toWorld(drinkingFountain.position), fountainModel(palette), 1.4, drinkingFountain.tangent);
   addModel('bus-stop', toWorld(busStop), busStopModel(palette), 1.25, [0.334, 0.942]);
   addModel('closed-kiosk', toWorld(closedKiosk.position), closedKioskModel(theme, palette), 1.2, closedKiosk.tangent);
-  addModel('walkway-kiosk', toWorld(walkwayKiosk.position), closedKioskModel(theme, palette), walkwayKiosk.scale, walkwayKiosk.tangent);
+  addModel('walkway-kiosk', toWorld(walkwayKiosk.position), walkwayKioskModel(palette), walkwayKiosk.scale, walkwayKiosk.tangent);
   addGate('posgrado-gate', posgradoGate, posgradoGateModel(theme), [[0.5, 6.3, 4.4], [0.5, -6.05, 4.4]]);
   addGate('bus-gate', busGate, busGateModel(theme), [[0.35, 4.6, 5.1], [0.35, -4.9, 5.1]]);
   items.push({ ...keyPlaces[0], paint: (context) => paintMainEntrance(context, turn, theme, palette) });
@@ -2743,7 +3235,8 @@ export function renderBase(
     const points = area.ring.map((point) => project(point, turn));
     const isColiseum = area.id === coliseumCourtId;
     const volleyball = area.id === volleyballCourtId ? scene.volleyball : undefined;
-    const ground = area.id === groveId ? palette.grove
+    const ground = area.id === danceFloorId ? (theme === 'night' ? '#735d5b' : '#b98882')
+      : area.id === groveId ? palette.grove
       : area.kind === 'green' ? palette.green : isColiseum ? palette.coliseum : volleyball ? palette.volleyball : palette.court;
     fill(context, points, ground);
     segment(context, [...points, points[0]], palette.curb, 0.7);
@@ -2753,7 +3246,7 @@ export function renderBase(
       }
     } else if (volleyball) {
       paintVolleyball(context, volleyball, turn, palette, mode !== 'layers');
-    } else if (area.kind === 'court' && area.ring.length === 4) {
+    } else if (area.kind === 'court' && area.id !== danceFloorId && area.ring.length === 4) {
       const middle = center(points);
       const size = isColiseum ? 0.66 : 0.9;
       const lines = points.map(([x, y]): Point => [middle[0] * (1 - size) + x * size, middle[1] * (1 - size) + y * size]);

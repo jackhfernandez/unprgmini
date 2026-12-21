@@ -12,7 +12,15 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
   - Avance: el segundo levantamiento documenta letreros y entradas en Rectorado, Vicerrectorado, Bienestar, Posgrado y Arquitectura. Falta completar las mediciones y los accesos de otros sitios.
 - [x] Incorporar los cuatro pabellones en Z: OSM [708346927](https://www.openstreetmap.org/way/708346927), [708346929](https://www.openstreetmap.org/way/708346929), [708346928](https://www.openstreetmap.org/way/708346928) y [708346932](https://www.openstreetmap.org/way/708346932), de este a oeste. El primero cuenta con foto y coordenada de campo.
 - [x] Identificar H023 (`708346946`) como Auditorio de la Escuela de Posgrado y H025 (`708346948`) como Ingeniería Mecánica y Eléctrica. Se contrastaron los perfiles de F249–F254 con la identificación local.
-- [x] Incorporar los nombres aportados para H033, H034, H035, H055 y H056. H056 agrupa varias dependencias; falta distinguir sus entradas y contornos.
+- [x] Incorporar los nombres aportados para H033, H034, H055 y H056. H056 agrupa varias dependencias; falta distinguir sus entradas y contornos. El nombre atribuido antes a H035 se retiró por corrección del usuario.
+- [ ] Confirmar el nombre de H035, sin atribuirle el museo. Revisar en navegador H032, H033 y el Museo de Historia Natural con su ficha seleccionable; medir el contorno del museo e identificar los originales y metadatos de las fotos. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador el museo trasladado al lado este de H033 frente al parque, con su pin y rebaje. La posición y el contorno se corrigieron de forma aproximada por indicación del usuario; no se ejecutaron pruebas.
+- [ ] Revisar en navegador el cuadrángulo de danzas corregido frente a H056, la restauración de la arboleda del Vicerrectorado, su sendero y los bailarines con Animación encendida y pausada. Contrastar esquinas y tamaño con las marcas y medir en campo. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador la Plaza de las Banderas, su jardín, monumento, mástiles y palmeras; contrastar la posición y extensión en campo. Las fotos consultadas no aportan GPS y no se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador el tanque de agua con sus iniciales, su altura y visibilidad en los giros, y el césped hacia FICSA; confirmar posición y dimensiones en campo. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador las fachadas de cuatro, tres y dos pisos de H072, H073 y H001 y el césped y arbolado de FICSA; contrastar los detalles y posiciones en campo. No se ejecutaron pruebas por indicación del usuario.
+- [x] Identificar H050 como Decanato de la Facultad de Medicina Humana, representarlo con tres pisos y comprobar su enlace directo en escritorio y móvil. Pasaron tipos, compilación, 80 pruebas unitarias y 28 pruebas de navegador.
+- [ ] Contrastar en campo y revisar visualmente los detalles de la fachada de H050.
 - [ ] Confirmar los accesos de las fichas de letrero sin correspondencia individual: FEDURG, talleres de Enfermería, Fitopatología, Escuela de Arte, FACHSE, LIBUN y Laboratorio de Pesquería A.
 - [x] Incorporar la puerta, las plazas, el Coliseo, las tres losas y Vicerrectorado a partir del levantamiento propio.
 - [x] Vincular Rectorado y Vicerrectorado a su huella compartida e incorporar un contorno aproximado para Arquitectura con base en la hoja y el nuevo recorrido fotográfico.
@@ -21,7 +29,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Vincular la ficha y el dibujo del Comedor a H038 y actualizar la fachada con las tres fotos nocturnas.
 - [ ] Delimitar los bloques nuevos de la Escuela Profesional de Ingeniería en Computación e Informática, la losa y la Unidad Ejecutora de Inversiones detrás del Comedor.
 - [x] Compartir el CSV de identificación y actualizar el registro y el plano de huellas. Incorporar Electrónica y el Quiosco de techo marrón, el Local del SUTA y el nombre Plaza de las Banderas.
-- [ ] Medir el Quiosco de Electrónica (H085) y el Local del SUTA (H086), ubicar el Almacén General y delimitar la división indicada junto a H083.
+- [ ] Medir el quiosco frente a H015 y el Local del SUTA (H086), ubicar el Almacén General y delimitar la división indicada junto a H083. H085 se retiró tras la corrección del usuario: no existe un segundo quiosco frente a Electrónica.
 - [ ] Registrar en OpenStreetMap `building:levels` de los edificios identificados y volver a importar con `npm run data:osm`.
 - [x] Revisar las fotos propias y la hoja de coordenadas de `../fotos_unprg/`.
 - [x] Clasificar las 131 fotos del 17 de diciembre y registrar pisos visibles, colores, diseño y correspondencias en los [CSV del levantamiento](levantamientos/2026-12-17-fotos.csv). Añadir fichas sin pin para Veterinaria, Agronomía y FACEAC a partir de sus letreros.
@@ -48,6 +56,19 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Dibujar las gradas y los muros del Coliseo al aire libre, la cancha con red de vóley y el muro turquesa delante de las losas.
 - [ ] Medir en campo el contorno y la altura de los muros deportivos y la posición exacta del muro turquesa.
 - [ ] Completar geometría y perfiles de los edificios restantes con más fotos y medidas.
+- [ ] Revisar en navegador el perfil de H066, de tres pisos según el usuario: volumen blanco con ventanas altas, ala con vanos oscuros y paño crema con lamas. Confirmar orientación, medidas y situación actual en campo.
+- [ ] Revisar en navegador H067, de cuatro pisos, con los ventanales orientados hacia la pista según el usuario. Confirmar nombre y accesos; no se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador las fachadas de H068 y H070, de dos pisos según el usuario. Confirmar orientación y nombre de H068; no se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H013A/B con tres pisos y fachadas amarillas, crema y gris oscuro. Ubicar con más precisión las escaleras exteriores, el jardín y las rampas observadas; no se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H012A/B, de tres pisos según el usuario, los puntos azules y la escalera gris aproximada; confirmar sus posiciones y ubicar el rótulo del jardín. Identificar los originales y metadatos de las dos fotos tomadas desde la esquina de FACFyM. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H007 de tres pisos, el árbol de copa y el pino aproximados del patio de Agronomía. Identificar los originales y metadatos de las tres fotos aportadas y medir las posiciones; no se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H065 con cuatro pisos y escalera exterior aproximada; confirmar medidas, orientación y posición de la escalera. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H008 y H069, sus fachadas y los puntos azules aproximados. Confirmar la ubicación de rótulo, escalera y rebajes; no se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H036 y sus escaleras frente a H061. El usuario confirma dos pisos; medir la posición y dimensiones de las escaleras. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H037, OTI de dos pisos según el usuario, y contrastar las caras no visibles. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H015, de tres pisos según el usuario; ubicar su escalera exterior y contrastar la identificación de Ingeniería Agrícola del CSV con el cartel de obra de FACFyM en F156. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador H074, de cinco pisos e Ingeniería Agrícola según el usuario, y confirmar la orientación de la franja acristalada y el acceso. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar la separación de las huellas H008/H069: las fotos muestran el conjunto unido. El usuario indica que esta discrepancia se repite en muchos edificios; contrastar otros conjuntos antes de modificar la geometría.
 - [x] Ampliar la cobertura a todo el perímetro OSM: se dibujan las 83 huellas y se retira la leyenda «Por dibujar».
 - [x] Ajustar el encuadre inicial para separar la maqueta del título y los créditos en escritorio.
 - [ ] Revisar con un estudiante que la maqueta completa se reconozca.
@@ -107,6 +128,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Verificar con TypeScript, compilación, 24 pruebas unitarias, 22 ejecuciones Playwright y revisión visual de capturas en escritorio y Pixel 7 (día y noche) enfocando el paradero con el bus detenido, las canchas, los árboles y el quiosco.
 - [x] Según una captura anotada (diciembre de 2026): dibujar como dos edificios las huellas `708346935` y `708346936`, cortadas en su escalón y separadas por un paso pavimentado tan ancho como el sendero paralelo `1209870877` (~3,1 m con bordillo); añadir arbustos a ambos lados del sendero `1209870876` que lleva a las aulas, arbustos en el borde del sendero norte–sur `1209870877` frente a cada edificio que da a él y un quiosco pequeño en el rincón al sur de `708346938`. Arbustos y quiosco se intercalan por profundidad con los edificios; los pasos no entran en los recorridos. Tras la revisión cruzada (Gemini 4 Hydrogen): orden de pintado por la base del edificio en vez del centroide, selección y resaltado de todas las partes de una huella partida y oclusión de actores tras los arbustos. Verificado con TypeScript, compilación, 27 pruebas unitarias (tres nuevas: partes y paso de ~3,1 m; arbustos y quiosco libres de huellas, vías y pasos; arbusto delante a 0° y detrás a 180°) y 22 ejecuciones Playwright; capturas en los ocho giros de día y de noche en escritorio, y en Pixel 7.
 - [ ] Confirmar en campo la posición del quiosco pequeño al sur de `708346938` y el tipo de vegetación de los senderos `1209870876` y `1209870877`.
+- [ ] Revisar en navegador el modelo del quiosco junto a H015 y frente a H074, y que tocarlo abra su ficha sin etiquetas. Se conserva el enlace histórico y se retiró el duplicado H085; se añadió un caso Playwright sin ejecutarlo por indicación del usuario.
 - [x] Según otra captura anotada: en el parque frente a la Biblioteca (área verde `1582400545`) dibujar caminos en cruz, una explanada redonda con el altar de la Virgen (vitrina sobre pedestal) en el cruce y un camino por el borde este hasta el bebedero. Dejar de dibujar la huella `1209870977`, que se detectó como edificio por un toldo que ya no existe, y poner en su extremo oeste un bebedero pequeño. Los árboles del parque dejan libres los caminos y un claro alrededor del altar. Verificado con TypeScript, compilación, 28 pruebas unitarias (una nueva para el parque) y 22 ejecuciones Playwright; capturas en cinco giros de día, de noche y en Pixel 7.
 - [ ] Confirmar en campo el trazado y el ancho de los caminos del parque de la Virgencita, el tamaño de la explanada del altar y la posición del bebedero.
 - [x] Hacer que Caminar y Bicicleta sigan los senderos al ritmo de los peatones, y habilitar el cuadrángulo junto al Coliseo como espacio transitable y futuro paradero de llegada.
@@ -171,7 +193,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 ### Plaza de Armas
 
 - [x] Redibujar la Plaza de Armas a partir de la panorámica vigente y la vista satelital. Incluye losetas, jardines con sardinel rojo, ejes y diagonales, la explanada con la fuente octogonal, árboles grandes, palmeras y obeliscos en las esquinas noroeste y sureste. Revisar cuatro giros en escritorio y móvil, el modo nocturno y el enlace directo de la ficha. Una prueba comprueba que los árboles dejan libres los paseos y la explanada, que los paseos y obeliscos quedan dentro del contorno y que los modelos aparecen una vez en cada giro. Pasaron tipos, compilación, 55 pruebas unitarias y 24 de navegador.
-- [ ] Confirmar en campo el obelisco sureste, la forma de la fuente y el trazado de los paseos.
+- [ ] Revisar en navegador la corrección indicada por el usuario: cuatro obeliscos, uno en cada esquina, y sin paseos diagonales al centro. Confirmar posiciones, forma de la fuente y trazado de los paseos; no se ejecutaron pruebas por indicación del usuario.
 
 ### Muro perimetral
 

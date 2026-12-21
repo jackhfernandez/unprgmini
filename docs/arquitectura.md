@@ -9,7 +9,7 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | `src/data/campus.ts` | Carga local de la geometría y el directorio. Define la cobertura editorial del dibujo; hoy es el perímetro OSM completo. |
 | `src/data/campus.geojson` | Instantánea GeoJSON WGS84 (longitud, latitud). No editar a mano; se puede regenerar con `npm run data:osm`. |
 | `src/data/lambayeque.geojson` | Instantánea OSM del entorno: polígonos del Parque Infantil, la Plaza de Armas e iglesia San Pedro, y vías del recorte urbano. Regenerable con `node scripts/import-entorno-osm.mjs`. |
-| `src/data/levantamiento.ts` | Contornos aproximados de Arquitectura, el Quiosco de Electrónica, el Local del SUTA y la arboleda frente al Vicerrectorado, además de claros, senderos y accesos observados. No sobrescribe la instantánea de OSM ni forma parte del grafo de recorridos. |
+| `src/data/levantamiento.ts` | Contornos aproximados de Arquitectura, el Local del SUTA, el Museo de Historia Natural, la arboleda y la losa de danzas frente a H056, además de claros, senderos, árboles del patio de Agronomía y accesos observados. No sobrescribe la instantánea de OSM ni forma parte del grafo de recorridos. |
 | `src/data/places.json` | Fichas editadas a mano, con IDs, procedencia y observaciones específicas de cada lugar. |
 | `src/data/huellas-identificadas.ts` | Cruce revisado de los códigos H aportados por el colaborador con las huellas OSM. Agrega alias a las fichas existentes y genera fichas para las otras huellas aceptadas. Lo comparten el visor y el generador del plano. |
 | `src/data/landmarks.ts` | Perfiles de fachada y alturas orientativas para el dibujo, independientes de la instantánea OSM; `plan: 'z'` marca los pabellones en Z. Referencias de la puerta principal, la Plaza del Saber (en el centro del sendero circular OSM 1209870952), la Puerta de Posgrado (`posgradoGate`) en Av. Huamachuco y el acceso sur de buses (`busGate`) sobre la Panamericana Norte (1N). También guarda el paradero de buses (`busStop`), los árboles aproximados del entorno del paradero y un quiosco cerrado sin ficha. `splitBuildings` reemplaza en el dibujo una huella OSM por varias partes con el mismo ID y `buildingPassages` dibuja el paso pavimentado entre ellas. `walkwayPlants` y `walkwayKiosk` son los arbustos del sendero y el quiosco pequeño junto a los edificios `708346935`, `708346936` y `708346938`; `hedgedFootways` indica los tramos de sendero con arbustos frente a los edificios. `parkPaths`, `virginShrine` y `drinkingFountain` dibujan el parque de la Virgencita; `removedBuildings` lista las huellas OSM que ya no son edificios y no se dibujan. `comedorGate` es el portón peatonal junto a la esquina oeste del Comedor y `comedorApproach`, el paso por suelo abierto que usa solo la animación para llegar a él. |
@@ -65,6 +65,20 @@ Los vehículos, peatones y jugadores usan la misma proyección y escala de zoom,
 
 Un lugar tiene `id` estable en minúsculas con guiones, `name`, `category`, `aliases`, `description` y `source`. `position: [longitud, latitud]` y `featureId` se pueden omitir: una ficha ya identificada, como la escuela de Informática, puede existir sin pin ni huella adjudicada. Si hay `featureId`, su posición debe corresponder a ese punto o caer dentro del polígono; no representa necesariamente una puerta. `accessibility` describe lo observado en un acceso puntual. `outsideCampus: true` identifica lugares públicos del entorno y evita ofrecer recorridos internos hacia ellos.
 
+El quiosco junto a H015 conserva el ID histórico `quiosco-electronica` y no tiene `featureId` OSM. En Maqueta, `walkwayKioskPolygons` comparte los polígonos del modelo con la detección de toque de `MapSurface`; en Radiografía el modelo no se dibuja y se usa su pin cuando corresponda.
+
+El Museo de Historia Natural usa una huella de campo aproximada. `MapSurface` permite seleccionarlo desde su techo o una de sus paredes proyectadas, además del pin y la búsqueda.
+
+La losa `campo-losa-danzas` se incluye en `fieldGroves` como superficie `court` para evitar plantar árboles sobre ella, pero `scene.ts` la dibuja sin líneas ni animación deportiva. Su sendero es gráfico y no altera el grafo de rutas. `MapSurface` dispone doce bailarines de ambientación dentro del cuadrángulo; `dancerModel` mueve los brazos y los pasos y conserva la oclusión y la pausa de Animación. No representa un estilo, horario ni taller programado.
+
+La Plaza de las Banderas conserva su ID de ficha histórico; su jardín aproximado está en `levantamiento.ts` y su monumento, mástiles y palmeras son modelos de ambientación en `scene.ts`.
+
+El tanque de agua usa un punto y césped de campo aproximados en `levantamiento.ts`; `scene.ts` dibuja su torre y depósito cilíndricos en la capa ordenada por profundidad y despeja los árboles cercanos. No añade una ficha ni altera el grafo de recorridos.
+
+H072, H073 y H001 usan alturas y fachadas de dibujo en `buildingArt`; el césped y los árboles de su entorno son geometría aproximada en `levantamiento.ts`, con árboles filtrados contra edificios y vías.
+
+La ficha del Decanato de la Facultad de Medicina Humana conserva su ID anterior y se vincula a H050. Al buscar un código de huella exacto, el directorio prioriza la ficha que tiene ese código como alias exacto frente a menciones en otros lugares.
+
 Los IDs generados tienen la forma `edificio-hNNN`. Cuando una ficha manual ya usa la huella, conserva su ID y recibe el código como alias. Las partes A y B de H012 y H013 comparten ficha y selección cuando tienen el mismo nombre. El pin está dentro de una de las partes. `node scripts/plano-huellas.mjs` actualiza el registro CSV y el plano SVG con los mismos nombres del visor.
 
 ## Próximas extensiones
@@ -81,7 +95,7 @@ Los cuatro pabellones en Z comparten una paleta amarilla de día y de noche. Los
 
 El Parque Infantil usa `childrenPark` de `src/data/landmarks.ts` y toma como origen el centro del recuadro de la relación OSM 1338542. `paintUrbanPark` pinta el piso, las jardineras, la losa con graderías escalonadas, los juegos y la reja en la capa base. La galería circular es un elemento de profundidad propio, y la concha acústica y el edificio de la esquina son modelos de bloques. Como el parque queda fuera de la cobertura, su arbolado se agrega a mano en `createScene`.
 
-La Plaza de Armas usa `armsPlaza` y el centro del recuadro de la relación OSM 1337429. Los jardines contraen ese contorno y `armsPlazaWalks` traza los ejes y las diagonales hasta su borde. `paintUrbanPark` pinta la base de losetas, los jardines, los sardineles y la fuente. Los obeliscos y el pedestal de la fuente son modelos de bloques. `createScene` refleja el arbolado del cuadrante noroeste en los otros tres.
+La Plaza de Armas usa `armsPlaza` y el centro del recuadro de la relación OSM 1337429. Los jardines contraen ese contorno y `armsPlazaWalks` traza cuatro paseos rectos hasta su borde, sin diagonales. `paintUrbanPark` pinta la base de losetas, los jardines, los sardineles y la fuente. Los cuatro obeliscos y el pedestal de la fuente son modelos de bloques. `createScene` refleja el arbolado del cuadrante noroeste en los otros tres.
 
 `makePerimeterWall` divide el perímetro del campus en tramos de hasta 6 m, con la normal hacia afuera, y omite los que caen en las aberturas y a menos de 3,2 m de una vereda de frente (`frontages`): la fachada del Comedor hace de cerco sobre Emiliano Niño. Cada tramo es un elemento de profundidad (`muro-*`). `wallFacing` indica si la cara exterior mira a la cámara en el giro actual. Esos tramos del frente se pintan casi transparentes para no tapar el campus y los del fondo quedan opacos. El modo Radiografía no dibuja el muro.
 

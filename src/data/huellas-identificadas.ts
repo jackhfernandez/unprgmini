@@ -57,7 +57,6 @@ export const identifiedFootprints = [
   ['H032', 1209870891, 'Invernadero de la Facultad de Agronomía', academic],
   ['H033', 1209870892, oti, admin],
   ['H034', 1209870893, 'Unidad de Recursos Humanos', admin],
-  ['H035', 1209870894, 'Museo de Arte Natural', service],
   ['H036', 1209870895, arte, faculty],
   ['H037', 1209870896, oti, admin],
   ['H038', 1209870897, 'Comedor Universitario', service],
@@ -70,7 +69,7 @@ export const identifiedFootprints = [
   ['H047', 1209870906, arte, faculty],
   ['H048', 1209870907, arte, faculty],
   ['H049', 1209870908, med, faculty],
-  ['H050', 1209870909, med, faculty],
+  ['H050', 1209870909, 'Decanato de la Facultad de Medicina Humana', faculty],
   ['H051', 1209870910, 'Grados y Títulos', admin],
   ['H052', 1209870911, arte, faculty],
   ['H053', 1209870912, arte, faculty],
@@ -92,6 +91,7 @@ export const identifiedFootprints = [
   ['H071', 1209870931, facfym, faculty],
   ['H072', 1209870932, ficsa, faculty],
   ['H073', 1209870933, ficsa, faculty],
+  ['H074', 1209870935, agricola, faculty],
   ['H076', 1209870954, 'Editorial Universitaria', service],
   ['H079', 1209870969, 'Dirección de Bienestar Universitario', service],
   ['H080', 1209870972, 'Centro de Idiomas', service],
@@ -135,13 +135,38 @@ export function extendDirectory(places: readonly Place[], features: readonly Cam
     codes.set(featureId, aliases);
     if (places.some((place) => place.featureId === featureId)) continue;
     const position = interiorPoint(parts?.[0] ?? feature.geometry.coordinates[0]);
-    const description = parts ? `Identificación local de los dos bloques ${code}A y ${code}B.`
+    const description = code === 'H032'
+      ? 'Invernadero de Agronomía con estructura de malla y cubierta inclinada. El rótulo dice «Invernadero 2» y menciona el anexo del laboratorio de Fitopatología.'
+      : code === 'H033'
+      ? 'Bloque de dos pisos de la Oficina de Tecnología de Información, identificado localmente. Junto a él se representa el Museo de Historia Natural.'
+      : code === 'H007'
+      ? 'Bloque de tres pisos de Ingeniería Zootecnia, identificado localmente frente al patio de Agronomía. Presenta marcos amarillos, paños claros y ventanas oscuras.'
+      : code === 'H012'
+      ? 'Dos bloques de tres pisos identificados como Agronomía. Las fotos muestran marcos amarillos, paños crema, ventanas altas con rejas y una escalera exterior gris junto al patio.'
+      : code === 'H074'
+      ? 'Bloque de cinco pisos de Ingeniería Agrícola, identificado por el usuario. Tiene una franja vertical acristalada oscura; el Quiosco queda enfrente.'
+      : code === 'H015'
+      ? 'Bloque de tres pisos identificado localmente con Ingeniería Agrícola. La foto muestra galerías, antepechos amarillos y una escalera exterior gris. El cartel de obra cercano menciona FACFyM y no identifica por sí solo el bloque.'
+      : code === 'H037'
+      ? 'Bloque de dos pisos de la Oficina de Tecnología de Información, identificado localmente frente a H036. La fachada fotografiada tiene columnas amarillas, paños crema, ventanas y bandas grises horizontales.'
+      : code === 'H036'
+      ? 'Bloque de Arte de dos pisos, identificado localmente. Tiene una fachada curva, galerías y escaleras exteriores frente a H061.'
+      : code === 'H008' || code === 'H069'
+      ? `Bloque identificado localmente como Ciencias Biológicas (${code}). Las fotos muestran fachadas amarillas, crema y gris oscuro, y el letrero de la facultad. La conexión con el bloque vecino está pendiente de revisar.`
+      : code === 'H070'
+      ? 'Bloque de dos pisos de la Facultad de Ingeniería Química e Industrias Alimentarias, según la identificación local. Las fotos muestran marcos amarillos, paños claros y ventanas altas oscuras.'
+      : code === 'H065'
+      ? 'Bloque de cuatro pisos identificado localmente con Ingeniería Zootecnia. Las fotos muestran marcos amarillos, paños crema y una escalera exterior con antepechos grises.'
+      : code === 'H013'
+      ? 'Dos bloques de tres pisos identificados como laboratorios de Física. Las fotos muestran marcos amarillos, paños crema y grises, escaleras exteriores y rampas o rebajes azules junto al patio.'
+      : parts ? `Identificación local de los dos bloques ${code}A y ${code}B.`
       : `Identificación local en el plano de huellas (${code}).`;
     appendix.push({
       id: `edificio-${code.toLowerCase()}`, name: `${name} · ${code}`, category, aliases, position,
       ...(position ? { featureId } : {}),
       description,
-      source: { label: `CSV de identificación local · ${code} · OpenStreetMap`, url: `https://www.openstreetmap.org/way/${osm}` },
+      ...(['H012', 'H013', 'H008', 'H069'].includes(code) ? { accessibility: 'Se observan rampas o rebajes azules en el patio; no se ha verificado la accesibilidad de un recorrido completo.' } : {}),
+      source: { label: code === 'H032' || code === 'H033' ? `Identificación local ${code} y fotografías adjuntas · OpenStreetMap` : code === 'H007' ? 'Identificación local H007 y fotografías del patio · OpenStreetMap' : code === 'H012' ? 'Identificación local H012 y fotografías F117–F119 · OpenStreetMap' : code === 'H074' ? 'Identificación local H074 y fotografía F161 · OpenStreetMap' : code === 'H015' ? 'Identificación local H015 y fotografía F156 · OpenStreetMap' : code === 'H037' ? 'Identificación local H037 y fotografía F067 · OpenStreetMap' : code === 'H036' ? 'Identificación local H036 y fotografías F084, F088 y F089 · OpenStreetMap' : code === 'H008' || code === 'H069' ? `Identificación local ${code} y fotografías F140–F142 · OpenStreetMap` : code === 'H070' ? 'Identificación local H070 y fotografías F138–F139 · OpenStreetMap' : code === 'H065' ? 'Identificación local H065 y fotografías F130–F132 · OpenStreetMap' : code === 'H013' ? 'Identificación local H013 y fotografías F112, F113, F120 y F121 · OpenStreetMap' : `CSV de identificación local · ${code} · OpenStreetMap`, url: `https://www.openstreetmap.org/way/${osm}` },
     });
   }
   return [...places.map((place) => {
