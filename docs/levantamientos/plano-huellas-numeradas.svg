@@ -247,10 +247,10 @@
 <polygon points="1606.2,897.8 1603.6,942.4 1626.6,943.7 1629.2,899.1" fill="#91b8a6" stroke="#756456" stroke-width="1.1"/>
 <polygon points="1300.4,918.0 1303.2,861.2 1481.0,869.8 1480.2,886.7 1492.1,887.3 1490.1,927.2" fill="#91b8a6" stroke="#756456" stroke-width="1.1"/>
 <polygon points="1159.2,844.4 1273.2,849.9 1272.0,885.5 1159.8,879.6 1157.4,885.8 1152.2,885.5 1153.7,873.2 1158.0,873.5" fill="#e1bc79" stroke="#756456" stroke-width="1.1" stroke-dasharray="3 2"/>
-<polygon points="743.6,702.4 773.1,702.4 773.1,714.6 743.6,714.6" fill="#e1bc79" stroke="#756456" stroke-width="1.1" stroke-dasharray="3 2"/>
+<polygon points="812.9,701.8 821.4,701.8 821.4,722.6 812.9,722.6" fill="#e1bc79" stroke="#756456" stroke-width="1.1" stroke-dasharray="3 2"/>
 <polygon points="1451.1,958.3 1481.8,959.5 1479.0,992.3 1448.9,991.1" fill="#e1bc79" stroke="#756456" stroke-width="1.1" stroke-dasharray="3 2"/>
 <line x1="817.8" y1="250.0" x2="799.8" y2="250.0" stroke="#655b51" stroke-width="1"/>
-<line x1="758.3" y1="708.5" x2="758.3" y2="726.5" stroke="#655b51" stroke-width="1"/>
+<line x1="817.2" y1="712.2" x2="835.2" y2="712.2" stroke="#655b51" stroke-width="1"/>
 <g font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#273b42">
 <rect x="801.0" y="157.2" width="34" height="16" rx="3" fill="#fff9ee"/>
 <text x="818.0" y="169.2">H049</text>
@@ -342,8 +342,8 @@
 <text x="676.1" y="697.0">H020</text>
 <rect x="764.2" y="692.7" width="34" height="16" rx="3" fill="#fff9ee"/>
 <text x="781.2" y="704.7">H033</text>
-<rect x="741.3" y="718.5" width="34" height="16" rx="3" fill="#fff9ee"/>
-<text x="758.3" y="730.5">H087</text>
+<rect x="818.2" y="704.2" width="34" height="16" rx="3" fill="#fff9ee"/>
+<text x="835.2" y="716.2">H087</text>
 <rect x="445.8" y="704.3" width="41" height="16" rx="3" fill="#fff9ee"/>
 <text x="466.3" y="716.3">H013B</text>
 <rect x="689.3" y="717.3" width="34" height="16" rx="3" fill="#fff9ee"/>

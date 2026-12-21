@@ -14,6 +14,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Identificar H023 (`708346946`) como Auditorio de la Escuela de Posgrado y H025 (`708346948`) como Ingeniería Mecánica y Eléctrica. Se contrastaron los perfiles de F249–F254 con la identificación local.
 - [x] Incorporar los nombres aportados para H033, H034, H055 y H056. H056 agrupa varias dependencias; falta distinguir sus entradas y contornos. El nombre atribuido antes a H035 se retiró por corrección del usuario.
 - [ ] Confirmar el nombre de H035, sin atribuirle el museo. Revisar en navegador H032, H033 y el Museo de Historia Natural con su ficha seleccionable; medir el contorno del museo e identificar los originales y metadatos de las fotos. No se ejecutaron pruebas por indicación del usuario.
+- [ ] Revisar en navegador el museo trasladado al lado este de H033 frente al parque, con su pin y rebaje. La posición y el contorno se corrigieron de forma aproximada por indicación del usuario; no se ejecutaron pruebas.
 - [ ] Confirmar los accesos de las fichas de letrero sin correspondencia individual: FEDURG, talleres de Enfermería, Fitopatología, Escuela de Arte, FACHSE, LIBUN y Laboratorio de Pesquería A.
 - [x] Incorporar la puerta, las plazas, el Coliseo, las tres losas y Vicerrectorado a partir del levantamiento propio.
 - [x] Vincular Rectorado y Vicerrectorado a su huella compartida e incorporar un contorno aproximado para Arquitectura con base en la hoja y el nuevo recorrido fotográfico.

@@ -15,13 +15,13 @@ export const fieldBuildings: readonly CampusFeature[] = [{
     ]],
   },
 }, {
-  // Museo junto al bloque H033; posición y contorno aproximados a partir de la foto.
+  // Museo al este de H033, hacia el parque; posición y contorno aproximados.
   type: 'Feature',
   id: 'campo-museo-historia-natural',
   properties: { kind: 'building' },
   geometry: { type: 'Polygon', coordinates: [[
-    [-79.908057, -6.707274], [-79.907960, -6.707274], [-79.907960, -6.707314],
-    [-79.908057, -6.707314], [-79.908057, -6.707274],
+    [-79.907829, -6.707272], [-79.907801, -6.707272], [-79.907801, -6.707340],
+    [-79.907829, -6.707340], [-79.907829, -6.707272],
   ]] },
 }, {
   // F280 muestra el local al oeste del camino y la losa al este. El contorno es de maqueta.
@@ -96,5 +96,5 @@ export const fieldAccesses: readonly { position: LonLat; kind: 'rampa' | 'rebaje
   { position: [-79.908881, -6.708023], kind: 'rebaje' }, // Ciencias Biológicas H069, F140–F142; posición aproximada.
   { position: [-79.909255, -6.707426], kind: 'rampa' }, // Agronomía H012A, F117–F119; posición aproximada.
   { position: [-79.909015, -6.707503], kind: 'rampa' }, // Agronomía H012B, fotos del patio; posición aproximada.
-  { position: [-79.908010, -6.707320], kind: 'rebaje' }, // Museo de Historia Natural, foto aportada; posición aproximada.
+  { position: [-79.907796, -6.707306], kind: 'rebaje' }, // Museo, hacia el parque; posición aproximada.
 ];
