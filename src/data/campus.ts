@@ -3,6 +3,7 @@ import rawDirectory from './places.json?raw';
 import rawUrbanGeometry from './lambayeque.geojson?raw';
 import type { CampusFeature, LonLat, Place } from '../domain/campus.ts';
 import { extendDirectory } from './huellas-identificadas.ts';
+import { fieldUrban } from './levantamiento.ts';
 
 export const campus = (JSON.parse(rawGeometry) as {
   type: 'FeatureCollection';
@@ -10,7 +11,7 @@ export const campus = (JSON.parse(rawGeometry) as {
 }).features;
 
 export const directory = extendDirectory(JSON.parse(rawDirectory) as Place[], campus);
-export const urbanFeatures = (JSON.parse(rawUrbanGeometry) as { features: CampusFeature[] }).features;
+export const urbanFeatures = [...(JSON.parse(rawUrbanGeometry) as { features: CampusFeature[] }).features, ...fieldUrban];
 
 const perimeter = campus.find((feature) => feature.properties.kind === 'campus');
 

@@ -1,8 +1,8 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
-  armsPlaza, buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, comedorGate, courtyardShrine, drinkingFountain, entrance,
-  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaBanderas, plazaDelSaber, posgradoGate, removedBuildings, splitBuildings, sportsCourtEntrances,
-  sportsWalks, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
+  armsPlaza, bruningMuseum, buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, comedorGate, courtyardShrine, drinkingFountain, entrance,
+  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaBanderas, plazaDelSaber, posgradoGate, removedBuildings, sanPedroTemple, splitBuildings, sportsCourtEntrances,
+  sportsWalks, urbanVolumes, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import { agronomyTrees, danceFloorId, ficsaGardenId, ficsaTrees, fieldAccesses, fieldSurfaces, fieldWalkways, flagsGardenId, groveClearings, groveId, waterGardenId, waterTower, type FieldSurface } from '../data/levantamiento.ts';
 import {
@@ -16,16 +16,22 @@ import type { Block, Decal, Model } from './models.ts';
 import { courtLayout, type CourtLayout } from './sports.ts';
 import { coliseumExit, coliseumModel, practiceWallModel, southward, volleyballNetHeight, volleyballWidth } from './sportLandmarks.ts';
 import {
+  framePoint, museumFrame, museumStatueModel, paintMuseumEntrance, paintMuseumTower, paintMuseumYard, paintTemple, paintTempleYard,
+} from './urbanLandmarks.ts';
+import {
   atmosphereVeils, groundDarkenVeil, shadowAlphaScale, treeSwayShift,
   type TimeOfDay, type TreeSway, type Weather,
 } from './weather.ts';
 
-export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number; urban?: true };
+// `part` es el orden del volumen en `urbanVolumes`.
+export type Area = { id: string; kind: AreaKind; ring: Point[]; height: number; urban?: true; part?: number };
 type Street = { id: string; points: Point[]; surface?: FieldSurface } & Extract<CampusFeature, { properties: { kind: LineKind } }>['properties'];
 type Tree = { position: Point; radius: number; rise: number; palm?: boolean; pine?: boolean; shrub?: boolean; red?: boolean; whiteTrunk?: boolean };
 const plazaPathId = 'osm-way-1209870952';
 const childrenParkId = 'osm-relation-1338542';
 const armsPlazaId = 'osm-relation-1337429';
+const templeId = 'osm-way-91235681';
+const museumId = 'campo-museo-bruning';
 const plazaPerimeterId = 'osm-way-369938579';
 const streetLabels: Readonly<Record<string, LonLat>> = {
   'Juan XXIII': [-79.90543, -6.70626],
@@ -43,9 +49,14 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
       const drawnHeight = height ?? (levels ? levels * 3.6 : buildingArt[id]?.height ?? 6.5 + (Number(id.at(-1)) || 0) % 3 * 1.5);
       // Una huella OSM que en campo son varios edificios se dibuja por partes con el mismo ID.
       const parts = splitBuildings[id] ?? [geometry.coordinates[0].slice(0, -1)];
-      for (const part of parts) areas.push({
-        id, kind, ring: part.map(toWorld), height: drawnHeight, ...(urbanIds.has(id) ? { urban: true as const } : {}),
-      });
+      const urban = urbanIds.has(id) ? { urban: true as const } : {};
+      const volumes = urbanVolumes[id];
+      if (volumes) {
+        areas.push({ id, kind: 'green', ring: geometry.coordinates[0].slice(0, -1).map(toWorld), height: 0, ...urban });
+        volumes.forEach(({ ring, height }, part) => areas.push({ id, kind, ring: ring.map(toWorld), height, part, ...urban }));
+      } else {
+        for (const part of parts) areas.push({ id, kind, ring: part.map(toWorld), height: drawnHeight, ...urban });
+      }
     }
     if (geometry.type === 'LineString' && 'highway' in properties) {
       streets.push({ id, ...properties, points: geometry.coordinates.map(toWorld), surface: fieldSurfaces[id] });
@@ -208,7 +219,15 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
       }
     }
   }
-  return { campus, courtyard, medicine, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, sidewalks, comedor, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin, perimeterWall };
+  // Iglesia San Pedro y Museo Brüning: arbolado puntual junto al atrio y dentro del lote.
+  if (urbanParks.some(({ id }) => id === templeId)) {
+    for (const { position, ...plant } of sanPedroTemple.trees) trees.push({ ...plant, position: toWorld(position) });
+  }
+  const museum = urbanParks.some(({ id }) => id === museumId) ? { statue: framePoint(museumFrame, ...bruningMuseum.statue) } : undefined;
+  if (museum) {
+    for (const { at, ...plant } of bruningMuseum.trees) trees.push({ ...plant, position: framePoint(museumFrame, at[0], at[1]) });
+  }
+  return { campus, courtyard, medicine, museum, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, sidewalks, comedor, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin, perimeterWall };
 }
 
 export type ComedorFrontage = {
@@ -318,7 +337,7 @@ const colors = {
   },
 };
 
-type Palette = typeof colors.day;
+export type Palette = typeof colors.day;
 const maxBitmapPixels = 4_600_000;
 
 function trace(context: CanvasRenderingContext2D, points: readonly Point[], close = true) {
@@ -497,6 +516,8 @@ export function orderWallFaces(base: readonly Point[], signedArea: number): numb
 function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: number, palette: Palette, detailed: boolean) {
   const art = buildingArt[area.id];
   const facade = art?.facade;
+  if (facade === 'templo') return paintTemple(context, turn, palette, detailed);
+  if (facade === 'museo-bruning') return (area.part ? paintMuseumEntrance : paintMuseumTower)(context, turn, palette, detailed);
   const layout = art?.plan === 'z' ? pavilionLayout(area.ring) : undefined;
   // Una escalera queda delante si la fachada que la recibe mira a la cámara; si no, el pabellón la tapa.
   const exposed = (stair: Stair) => layout ? isStairExposed(layout, stair, turn) : false;
@@ -1087,10 +1108,6 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     } else if (length > 4 && facade === 'portico') {
       strip(inset, 1 - inset, h * 0.47, h * 0.81, palette.window);
       strip(0, 1, h * 0.87, h, ochre);
-    } else if (length > 6 && facade === 'templo') {
-      for (const fraction of [0.22, 0.5, 0.78]) {
-        strip(fraction - 0.025, fraction + 0.025, h * 0.53, h * 0.80, palette.slateShade);
-      }
     } else if (length > 4 && facade === 'warehouse') {
       strip(inset, 1 - inset, h * 0.60, h * 0.88, palette.window);
     }
@@ -1217,25 +1234,6 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     const [roofX, roofY] = center(top);
     const rim = top.map(([x, y]): Point => [x * 0.94 + roofX * 0.06, y * 0.94 + roofY * 0.06]);
     segment(context, [...rim, rim[0]], palette.glint, 0.4);
-  }
-  if (facade === 'templo') {
-    const [minX, maxX, minY, maxY] = [
-      Math.min(...area.ring.map(([x]) => x)), Math.max(...area.ring.map(([x]) => x)),
-      Math.min(...area.ring.map(([, y]) => y)), Math.max(...area.ring.map(([, y]) => y)),
-    ];
-    const h = area.height;
-    const faceX = minX + (maxX - minX) * 0.12;
-    for (const fraction of [0.24, 0.76]) {
-      const [x, y] = project([faceX, minY + (maxY - minY) * fraction], turn);
-      const box = { u: [-3.6, 3.6] as const, v: [-3.6, 3.6] as const };
-      for (const polygon of modelPolygons({
-        footprint: box,
-        blocks: [
-          { ...box, z: [h - 0.2, h + 8], layer: 0, color: palette.plaster },
-          { ...box, z: [h + 8, h + 11], inset: { front: 2.8, back: 2.8, left: 2.8, right: 2.8 }, layer: 1, color: palette.stone },
-        ],
-      }, { x, y, turn, scale: 1, tangent: [1, 0] })) fill(context, polygon.points, polygon.color);
-    }
   }
   for (const stair of layout?.stairs.filter(exposed) ?? []) {
     if (layout) paintStair(context, layout, stair, area.height, turn, palette, detailed);
@@ -1600,6 +1598,8 @@ function oval(x: number, y: number, rx: number, ry: number, degrees = 0, count =
 }
 
 function paintUrbanPark(context: CanvasRenderingContext2D, park: Area, turn: number, palette: Palette, flat: boolean) {
+  if (park.id === templeId) return paintTempleYard(context, park.ring, turn, palette, flat);
+  if (park.id === museumId) return paintMuseumYard(context, park.ring, turn, palette, flat);
   const [cx, cy] = boxCenter(park.ring);
   const ring = park.ring.map(([x, y]): Point => [cx + (x - cx) * 0.82, cy + (y - cy) * 0.86]);
   const points = ring.map((point) => project(point, turn));
@@ -2985,7 +2985,8 @@ function collectSceneItems(
     if (area.kind !== 'building' || !isDrawn(area, scene)) continue;
     const base = area.ring.map((point) => project(point, turn));
     const top = area.ring.map((point) => project(point, turn, area.height));
-    const pad = buildingArt[area.id]?.plan === 'z' ? 4 : 0;
+    // Las torres de la iglesia sobresalen del techo de la nave.
+    const pad = area.id === templeId ? 15 : buildingArt[area.id]?.plan === 'z' ? 4 : 0;
     items.push({
       id: area.id, base, screenBox: boxOf([...base, ...top], pad), depth: project(center(area.ring), turn)[1],
       paint: (context) => paintBuilding(context, area, turn, palette, detailed),
@@ -3091,6 +3092,7 @@ function collectSceneItems(
     addModel('parque-concha', local(shell.position), shellModel(palette), 1, shell.tangent);
     addModel('parque-esquina', local(hall.position), parkHallModel(palette), 1, hall.tangent);
   }
+  if (scene.museum) addModel('museo-escultura', scene.museum.statue, museumStatueModel(palette), 1.15, [...bruningMuseum.tangent]);
   if (scene.plaza) addModel('monument', scene.plaza.center, monumentModel(palette), 1.3, [1, 0]);
   const water = toWorld(waterTower);
   const waterBase = Array.from({ length: 12 }, (_, index): Point => {
@@ -3168,7 +3170,8 @@ export function renderBase(
   const shadowScale = hasAtmosphere ? shadowAlphaScale(timeOfDay, weather) : 1;
   const effectivePalette = shadowScale < 1 ? { ...palette, shadow: scaleShadowAlpha(palette.shadow, shadowScale) } : palette;
   const allPoints = scene.campus.ring.map((point) => project(point, turn));
-  const extent = [...allPoints, ...scene.areas.filter(({ urban }) => urban).flatMap(({ ring }) => ring.map((point) => project(point, turn)))];
+  // El Museo Brüning cabe en el margen: no agranda el bitmap ni le quita nitidez al resto del mapa.
+  const extent = [...allPoints, ...scene.areas.filter(({ urban, id }) => urban && id !== museumId).flatMap(({ ring }) => ring.map((point) => project(point, turn)))];
   const xs = extent.map(([x]) => x);
   const ys = extent.map(([, y]) => y);
   const left = Math.floor(Math.min(...xs) - 145);

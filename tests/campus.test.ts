@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
 import { buildingArt, busGate, closedKiosk, posgradoGate, walkwayKiosk } from '../src/data/landmarks.ts';
-import { fieldBuildings, fieldGroves } from '../src/data/levantamiento.ts';
+import { fieldBuildings, fieldGroves, fieldUrban } from '../src/data/levantamiento.ts';
 import { extendDirectory, identifiedFootprints } from '../src/data/huellas-identificadas.ts';
 import { pavilionLayout, stairFootprint } from '../src/map/pavilion.ts';
 import { pointInRing, toWorld } from '../src/map/projection.ts';
@@ -12,7 +12,7 @@ import { pointInRing, toWorld } from '../src/map/projection.ts';
 const places: Place[] = JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url), 'utf8'));
 const loadGeometry = (name: string): CampusFeature[] =>
   JSON.parse(readFileSync(new URL(`../src/data/${name}.geojson`, import.meta.url), 'utf8')).features;
-const features = [...loadGeometry('campus'), ...fieldBuildings, ...fieldGroves, ...loadGeometry('lambayeque')];
+const features = [...loadGeometry('campus'), ...fieldBuildings, ...fieldGroves, ...loadGeometry('lambayeque'), ...fieldUrban];
 const directory = extendDirectory(places, features);
 
 test('el directorio contiene referencias consistentes a la geometría', () => {
@@ -55,6 +55,8 @@ test('la búsqueda permite siglas, tildes y términos en distinto orden', () => 
   assert.equal(searchPlaces(directory, 'voleibol')[0]?.featureId, 'osm-way-1582400540');
   assert.equal(searchPlaces(directory, 'ingenieria computacion informatica')[0]?.id, 'ingenieria-computacion-informatica');
   assert.equal(searchPlaces(directory, 'parque infantil')[0]?.featureId, 'osm-relation-1338542');
+  for (const query of ['Brüning', 'bruning', 'museo de lambayeque']) assert.equal(searchPlaces(directory, query)[0]?.id, 'museo-bruning');
+  assert.equal(searchPlaces(directory, 'iglesia')[0]?.id, 'iglesia-san-pedro-lambayeque');
   assert.equal(searchPlaces(directory, 'útiles de escritorio')[0]?.id, 'quiosco-electronica');
   assert.deepEqual(searchPlaces(directory, 'útiles de escritorio')[0]?.position, walkwayKiosk.position);
   assert.equal(searchPlaces(directory, 'útiles de escritorio')[0]?.featureId, undefined);
