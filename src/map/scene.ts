@@ -1,7 +1,7 @@
 import type { AreaKind, CampusFeature, LineKind, LonLat, Point } from '../domain/campus.ts';
 import {
   armsPlaza, bruningMuseum, buildingArt, buildingPassages, busArrivalArea, busGate, busStop, childrenPark, closedKiosk, coliseumCourtId, comedorGate, courtyardShrine, drinkingFountain, entrance,
-  hedgedFootways, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaBanderas, plazaDelSaber, posgradoGate, removedBuildings, sanPedroTemple, splitBuildings, sportsCourtEntrances,
+  hedgedFootways, hospitalBelen, landmarkTrees, medicineCorner, parkPaths, pavilionCourtyard, plazaBanderas, plazaDelSaber, posgradoGate, removedBuildings, sanPedroTemple, splitBuildings, sportsCourtEntrances,
   sportsWalks, urbanVolumes, veterinaryGarden, virginShrine, volleyballCourtId, walkwayKiosk, walkwayPlants,
 } from '../data/landmarks.ts';
 import { agronomyTrees, danceFloorId, ficsaGardenId, ficsaTrees, fieldAccesses, fieldSurfaces, fieldWalkways, flagsGardenId, groveClearings, groveId, waterGardenId, waterTower, type FieldSurface } from '../data/levantamiento.ts';
@@ -19,6 +19,10 @@ import {
   framePoint, museumFrame, museumStatueModel, paintMuseumEntrance, paintMuseumTower, paintMuseumYard, paintTemple, paintTempleYard,
 } from './urbanLandmarks.ts';
 import {
+  ambulanceModel, chiclayoShelter, hospitalFrame, microModel, paintHospital, paintHospitalYard, paintMarket, paintPavedLot, paintStore,
+  shelterModel, stopSignModel,
+} from './cityServices.ts';
+import {
   atmosphereVeils, groundDarkenVeil, shadowAlphaScale, treeSwayShift,
   type TimeOfDay, type TreeSway, type Weather,
 } from './weather.ts';
@@ -32,6 +36,10 @@ const childrenParkId = 'osm-relation-1338542';
 const armsPlazaId = 'osm-relation-1337429';
 const templeId = 'osm-way-91235681';
 const museumId = 'campo-museo-bruning';
+const hospitalId = 'osm-way-704106918';
+const marketId = 'osm-way-622445680';
+const storeId = 'osm-way-708346905';
+const chiclayoStopId = 'campo-paradero-chiclayo';
 const plazaPerimeterId = 'osm-way-369938579';
 const streetLabels: Readonly<Record<string, LonLat>> = {
   'Juan XXIII': [-79.90543, -6.70626],
@@ -227,7 +235,13 @@ export function createScene(features: readonly CampusFeature[], drawnArea: reado
   if (museum) {
     for (const { at, ...plant } of bruningMuseum.trees) trees.push({ ...plant, position: framePoint(museumFrame, at[0], at[1]) });
   }
-  return { campus, courtyard, medicine, museum, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, sidewalks, comedor, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin, perimeterWall };
+  const hospital = urbanParks.some(({ id }) => id === hospitalId)
+    ? { ambulance: framePoint(hospitalFrame, ...hospitalBelen.ambulance) } : undefined;
+  if (hospital) {
+    for (const { at, ...plant } of hospitalBelen.trees) trees.push({ ...plant, position: framePoint(hospitalFrame, at[0], at[1]) });
+  }
+  const chiclayoBusStop = urbanParks.some(({ id }) => id === chiclayoStopId) ? chiclayoShelter : undefined;
+  return { campus, courtyard, medicine, museum, hospital, chiclayoBusStop, pavilionPaths, crossings, areas: areas.filter((area) => area !== campus), streets, mapStreets, coverage, labels, plaza, trees, walkway, passages, sidewalks, comedor, patches, coliseum, volleyball, arrivalArea, accesses, urbanParks, childrenParkOrigin, armsPlazaOrigin, perimeterWall };
 }
 
 export type ComedorFrontage = {
@@ -338,7 +352,32 @@ const colors = {
 };
 
 export type Palette = typeof colors.day;
-const maxBitmapPixels = 4_600_000;
+const maxBitmapPixels = 5_800_000;
+
+// El hospital y los demás lugares al este de Huamachuco llevan un margen corto: el mapa solo crece lo que
+// ocupan y conserva la nitidez del campus.
+const nearEdgeIds = new Set([museumId, hospitalId, marketId, storeId, chiclayoStopId]);
+
+/** Rectángulo de pantalla que cubre el bitmap base en un giro. */
+export function bitmapFrame(scene: Scene, turn: number) {
+  const reach = (rings: readonly (readonly Point[])[], sideways: number, vertical: number) => {
+    const points = rings.flatMap((ring) => ring.map((point) => project(point, turn)));
+    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+    return points.length
+      ? { left: Math.min(...xs) - sideways, right: Math.max(...xs) + sideways, top: Math.min(...ys) - vertical, bottom: Math.max(...ys) + vertical }
+      : { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+  };
+  const urban = scene.areas.filter((area) => area.urban);
+  const main = reach([scene.campus.ring, ...urban.filter(({ id }) => !nearEdgeIds.has(id)).map(({ ring }) => ring)], 145, 115);
+  const edge = reach(urban.filter(({ id }) => nearEdgeIds.has(id)).map(({ ring }) => ring), 26, 26);
+  const left = Math.floor(Math.min(main.left, edge.left));
+  const top = Math.floor(Math.min(main.top, edge.top));
+  return {
+    left, top,
+    width: Math.ceil(Math.max(main.right, edge.right) - left),
+    height: Math.ceil(Math.max(main.bottom, edge.bottom) - top),
+  };
+}
 
 function trace(context: CanvasRenderingContext2D, points: readonly Point[], close = true) {
   context.beginPath();
@@ -518,6 +557,9 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
   const facade = art?.facade;
   if (facade === 'templo') return paintTemple(context, turn, palette, detailed);
   if (facade === 'museo-bruning') return (area.part ? paintMuseumEntrance : paintMuseumTower)(context, turn, palette, detailed);
+  if (facade === 'hospital') return paintHospital(context, area.part ?? 0, turn, palette, detailed);
+  if (facade === 'mercado') return paintMarket(context, area.part ?? 0, turn, palette, detailed);
+  if (facade === 'supermercado') return paintStore(context, area.part ?? 0, turn, palette, detailed);
   const layout = art?.plan === 'z' ? pavilionLayout(area.ring) : undefined;
   // Una escalera queda delante si la fachada que la recibe mira a la cámara; si no, el pabellón la tapa.
   const exposed = (stair: Stair) => layout ? isStairExposed(layout, stair, turn) : false;
@@ -1600,6 +1642,8 @@ function oval(x: number, y: number, rx: number, ry: number, degrees = 0, count =
 function paintUrbanPark(context: CanvasRenderingContext2D, park: Area, turn: number, palette: Palette, flat: boolean) {
   if (park.id === templeId) return paintTempleYard(context, park.ring, turn, palette, flat);
   if (park.id === museumId) return paintMuseumYard(context, park.ring, turn, palette, flat);
+  if (park.id === hospitalId) return paintHospitalYard(context, park.ring, turn, palette, flat);
+  if ([marketId, storeId, chiclayoStopId].includes(park.id)) return paintPavedLot(context, park.ring, turn, palette);
   const [cx, cy] = boxCenter(park.ring);
   const ring = park.ring.map(([x, y]): Point => [cx + (x - cx) * 0.82, cy + (y - cy) * 0.86]);
   const points = ring.map((point) => project(point, turn));
@@ -2986,7 +3030,7 @@ function collectSceneItems(
     const base = area.ring.map((point) => project(point, turn));
     const top = area.ring.map((point) => project(point, turn, area.height));
     // Las torres de la iglesia sobresalen del techo de la nave.
-    const pad = area.id === templeId ? 15 : buildingArt[area.id]?.plan === 'z' ? 4 : 0;
+    const pad = area.id === templeId ? 15 : area.id === hospitalId ? 8 : area.id === marketId || area.id === storeId ? 3 : buildingArt[area.id]?.plan === 'z' ? 4 : 0;
     items.push({
       id: area.id, base, screenBox: boxOf([...base, ...top], pad), depth: project(center(area.ring), turn)[1],
       paint: (context) => paintBuilding(context, area, turn, palette, detailed),
@@ -3093,6 +3137,13 @@ function collectSceneItems(
     addModel('parque-esquina', local(hall.position), parkHallModel(palette), 1, hall.tangent);
   }
   if (scene.museum) addModel('museo-escultura', scene.museum.statue, museumStatueModel(palette), 1.15, [...bruningMuseum.tangent]);
+  if (scene.hospital) addModel('hospital-ambulancia', scene.hospital.ambulance, ambulanceModel(palette), 1, [...hospitalBelen.tangent]);
+  if (scene.chiclayoBusStop) {
+    const { shelter, sign, micro, tangent } = scene.chiclayoBusStop;
+    addModel('paradero-chiclayo', shelter, shelterModel(palette), 1.4, tangent);
+    addModel('paradero-chiclayo-senal', sign, stopSignModel(palette), 1.4, tangent);
+    addModel('paradero-chiclayo-micro', micro, microModel(palette), 1.3, tangent);
+  }
   if (scene.plaza) addModel('monument', scene.plaza.center, monumentModel(palette), 1.3, [1, 0]);
   const water = toWorld(waterTower);
   const waterBase = Array.from({ length: 12 }, (_, index): Point => {
@@ -3170,14 +3221,7 @@ export function renderBase(
   const shadowScale = hasAtmosphere ? shadowAlphaScale(timeOfDay, weather) : 1;
   const effectivePalette = shadowScale < 1 ? { ...palette, shadow: scaleShadowAlpha(palette.shadow, shadowScale) } : palette;
   const allPoints = scene.campus.ring.map((point) => project(point, turn));
-  // El Museo Brüning cabe en el margen: no agranda el bitmap ni le quita nitidez al resto del mapa.
-  const extent = [...allPoints, ...scene.areas.filter(({ urban, id }) => urban && id !== museumId).flatMap(({ ring }) => ring.map((point) => project(point, turn)))];
-  const xs = extent.map(([x]) => x);
-  const ys = extent.map(([, y]) => y);
-  const left = Math.floor(Math.min(...xs) - 145);
-  const top = Math.floor(Math.min(...ys) - 115);
-  const width = Math.ceil(Math.max(...xs) - left + 145);
-  const height = Math.ceil(Math.max(...ys) - top + 115);
+  const { left, top, width, height } = bitmapFrame(scene, turn);
   const resolution = Math.min(density, Math.sqrt(maxBitmapPixels / ((width + 1) * (height + 1))));
   const detailed = density >= 2.4;
 
@@ -3210,6 +3254,15 @@ export function renderBase(
     context.globalCompositeOperation = 'destination-in';
     context.fillStyle = fade;
     context.fillRect(left - 1, top - 1, width + 2, height + 2);
+    // A los costados basta una franja: el hospital y el museo quedan cerca del borde y las avenidas siguen.
+    context.globalCompositeOperation = 'destination-out';
+    for (const [edge, inside] of [[left, left + 56], [left + width, left + width - 56]]) {
+      const side = context.createLinearGradient(edge, 0, inside, 0);
+      side.addColorStop(0, 'black');
+      side.addColorStop(1, 'transparent');
+      context.fillStyle = side;
+      context.fillRect(Math.min(edge, inside) - 1, top - 1, 58, height + 2);
+    }
     context.globalCompositeOperation = 'source-over';
   }
   for (const park of scene.urbanParks) paintUrbanPark(context, park, turn, palette, mode === 'layers');

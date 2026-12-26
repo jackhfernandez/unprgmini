@@ -20,6 +20,10 @@ export function toWorld([lon, lat]: LonLat): Point {
   return [(lon - origin[0]) * longitudeScale, (origin[1] - lat) * metersPerDegree];
 }
 
+export function toLonLat([east, south]: Point): LonLat {
+  return [origin[0] + east / longitudeScale, origin[1] - south / metersPerDegree];
+}
+
 const turnTrig = Array.from({ length: orientationCount }, (_, turn) => {
   const angle = (turn + 1) * Math.PI / 4;
   return { cos: Math.cos(angle), sin: Math.sin(angle) };

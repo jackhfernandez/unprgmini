@@ -201,6 +201,11 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Confirmar en campo la distribución del lote del museo, las alturas y el número de vanos de la iglesia.
 - [ ] Reunir foto y ubicación de las iglesias pequeñas cercanas al campus antes de dibujarlas.
 
+### Servicios cercanos para estudiantes
+
+- [x] Agregar con ficha, búsqueda y enlace directo el Hospital Belén, el Mercado Modelo, Metro y el paradero de micros a Chiclayo, y extender el mapa hacia el noreste para que entre el hospital. Una prueba comprueba que cada volumen queda en su lote, que nada pisa las calzadas y que todo el entorno entra en el bitmap en los ocho giros. En el giro más ancho el bitmap pasa de 2556×1668 a 3269×1668 a densidad 2,4 y tarda unos 7 ms más en generarse (25 → 32 ms, Chromium sin GPU); la nitidez máxima queda prácticamente igual y la animación en móvil emulado con CPU ×4 se mantiene en 60 cuadros por segundo.
+- [ ] Confirmar en campo las fachadas del hospital, el mercado y Metro, y la ubicación actual del paradero.
+
 ### Muro perimetral
 
 - [x] Dibujar el muro amarillo con franja beige en todo el perímetro, abierto en la entrada, los portones y los cruces de calles y senderos. Los tramos que miran a la cámara se vuelven casi transparentes según el giro. Revisar el frente y el fondo en varios giros, en escritorio, en móvil y de noche. Una prueba comprueba la orientación de los tramos, las aberturas, el reparto entre frente y fondo y el orden de dibujo en los ocho giros. Pasaron tipos, compilación, 56 pruebas unitarias y 24 de navegador.

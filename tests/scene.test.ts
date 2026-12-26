@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
 import {
   armsPlaza, bruningMuseum, buildingArt, buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
-  posgradoGate, removedBuildings, sanPedroTemple, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
+  hospitalBelen, posgradoGate, removedBuildings, sanPedroTemple, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
 import { fieldBuildings, fieldGroves, fieldUrban } from '../src/data/levantamiento.ts';
+import { hospitalFrame } from '../src/map/cityServices.ts';
 import { modelPolygons } from '../src/map/models.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, stairFootprint, stairPointAt, toLocal, toPlan,
@@ -15,7 +16,7 @@ import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map
 import { preparePavilionPeople } from '../src/map/pavilionPeople.ts';
 import { campusRoute } from '../src/map/route.ts';
 import {
-  buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
+  bitmapFrame, buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
   paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, posgradoGateModel,
   armsPlazaWalks, coversKeyPlace, projectTrees, propSlots, sceneDrawOrder, wallFacing,
 } from '../src/map/scene.ts';
@@ -911,13 +912,49 @@ test('la iglesia San Pedro y el Museo Brüning quedan dentro de su lote y se dib
   for (const { position } of sanPedroTemple.trees) {
     assert.ok(city.trees.some((tree) => tree.position[0] === toWorld(position)[0] && tree.position[1] === toWorld(position)[1]));
   }
-  // `renderBase` deja 145 y 115 m de margen: el lote entra ahí y no agranda el bitmap.
+});
+
+test('el hospital, el mercado, Metro y el paradero a Chiclayo caben en el mapa y no pisan las calzadas', () => {
+  const { features: urban }: { features: CampusFeature[] } = JSON.parse(
+    readFileSync(new URL('../src/data/lambayeque.geojson', import.meta.url), 'utf8'),
+  );
+  if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
+  const city = createScene(features, campus.geometry.coordinates[0], [...urban, ...fieldUrban]);
+  const [hospitalId, marketId, storeId, stopId] = ['osm-way-704106918', 'osm-way-622445680', 'osm-way-708346905', 'campo-paradero-chiclayo'];
+  for (const [id, lots, volumes] of [[hospitalId, 1, 6], [marketId, 1, 5], [storeId, 1, 2], [stopId, 1, 0]] as const) {
+    const areas = city.areas.filter((area) => area.id === id);
+    const yards = areas.filter(({ kind }) => kind === 'green');
+    const buildings = areas.filter(({ kind }) => kind === 'building');
+    assert.deepEqual([yards.length, buildings.length], [lots, volumes], id);
+    for (const { ring } of buildings) for (const corner of ring) assert.ok(pointInRing(corner, yards[0].ring), `${id} fuera de su lote`);
+    buildings.forEach((building, index) => buildings.slice(index + 1).forEach((other) => {
+      assert.ok(!building.ring.some((corner) => pointInRing(corner, other.ring)) && !other.ring.some((corner) => pointInRing(corner, building.ring)), `${id}: volúmenes encimados`);
+    }));
+    // La huella OSM de Metro roza la Panamericana dibujada; ahí solo se comprueban sus volúmenes.
+    for (const { ring } of id === storeId ? buildings : areas) for (const corner of ring) for (const { points, highway, kind } of city.mapStreets) {
+      if (kind !== 'road') continue;
+      const half = ['primary', 'secondary', 'tertiary', 'trunk'].includes(highway) ? 5.5 : 2.75;
+      points.slice(1).forEach((point, index) => {
+        const [x, y] = closestPointOnSegment(corner, points[index], point);
+        assert.ok(Math.hypot(corner[0] - x, corner[1] - y) > half, `${id} sobre una calzada`);
+      });
+    }
+  }
+  const lot = city.areas.find(({ id }) => id === hospitalId)!.ring;
+  const pavilions = city.areas.filter(({ id, kind }) => id === hospitalId && kind === 'building');
+  for (const spot of [...hospitalBelen.trees.map(({ at }) => framePoint(hospitalFrame, at[0], at[1])), city.hospital!.ambulance]) {
+    assert.ok(pointInRing(spot, lot), 'elemento fuera del hospital');
+    assert.ok(!pavilions.some(({ ring }) => pointInRing(spot, ring)), 'elemento sobre un pabellón');
+  }
   for (let turn = 0; turn < 8; turn++) {
-    const extent = [city.campus, ...city.areas.filter(({ urban: isUrban, id }) => isUrban && id !== 'campo-museo-bruning')]
-      .flatMap(({ ring }) => ring.map((point) => project(point, turn)));
-    for (const [x, y] of lot.map((point) => project(point, turn))) {
-      assert.ok(x > Math.min(...extent.map(([value]) => value)) - 130 && x < Math.max(...extent.map(([value]) => value)) + 130);
-      assert.ok(y > Math.min(...extent.map(([, value]) => value)) - 95 && y < Math.max(...extent.map(([, value]) => value)) + 105);
+    const ids = sceneDrawOrder(city, turn).map(({ id }) => id);
+    for (const id of ['hospital-ambulancia', 'paradero-chiclayo', 'paradero-chiclayo-senal', 'paradero-chiclayo-micro']) assert.equal(ids.filter((item) => item === id).length, 1);
+    // Todo el entorno entra en el bitmap y el campus conserva su margen.
+    const { left, top, width, height } = bitmapFrame(city, turn);
+    for (const area of [city.campus, ...city.areas.filter(({ urban: isUrban }) => isUrban)]) {
+      for (const [x, y] of area.ring.map((point) => project(point, turn))) {
+        assert.ok(x - left >= 25 && left + width - x >= 25 && y - area.height - top >= 12 && top + height - y >= 25, `${area.id} cortado en el giro ${turn}`);
+      }
     }
   }
 });

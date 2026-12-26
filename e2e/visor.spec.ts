@@ -250,10 +250,14 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   await museumMap.click({ position: { x: museumBox!.width / 2, y: museumBox!.height / 2 - 3.1 * museumBaseScale * 1.65 * 1.23 ** 3 } });
   await expect(page.getByRole('heading', { name: 'Museo de Historia Natural' })).toBeVisible();
 
-  // Entorno: el museo marca su lote y sus dos volúmenes; la iglesia, el atrio y el templo.
+  // Entorno: cada ficha marca su lote y los volúmenes que tiene dentro.
   for (const [id, name, outlines] of [
     ['museo-bruning', 'Museo Arqueológico Nacional Brüning', 3],
     ['iglesia-san-pedro-lambayeque', 'Iglesia San Pedro de Lambayeque', 2],
+    ['hospital-belen', 'Hospital Belén de Lambayeque', 7],
+    ['mercado-modelo-lambayeque', 'Mercado Modelo de Lambayeque', 6],
+    ['metro-lambayeque', 'Metro Lambayeque', 3],
+    ['paradero-micros-chiclayo', 'Paradero de micros a Chiclayo', 1],
   ] as const) {
     await page.goto(`./?lugar=${id}`);
     await expect(page.getByRole('heading', { name })).toBeVisible();
