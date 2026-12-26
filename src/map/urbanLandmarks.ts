@@ -9,7 +9,7 @@ import type { Palette } from './scene.ts';
 // Museo Brüning. Se trabaja en metros locales: u hacia el este y v hacia el sur de cada origen.
 
 type Range = readonly [number, number];
-type Frame = { origin: Point; tangent: Point };
+export type Frame = { origin: Point; tangent: Point };
 
 const temple: Frame = { origin: toWorld(sanPedroTemple.origin), tangent: [1, 0] };
 export const museumFrame: Frame = { origin: toWorld(bruningMuseum.origin), tangent: [...bruningMuseum.tangent] };
@@ -18,7 +18,7 @@ export function framePoint({ origin, tangent: [tx, ty] }: Frame, u: number, v: n
   return [origin[0] + u * tx - v * ty, origin[1] + u * ty + v * tx];
 }
 
-function polygon(context: CanvasRenderingContext2D, points: readonly Point[], color: string) {
+export function polygon(context: CanvasRenderingContext2D, points: readonly Point[], color: string) {
   context.beginPath();
   points.forEach((point, index) => context[index ? 'lineTo' : 'moveTo'](...point));
   context.closePath();
@@ -26,7 +26,7 @@ function polygon(context: CanvasRenderingContext2D, points: readonly Point[], co
   context.fill();
 }
 
-function line(context: CanvasRenderingContext2D, points: readonly Point[], color: string, width: number) {
+export function line(context: CanvasRenderingContext2D, points: readonly Point[], color: string, width: number) {
   context.beginPath();
   points.forEach((point, index) => context[index ? 'lineTo' : 'moveTo'](...point));
   context.strokeStyle = color;
@@ -34,7 +34,7 @@ function line(context: CanvasRenderingContext2D, points: readonly Point[], color
   context.stroke();
 }
 
-function paintBlocks(context: CanvasRenderingContext2D, frame: Frame, turn: number, blocks: readonly Block[]) {
+export function paintBlocks(context: CanvasRenderingContext2D, frame: Frame, turn: number, blocks: readonly Block[]) {
   const [x, y] = project(frame.origin, turn);
   const model: Model = { footprint: { u: [0, 0], v: [0, 0] }, blocks };
   for (const { points, color } of modelPolygons(model, { x, y, turn, scale: 1, tangent: frame.tangent })) {
@@ -201,7 +201,7 @@ export function paintTempleYard(context: CanvasRenderingContext2D, ring: readonl
   if (!flat) paintRail(context, ring, turn, 1.1, palette.white, 2.4);
 }
 
-function paintRail(context: CanvasRenderingContext2D, ring: readonly Point[], turn: number, height: number, color: string, gap: number, open = false) {
+export function paintRail(context: CanvasRenderingContext2D, ring: readonly Point[], turn: number, height: number, color: string, gap: number, open = false) {
   ring.forEach((a, index) => {
     if (open && index === ring.length - 1) return;
     const b = ring[(index + 1) % ring.length];

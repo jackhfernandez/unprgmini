@@ -1,7 +1,8 @@
 import type { LonLat } from '../domain/campus.ts';
+import { toLonLat, toWorld } from '../map/projection.ts';
 
 type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
-  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla' | 'torre-vidrio' | 'agronomia' | 'zootecnia-patio' | 'invernadero' | 'oti-h033' | 'museo-natural' | 'museo-bruning';
+  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla' | 'torre-vidrio' | 'agronomia' | 'zootecnia-patio' | 'invernadero' | 'oti-h033' | 'museo-natural' | 'museo-bruning' | 'hospital' | 'mercado' | 'supermercado';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
@@ -86,6 +87,9 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'campo-local-suta': { facade: 'portico', height: 4.3 },
   'osm-way-91235681': { facade: 'templo', height: 12 },
   'campo-museo-bruning': { facade: 'museo-bruning', height: 10.4 },
+  'osm-way-704106918': { facade: 'hospital', height: 10.8 }, // Hospital Belén.
+  'osm-way-622445680': { facade: 'mercado', height: 6.2 }, // Mercado Modelo.
+  'osm-way-708346905': { facade: 'supermercado', height: 7.6 }, // Metro, nodo OSM 5517572321.
 };
 
 // Patio de referencia entre los pabellones 1 y 2. Medidas de dibujo en metros
@@ -385,6 +389,65 @@ export const armsPlaza = {
   ],
 } as const;
 
+type LocalBox = { u: readonly [number, number]; v: readonly [number, number]; height: number };
+
+/** Esquinas en longitud y latitud de una caja dada en metros locales (u al este y v al sur del origen). */
+function boxRing(origin: LonLat, [tx, ty]: readonly [number, number], { u, v }: LocalBox): LonLat[] {
+  const [x, y] = toWorld(origin);
+  return ([[u[0], v[0]], [u[1], v[0]], [u[1], v[1]], [u[0], v[1]]] as const)
+    .map(([a, b]) => toLonLat([x + a * tx - b * ty, y + a * ty + b * tx]));
+}
+
+// Hospital Provincial Docente Belén: el lote es la way OSM 704106918. OSM no trae sus pabellones; la
+// distribución se interpretó de una vista satelital como referencia visual y las alturas son de dibujo.
+export const hospitalBelen = {
+  origin: [-79.901883, -6.702426],
+  tangent: [0.9885, 0.1512],
+  // Frente a la Panamericana, bloque central, ala norte, dos pabellones bajos al sur y techo de ambulancias.
+  blocks: [
+    { u: [-45, -29], v: [-54, 40], height: 7.4 },
+    { u: [-3, 44], v: [-29, 2], height: 10.8 },
+    { u: [-6, 34], v: [-57, -33], height: 7.4 },
+    { u: [-25, 26], v: [20, 31], height: 4.2 },
+    { u: [-25, 30], v: [38, 50], height: 4.2 },
+    { u: [35, 46], v: [22, 34], height: 4 },
+  ],
+  drive: [[8, 4], [50, 4], [48, 36], [31, 36], [31, 18], [8, 18]],
+  ambulance: [40, 13],
+  trees: [
+    { at: [-19, -44], radius: 4, rise: 8.5 }, { at: [-15, -26], radius: 4.4, rise: 9 }, { at: [-20, -9], radius: 4, rise: 8 },
+    { at: [-13, 7], radius: 3.6, rise: 7.5 }, { at: [-37, 49], radius: 2.6, rise: 6 },
+  ],
+} as const;
+
+// Mercado Modelo de Lambayeque: contorno de la way OSM 622445680. Las naves y sus techos son una
+// interpretación de una vista satelital; los toldos son ambientación, no puestos reales.
+export const mercadoModelo = {
+  origin: [-79.902345, -6.705229],
+  tangent: [0.9836, 0.1801],
+  blocks: [
+    { u: [-13, 26], v: [-20, 30], height: 6.2 },
+    { u: [31, 43], v: [-62, 60], height: 5 },
+    { u: [-36, 26], v: [-61, -25], height: 5 },
+    { u: [-38, 26], v: [36, 62], height: 5 },
+    { u: [-31, -18], v: [-20, 30], height: 5 },
+  ],
+} as const;
+
+// Metro: huella OSM 708346905 con el nodo 5517572321 adentro. Volumen genérico, sin logotipo.
+export const metroStore = {
+  origin: [-79.903349, -6.705202],
+  tangent: [0.9998, 0.022],
+  // Cuerpo principal y anexo del oeste. El frente se retira 3 m de la huella para no pisar la calzada dibujada.
+  blocks: [
+    { u: [-14.4, 19.6], v: [-14.3, 14.3], height: 7.6 },
+    { u: [-21.6, -14.5], v: [-8.1, 14.3], height: 7.6 },
+  ],
+} as const;
+
+// Paradero «Micros a Chiclayo», nodo OSM 6450783586. La caseta se retira 2.4 m del nodo para no pisar la calzada y es de dibujo.
+export const chiclayoStop = { position: [-79.9031831, -6.7054947], setback: 2.4, tangent: [-0.161, 0.987] } as const;
+
 // Lugares del entorno cuyo contorno es un lote (atrio o jardín): se pinta como suelo y los edificios van
 // dentro, por volúmenes con el mismo ID para que cualquiera seleccione la ficha.
 export const urbanVolumes: Readonly<Record<string, readonly { ring: readonly LonLat[]; height: number }[] | undefined>> = {
@@ -407,6 +470,12 @@ export const urbanVolumes: Readonly<Record<string, readonly { ring: readonly Lon
       [-79.903814, -6.704265], [-79.903725, -6.704285], [-79.903743, -6.704363], [-79.904024, -6.704302],
     ],
   }],
+  'osm-way-704106918': hospitalBelen.blocks.map((block) => (
+    { height: block.height, ring: boxRing(hospitalBelen.origin, hospitalBelen.tangent, block) })),
+  'osm-way-622445680': mercadoModelo.blocks.map((block) => (
+    { height: block.height, ring: boxRing(mercadoModelo.origin, mercadoModelo.tangent, block) })),
+  'osm-way-708346905': metroStore.blocks.map((block) => (
+    { height: block.height, ring: boxRing(metroStore.origin, metroStore.tangent, block) })),
 };
 
 // Iglesia San Pedro de Lambayeque, en metros al este (u) y al sur (v) del origen. Fotos públicas y una

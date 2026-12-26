@@ -57,6 +57,10 @@ test('la búsqueda permite siglas, tildes y términos en distinto orden', () => 
   assert.equal(searchPlaces(directory, 'parque infantil')[0]?.featureId, 'osm-relation-1338542');
   for (const query of ['Brüning', 'bruning', 'museo de lambayeque']) assert.equal(searchPlaces(directory, query)[0]?.id, 'museo-bruning');
   assert.equal(searchPlaces(directory, 'iglesia')[0]?.id, 'iglesia-san-pedro-lambayeque');
+  for (const [query, id] of [
+    ['hospital', 'hospital-belen'], ['emergencia', 'hospital-belen'], ['mercado modelo', 'mercado-modelo-lambayeque'],
+    ['supermercado', 'metro-lambayeque'], ['chiclayo', 'paradero-micros-chiclayo'], ['paradero', 'paradero-buses'],
+  ]) assert.equal(searchPlaces(directory, query)[0]?.id, id, query);
   assert.equal(searchPlaces(directory, 'útiles de escritorio')[0]?.id, 'quiosco-electronica');
   assert.deepEqual(searchPlaces(directory, 'útiles de escritorio')[0]?.position, walkwayKiosk.position);
   assert.equal(searchPlaces(directory, 'útiles de escritorio')[0]?.featureId, undefined);

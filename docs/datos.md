@@ -135,6 +135,19 @@ La fachada ocre con emblema se representa en H042, el bloque bajo con un mural o
 
 El colaborador indicó que los cuatro pabellones en Z son actualmente amarillos. La panorámica de agosto de 2021 muestra la pintura anterior y se consultó solo como referencia de los antepechos, las ventanas altas, las puertas y el mobiliario. El dibujo conserva las huellas OSM y las observaciones históricas de campo. No se incorporaron imágenes ni trazados de Google Maps.
 
+### Hospital, mercado, Metro y paradero a Chiclayo
+
+Servicios útiles para estudiantes, revisados el 26 de diciembre de 2026:
+
+| Lugar | Geometría | Fuente |
+| --- | --- | --- |
+| Hospital Provincial Docente Belén de Lambayeque | Lote OSM `704106918` | [OpenStreetMap](https://www.openstreetmap.org/way/704106918), con dirección y etiqueta de emergencia |
+| Mercado Modelo | Lote OSM `622445680` | [OpenStreetMap](https://www.openstreetmap.org/way/622445680) |
+| Metro | Huella OSM `708346905` y nodo `5517572321` | [OpenStreetMap](https://www.openstreetmap.org/node/5517572321) |
+| Paradero «Micros a Chiclayo» | Nodo OSM `6450783586`, de 2019; el andén es de dibujo | [OpenStreetMap](https://www.openstreetmap.org/node/6450783586) |
+
+También se agregaron las dos calzadas de la avenida Cáceres (`91014067` y `91014077`), que bordean el hospital; la segunda se recortó en el nodo `11038173290` para que ambas terminen juntas. Los pabellones y las naves se interpretaron de una vista satelital, solo como referencia visual. Las alturas, los toldos, la ambulancia y el micro son de dibujo, y Metro no lleva logotipo. El frente de Metro se retira unos 3 m de su huella porque la Panamericana se dibuja más ancha. Faltan fotos de las fachadas y confirmar en campo el paradero y los horarios, que por eso no aparecen en las fichas.
+
 La jardinera con farola, el cuadro de árboles y las bancas de concreto se representan de forma aproximada en el patio entre los pabellones 1 y 2. La posición de cada elemento y el tono exacto de la pintura quedan por confirmar. Los vanos de la animación no indican el número real de aulas.
 
 ### Parque Infantil de Lambayeque

@@ -550,5 +550,49 @@
     "outsideCampus": true,
     "description": "Museo de la avenida Huamachuco, en diagonal al Parque Infantil. Su edificio de 1966, obra de Celso Prado Pastor, es un cubo crema de cuatro niveles con franjas rojas; en el ingreso están el mural de la llegada de Naylamp, el espejo de agua y la escultura verde.",
     "source": { "label": "Ubicación de OpenStreetMap · Ministerio de Cultura y ArchDaily · fotos públicas y vista satelital como referencia visual; contorno aproximado", "url": "https://www.openstreetmap.org/node/633941418" }
+  },
+  {
+    "id": "hospital-belen",
+    "name": "Hospital Belén de Lambayeque",
+    "category": "Servicio",
+    "aliases": ["hospital provincial docente belen", "emergencia", "salud", "medico", "posta"],
+    "position": [-79.901883, -6.702426],
+    "featureId": "osm-way-704106918",
+    "outsideCampus": true,
+    "description": "Hospital público fuera del campus, en la avenida Ramón Castilla 597 (Panamericana Norte), esquina con la avenida Cáceres. OpenStreetMap indica que tiene emergencia. Confirma los horarios de atención antes de ir.",
+    "source": { "label": "Contorno del lote y dirección de OpenStreetMap · pabellones interpretados de una vista satelital; falta confirmar en campo", "url": "https://www.openstreetmap.org/way/704106918" }
+  },
+  {
+    "id": "mercado-modelo-lambayeque",
+    "name": "Mercado Modelo de Lambayeque",
+    "category": "Servicio",
+    "aliases": ["mercado", "mercado de lambayeque", "abarrotes", "comida"],
+    "position": [-79.9023, -6.7053],
+    "featureId": "osm-way-622445680",
+    "outsideCampus": true,
+    "description": "Mercado de la ciudad, al otro lado de la Panamericana Norte y frente a Metro. Los puestos y toldos del dibujo son de ambientación.",
+    "source": { "label": "Contorno de OpenStreetMap · naves interpretadas de una vista satelital; falta confirmar en campo", "url": "https://www.openstreetmap.org/way/622445680" }
+  },
+  {
+    "id": "metro-lambayeque",
+    "name": "Metro Lambayeque",
+    "category": "Servicio",
+    "aliases": ["supermercado", "metro", "compras", "tienda", "cajero"],
+    "position": [-79.9032513, -6.7052217],
+    "featureId": "osm-way-708346905",
+    "outsideCampus": true,
+    "description": "Supermercado de la Panamericana Norte con Emiliano Niño, a una cuadra de la avenida Huamachuco.",
+    "source": { "label": "Nodo y huella de OpenStreetMap · fachada genérica; falta confirmar en campo", "url": "https://www.openstreetmap.org/node/5517572321" }
+  },
+  {
+    "id": "paradero-micros-chiclayo",
+    "name": "Paradero de micros a Chiclayo",
+    "category": "Servicio",
+    "aliases": ["micros a chiclayo", "combi", "colectivo", "chiclayo", "transporte publico"],
+    "position": [-79.9031831, -6.7054947],
+    "featureId": "campo-paradero-chiclayo",
+    "outsideCampus": true,
+    "description": "Parada de los micros que van a Chiclayo, en la Panamericana Norte junto al cruce con Emiliano Niño. No muestra rutas, horarios ni tarifas; la caseta y el micro son de dibujo.",
+    "source": { "label": "Nodo de OpenStreetMap de 2019 · falta confirmar en campo", "url": "https://www.openstreetmap.org/node/6450783586" }
   }
 ]

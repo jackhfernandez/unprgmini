@@ -34,7 +34,7 @@ export const fieldBuildings: readonly CampusFeature[] = [{
   ]] },
 }];
 
-// Lugares del entorno sin huella en OSM. Lote del Museo Brüning entre Huamachuco y Atahualpa: contiene el
+// Lugares del entorno sin contorno en OSM. Lote del Museo Brüning entre Huamachuco y Atahualpa: contiene el
 // nodo OSM 633941418 y su contorno es de maqueta (ver `bruningMuseum` en landmarks.ts).
 export const fieldUrban: readonly CampusFeature[] = [{
   type: 'Feature',
@@ -43,6 +43,15 @@ export const fieldUrban: readonly CampusFeature[] = [{
   geometry: { type: 'Polygon', coordinates: [[
     [-79.904060, -6.703914], [-79.903575, -6.704029], [-79.903624, -6.704381],
     [-79.904164, -6.704376], [-79.904060, -6.703914],
+  ]] },
+}, {
+  // Andén de dibujo alrededor del nodo OSM 6450783586, «Micros a Chiclayo» (ver `chiclayoStop`).
+  type: 'Feature',
+  id: 'campo-paradero-chiclayo',
+  properties: { kind: 'green' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.903172, -6.705442], [-79.903194, -6.705575], [-79.903241, -6.705567],
+    [-79.903219, -6.705434], [-79.903172, -6.705442],
   ]] },
 }];
 
