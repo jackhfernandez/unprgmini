@@ -34,6 +34,18 @@ export const fieldBuildings: readonly CampusFeature[] = [{
   ]] },
 }];
 
+// Lugares del entorno sin huella en OSM. Lote del Museo Brüning entre Huamachuco y Atahualpa: contiene el
+// nodo OSM 633941418 y su contorno es de maqueta (ver `bruningMuseum` en landmarks.ts).
+export const fieldUrban: readonly CampusFeature[] = [{
+  type: 'Feature',
+  id: 'campo-museo-bruning',
+  properties: { kind: 'building' },
+  geometry: { type: 'Polygon', coordinates: [[
+    [-79.904060, -6.703914], [-79.903575, -6.704029], [-79.903624, -6.704381],
+    [-79.904164, -6.704376], [-79.904060, -6.703914],
+  ]] },
+}];
+
 // Sector arbolado de F075, F225 y F229. La way 551192085 sirve de referencia:
 // el césped y las copas se dibujan retirados de la calzada, sin atribuirle un uso zoológico.
 export const groveId = 'campo-arboleda-vicerrectorado';

@@ -195,6 +195,12 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Redibujar la Plaza de Armas a partir de la panorámica vigente y la vista satelital. Incluye losetas, jardines con sardinel rojo, ejes y diagonales, la explanada con la fuente octogonal, árboles grandes, palmeras y obeliscos en las esquinas noroeste y sureste. Revisar cuatro giros en escritorio y móvil, el modo nocturno y el enlace directo de la ficha. Una prueba comprueba que los árboles dejan libres los paseos y la explanada, que los paseos y obeliscos quedan dentro del contorno y que los modelos aparecen una vez en cada giro. Pasaron tipos, compilación, 55 pruebas unitarias y 24 de navegador.
 - [ ] Revisar en navegador la corrección indicada por el usuario: cuatro obeliscos, uno en cada esquina, y sin paseos diagonales al centro. Confirmar posiciones, forma de la fuente y trazado de los paseos; no se ejecutaron pruebas por indicación del usuario.
 
+### Iglesia San Pedro y Museo Brüning
+
+- [x] Revisar qué comisarías, iglesias y museos caen dentro del mapa. Agregar el Museo Brüning con ficha, búsqueda y enlace directo, y redibujar la iglesia San Pedro con sus dos torres octogonales, tres naves, cúpulas y atrio. Revisar los ocho giros, el modo nocturno, la Radiografía y la ficha en escritorio y móvil. Una prueba comprueba que los volúmenes quedan dentro de su lote, que el lote no invade las calzadas, que cada volumen aparece una vez en cada giro y que el museo no agranda el bitmap. El bitmap base conserva su tamaño y tarda unos 5 ms más en generarse (22 → 27 ms, Chromium sin GPU); la animación en móvil emulado con CPU ×4 se mantiene en 60 cuadros por segundo.
+- [ ] Confirmar en campo la distribución del lote del museo, las alturas y el número de vanos de la iglesia.
+- [ ] Reunir foto y ubicación de las iglesias pequeñas cercanas al campus antes de dibujarlas.
+
 ### Muro perimetral
 
 - [x] Dibujar el muro amarillo con franja beige en todo el perímetro, abierto en la entrada, los portones y los cruces de calles y senderos. Los tramos que miran a la cámara se vuelven casi transparentes según el giro. Revisar el frente y el fondo en varios giros, en escritorio, en móvil y de noche. Una prueba comprueba la orientación de los tramos, las aberturas, el reparto entre frente y fondo y el orden de dibujo en los ocho giros. Pasaron tipos, compilación, 56 pruebas unitarias y 24 de navegador.

@@ -8,7 +8,7 @@ UNPRG Mini convierte la Ciudad Universitaria de la Universidad Nacional Pedro Ru
 
 El campus empezó con un sector piloto y el resto rayado con la leyenda «Por dibujar», inspirado en cómo el proyecto de referencia incorpora nuevos sectores (como el Chorrillos mencionado en el encargo). Desde diciembre de 2026 se dibuja todo el perímetro OSM, porque la geometría abierta ya cubre el campus; la trama queda disponible si la cobertura vuelve a recortarse. Una huella OSM sin identificación es un volumen orientativo, no una ficha confirmada. El progreso visual y el número de lugares identificados son dos cosas distintas.
 
-El entorno incluye referencias públicas fotografiadas de Lambayeque: el Parque Infantil, la Plaza de Armas y la iglesia San Pedro. Se pueden buscar y compartir, pero los recorridos desde la entrada siguen dentro del campus. Las fichas y la maqueta muestran rampas o rebajes observados sin calificarlos como trayectos accesibles completos.
+El entorno incluye referencias públicas de Lambayeque: el Parque Infantil, la Plaza de Armas, la iglesia San Pedro y el Museo Brüning. Se pueden buscar y compartir, pero los recorridos desde la entrada siguen dentro del campus. Las fichas y la maqueta muestran rampas o rebajes observados sin calificarlos como trayectos accesibles completos.
 
 La losa frente a H056, cerca de la Plaza del Saber, se usa actualmente para un taller de danzas según el colaborador. Se representa sin marcas ni porterías de fútbol, con bailarines ambientales que no indican horarios ni disponibilidad.
 

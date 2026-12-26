@@ -149,6 +149,21 @@ El colaborador compartió la panorámica de julio de 2025 desde 2 de Mayo con Bo
 
 `armsPlaza` guarda la composición en metros respecto al centro del recuadro. El usuario indicó que hay un obelisco en cada esquina y que los paseos diagonales desde los obeliscos al centro no existen; el dibujo conserva solo los paseos rectos. Las posiciones de los cuatro obeliscos, la cantidad y especie de los árboles, el trazado exacto de los paseos y la forma del pedestal de la fuente son aproximados.
 
+### Iglesia San Pedro y Museo Brüning
+
+El 26 de diciembre se revisó qué comisarías, iglesias y museos caen en el área que ya cubre el mapa. La posición sale de OpenStreetMap; el nombre y la dirección se contrastaron con otra fuente.
+
+| Lugar | Resultado | Fuentes |
+| --- | --- | --- |
+| Museo Arqueológico Nacional Brüning | Dentro. Se agrega con ficha y dibujo | [Nodo OSM 633941418](https://www.openstreetmap.org/node/633941418), [Ministerio de Cultura](https://museos.cultura.pe/museos/museo-arqueol%C3%B3gico-nacional-br%C3%BCning), [ArchDaily](https://www.archdaily.com/es/774895/clasicos-de-arquitectura-museo-arqueologico-nacional-hans-heinrich-bruning-celso-prado-pastor) |
+| Iglesia San Pedro | Ya tenía ficha. Se redibuja | [Vía OSM 91235681](https://www.openstreetmap.org/way/91235681) y fotos del 19 de diciembre |
+| Comisaría Sectorial Lambayeque, 2 de Mayo 316 | Fuera, unas dos cuadras al norte de la última calle dibujada | Dirección en [Juntas de Norte a Sur](https://juntasdenorteasur.com/listing/comisaria-pnp-lambayeque/); no figura en OSM |
+| Museo Tumbas Reales de Sipán | Fuera, al este de la Panamericana | [Nodo OSM 2916936201](https://www.openstreetmap.org/node/2916936201) |
+
+OSM solo tiene un punto para el museo. El lote, el cubo, el pabellón de ingreso y el jardín se interpretaron a partir de fotos públicas y una vista satelital, como referencia visual; `bruningMuseum` guarda la composición en metros locales. El mural es una composición propia y simplificada, no una copia. En la iglesia, la huella OSM se dibuja como atrio y el templo se ajusta dentro, por lo que sale algo más pequeño que el real; `sanPedroTemple` guarda sus torres, naves y cúpulas. Las alturas de ambos son de dibujo. No se incorporaron imágenes ni trazados de Google Maps.
+
+Hay iglesias evangélicas pequeñas cerca del campus que no se dibujan: no se encontró una fuente abierta que confirme su posición y su fachada.
+
 ### Muro perimetral
 
 En la panorámica de febrero de 2025 en Juan XXIII se ve el muro del campus: cuerpo amarillo y franja beige arriba. Por indicación del colaborador, se dibuja con ese acabado en todo el perímetro OSM, incluso en los tramos que hoy tienen otro tipo de cerco. La altura de 3 m es aproximada. El muro se abre en la entrada principal, en los portones de Posgrado y de buses y donde una calle o un sendero OSM cruza el perímetro. Estas aberturas no acreditan que el acceso esté permitido.

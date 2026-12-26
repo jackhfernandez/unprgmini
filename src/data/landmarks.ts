@@ -1,7 +1,7 @@
 import type { LonLat } from '../domain/campus.ts';
 
 type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
-  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla' | 'torre-vidrio' | 'agronomia' | 'zootecnia-patio' | 'invernadero' | 'oti-h033' | 'museo-natural';
+  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla' | 'torre-vidrio' | 'agronomia' | 'zootecnia-patio' | 'invernadero' | 'oti-h033' | 'museo-natural' | 'museo-bruning';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
@@ -84,7 +84,8 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870978': { facade: 'warehouse', height: 5, roof: 'terracota' },
   'campo-arquitectura': { facade: 'lamas-horizontales', height: 19, roof: 'slate' },
   'campo-local-suta': { facade: 'portico', height: 4.3 },
-  'osm-way-91235681': { facade: 'templo', height: 13.5 },
+  'osm-way-91235681': { facade: 'templo', height: 12 },
+  'campo-museo-bruning': { facade: 'museo-bruning', height: 10.4 },
 };
 
 // Patio de referencia entre los pabellones 1 y 2. Medidas de dibujo en metros
@@ -381,5 +382,70 @@ export const armsPlaza = {
     { at: [-31, -9], radius: 4.8, rise: 9 }, { at: [-18, -6.5], radius: 3.2, rise: 7 },
     { at: [-6, -14], radius: 2.4, rise: 9, palm: true }, { at: [-34, -3], radius: 1.4, rise: 1.4, shrub: true },
     { at: [-4, -22], radius: 1.4, rise: 1.4, shrub: true },
+  ],
+} as const;
+
+// Lugares del entorno cuyo contorno es un lote (atrio o jardín): se pinta como suelo y los edificios van
+// dentro, por volúmenes con el mismo ID para que cualquiera seleccione la ficha.
+export const urbanVolumes: Readonly<Record<string, readonly { ring: readonly LonLat[]; height: number }[] | undefined>> = {
+  'osm-way-91235681': [{
+    height: 12,
+    ring: [
+      [-79.906531, -6.703421], [-79.90592, -6.703421], [-79.90592, -6.703488], [-79.905884, -6.703488],
+      [-79.905884, -6.703578], [-79.90592, -6.703578], [-79.90592, -6.703644], [-79.906531, -6.703644],
+    ],
+  }],
+  'campo-museo-bruning': [{
+    // Cubo de las salas.
+    height: 10.4,
+    ring: [[-79.903939, -6.703998], [-79.903745, -6.704041], [-79.903776, -6.704181], [-79.903971, -6.704139]],
+  }, {
+    // Pabellón bajo del ingreso.
+    height: 3.8,
+    ring: [
+      [-79.903999, -6.704193], [-79.903892, -6.704217], [-79.903879, -6.70416], [-79.903794, -6.704178],
+      [-79.903814, -6.704265], [-79.903725, -6.704285], [-79.903743, -6.704363], [-79.904024, -6.704302],
+    ],
+  }],
+};
+
+// Iglesia San Pedro de Lambayeque, en metros al este (u) y al sur (v) del origen. Fotos públicas y una
+// vista satelital sirvieron solo de referencia visual; las medidas se ajustaron a la huella OSM y las
+// alturas son de dibujo.
+export const sanPedroTemple = {
+  origin: [-79.9062, -6.703533],
+  towers: { u: -32.2, v: 8.1 },
+  nave: { u: [-28, 31], v: [-5, 5], height: 12 },
+  aisle: { outer: 12.4, height: 8.4, door: -3.5 },
+  apse: 35,
+  dome: { u: 6.4, v: 0 },
+  vaults: { nave: [-21.5, -15, -8.5, -2], choir: 18 },
+  // Araucarias en las esquinas del atrio que dan a 2 de Mayo.
+  trees: [
+    { position: [-79.90657, -6.703663], radius: 2.2, rise: 11, pine: true },
+    { position: [-79.90657, -6.703387], radius: 2.2, rise: 11, pine: true },
+  ],
+} as const;
+
+// Museo Arqueológico Nacional Brüning, en metros locales: u a lo largo del cubo hacia el este y v hacia
+// el sur. El nodo OSM 633941418 ubica el museo; la distribución se interpretó a partir de fotos públicas
+// y una vista satelital como referencia visual. No son mediciones ni se copió ninguna imagen.
+export const bruningMuseum = {
+  origin: [-79.903858, -6.70409],
+  tangent: [0.9763, 0.2164],
+  tower: { u: [-11, 11], v: [-8, 8] },
+  entrance: {
+    porch: { u: [-12.8, -0.6], v: [14.6, 18.6] },
+    hall: { u: [-12.8, 19], v: [18.6, 27] },
+    link: { u: [-0.6, 9], v: [8.1, 18.6] },
+  },
+  pool: { u: [-10.6, -0.8], v: [8.2, 14] },
+  terrace: { u: [-15.4, -0.6], v: [8.2, 27.6] },
+  path: [[-26.1, 11.6], [-15.4, 14.4], [-15.4, 18.8], [-26.1, 16.4]],
+  patio: [[11, -13.7], [29.1, -13.4], [32.3, 26], [19, 28.8], [19, 18.6], [11, 18.6]],
+  statue: [-13.6, 10.6],
+  trees: [
+    { at: [24.5, 9], radius: 4, rise: 8.5 }, { at: [-23.6, -9], radius: 1.9, rise: 4.6 },
+    { at: [-23.8, 1.5], radius: 1.9, rise: 4.8 }, { at: [-23.8, 32], radius: 2, rise: 4.8 },
   ],
 } as const;

@@ -538,6 +538,17 @@
     "featureId": "osm-way-91235681",
     "outsideCampus": true,
     "description": "Iglesia junto a la Plaza de Armas, reconocible por la fachada crema y sus dos torres.",
-    "source": { "label": "Fotos del 19 de diciembre · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/91235681" }
+    "source": { "label": "Fotos del 19 de diciembre · vista satelital y fotos públicas como referencia visual · huella de OpenStreetMap", "url": "https://www.openstreetmap.org/way/91235681" }
+  },
+  {
+    "id": "museo-bruning",
+    "name": "Museo Arqueológico Nacional Brüning",
+    "category": "Espacio común",
+    "aliases": ["museo bruning", "brunning", "museo arqueologico", "museo de lambayeque", "naylamp"],
+    "position": [-79.9037689, -6.7041885],
+    "featureId": "campo-museo-bruning",
+    "outsideCampus": true,
+    "description": "Museo de la avenida Huamachuco, en diagonal al Parque Infantil. Su edificio de 1966, obra de Celso Prado Pastor, es un cubo crema de cuatro niveles con franjas rojas; en el ingreso están el mural de la llegada de Naylamp, el espejo de agua y la escultura verde.",
+    "source": { "label": "Ubicación de OpenStreetMap · Ministerio de Cultura y ArchDaily · fotos públicas y vista satelital como referencia visual; contorno aproximado", "url": "https://www.openstreetmap.org/node/633941418" }
   }
 ]

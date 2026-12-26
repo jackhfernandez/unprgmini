@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CampusFeature, Place, Point } from '../src/domain/campus.ts';
 import {
-  armsPlaza, buildingArt, buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
-  posgradoGate, removedBuildings, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
+  armsPlaza, bruningMuseum, buildingArt, buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
+  posgradoGate, removedBuildings, sanPedroTemple, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
-import { fieldBuildings, fieldGroves } from '../src/data/levantamiento.ts';
+import { fieldBuildings, fieldGroves, fieldUrban } from '../src/data/levantamiento.ts';
 import { modelPolygons } from '../src/map/models.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, stairFootprint, stairPointAt, toLocal, toPlan,
@@ -23,6 +23,7 @@ import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/ma
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
 import { routeLength, samplePath, shuttleSample } from '../src/map/sprites.ts';
 import { campusTraffic, walkingDuration } from '../src/map/traffic.ts';
+import { framePoint, museumFrame } from '../src/map/urbanLandmarks.ts';
 import { BASE_WIND_DIRECTION } from '../src/map/weather.ts';
 
 const { features }: { features: CampusFeature[] } = JSON.parse(
@@ -870,6 +871,54 @@ test('la Plaza de Armas deja libres sus paseos, la explanada y la fuente, y proy
   for (let turn = 0; turn < 8; turn++) {
     const ids = sceneDrawOrder(city, turn).map(({ id }) => id);
     for (const id of ['plaza-obelisco-0', 'plaza-obelisco-1', 'plaza-obelisco-2', 'plaza-obelisco-3', 'plaza-fuente']) assert.equal(ids.filter((item) => item === id).length, 1);
+  }
+});
+
+test('la iglesia San Pedro y el Museo Brüning quedan dentro de su lote y se dibujan una vez por volumen en los ocho giros', () => {
+  const { features: urban }: { features: CampusFeature[] } = JSON.parse(
+    readFileSync(new URL('../src/data/lambayeque.geojson', import.meta.url), 'utf8'),
+  );
+  if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
+  const city = createScene(features, campus.geometry.coordinates[0], [...urban, ...fieldUrban]);
+  for (const [id, volumes] of [['osm-way-91235681', 1], ['campo-museo-bruning', 2]] as const) {
+    const areas = city.areas.filter((area) => area.id === id);
+    const yard = areas.find(({ kind }) => kind === 'green');
+    const buildings = areas.filter(({ kind }) => kind === 'building');
+    assert.ok(yard && city.urbanParks.includes(yard), id);
+    assert.equal(buildings.length, volumes, id);
+    for (const { ring } of buildings) for (const corner of ring) assert.ok(pointInRing(corner, yard.ring), `${id} fuera de su lote`);
+    // El lote no invade ninguna calzada: queda a más de medio ancho de cada eje.
+    for (const corner of yard.ring) for (const { points, highway, kind } of city.mapStreets) {
+      if (kind !== 'road') continue;
+      const half = ['primary', 'secondary', 'tertiary'].includes(highway) ? 5.5 : 2.75;
+      points.slice(1).forEach((point, index) => {
+        const [x, y] = closestPointOnSegment(corner, points[index], point);
+        assert.ok(Math.hypot(corner[0] - x, corner[1] - y) > half, `${id} sobre una calzada`);
+      });
+    }
+    for (let turn = 0; turn < 8; turn++) {
+      assert.equal(sceneDrawOrder(city, turn).filter((item) => item.id === id).length, volumes);
+    }
+  }
+  const [cube, entrance] = city.areas.filter(({ id, kind }) => id === 'campo-museo-bruning' && kind === 'building');
+  assert.ok(cube.height > entrance.height * 2);
+  const lot = city.areas.find(({ id }) => id === 'campo-museo-bruning')!.ring;
+  const trees = bruningMuseum.trees.map(({ at }) => framePoint(museumFrame, ...at));
+  for (const spot of [...trees, city.museum!.statue]) {
+    assert.ok(pointInRing(spot, lot), 'elemento fuera del lote del museo');
+    assert.ok(![cube, entrance].some(({ ring }) => pointInRing(spot, ring)), 'elemento sobre el museo');
+  }
+  for (const { position } of sanPedroTemple.trees) {
+    assert.ok(city.trees.some((tree) => tree.position[0] === toWorld(position)[0] && tree.position[1] === toWorld(position)[1]));
+  }
+  // `renderBase` deja 145 y 115 m de margen: el lote entra ahí y no agranda el bitmap.
+  for (let turn = 0; turn < 8; turn++) {
+    const extent = [city.campus, ...city.areas.filter(({ urban: isUrban, id }) => isUrban && id !== 'campo-museo-bruning')]
+      .flatMap(({ ring }) => ring.map((point) => project(point, turn)));
+    for (const [x, y] of lot.map((point) => project(point, turn))) {
+      assert.ok(x > Math.min(...extent.map(([value]) => value)) - 130 && x < Math.max(...extent.map(([value]) => value)) + 130);
+      assert.ok(y > Math.min(...extent.map(([, value]) => value)) - 95 && y < Math.max(...extent.map(([, value]) => value)) + 105);
+    }
   }
 });
 

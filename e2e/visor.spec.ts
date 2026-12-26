@@ -249,6 +249,21 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   const museumBaseScale = Math.min(museumBox!.width / (museumBox!.width < 620 ? 555 : 875), museumBox!.height / 525);
   await museumMap.click({ position: { x: museumBox!.width / 2, y: museumBox!.height / 2 - 3.1 * museumBaseScale * 1.65 * 1.23 ** 3 } });
   await expect(page.getByRole('heading', { name: 'Museo de Historia Natural' })).toBeVisible();
+
+  // Entorno: el museo marca su lote y sus dos volúmenes; la iglesia, el atrio y el templo.
+  for (const [id, name, outlines] of [
+    ['museo-bruning', 'Museo Arqueológico Nacional Brüning', 3],
+    ['iglesia-san-pedro-lambayeque', 'Iglesia San Pedro de Lambayeque', 2],
+  ] as const) {
+    await page.goto(`./?lugar=${id}`);
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+    await expect(page.locator('.map-highlight polygon')).toHaveCount(outlines);
+    await page.getByRole('button', { name: 'Cerrar ficha' }).click();
+    await expect(page.getByRole('heading', { name })).toHaveCount(0);
+    const box = await museumMap.boundingBox();
+    await museumMap.click({ position: { x: box!.width / 2, y: box!.height / 2 } });
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+  }
 });
 
 test('anima carros y personas en el canvas sin errores de consola', async ({ page }) => {
