@@ -903,7 +903,7 @@ test('la iglesia San Pedro y el Museo Brüning quedan dentro de su lote y se dib
   const [cube, entrance] = city.areas.filter(({ id, kind }) => id === 'campo-museo-bruning' && kind === 'building');
   assert.ok(cube.height > entrance.height * 2);
   const lot = city.areas.find(({ id }) => id === 'campo-museo-bruning')!.ring;
-  const trees = bruningMuseum.trees.map(({ at }) => framePoint(museumFrame, ...at));
+  const trees = bruningMuseum.trees.map(({ at }) => framePoint(museumFrame, at[0], at[1]));
   for (const spot of [...trees, city.museum!.statue]) {
     assert.ok(pointInRing(spot, lot), 'elemento fuera del lote del museo');
     assert.ok(![cube, entrance].some(({ ring }) => pointInRing(spot, ring)), 'elemento sobre el museo');
