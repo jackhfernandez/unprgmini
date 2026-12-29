@@ -22,7 +22,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-[Contexto y referencias](docs/contexto.md) · [Arquitectura](docs/arquitectura.md) · [Cómo aportar datos](docs/datos.md) · [Tareas](docs/tareas.md)
+[Índice de documentación](docs/README.md) · [Contexto y referencias](docs/contexto.md) · [Arquitectura](docs/arquitectura.md) · [Cómo aportar datos](docs/datos.md) · [Tareas](docs/tareas.md)
 
 Para regenerar los metadatos del levantamiento se necesita Python 3 y Pillow 10 o posterior:
 

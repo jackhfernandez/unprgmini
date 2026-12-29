@@ -1,3 +1,13 @@
+---
+title: Contexto del proyecto
+owner: jackhfernandez
+sources:
+  - src/data/campus.ts
+  - src/map/weather.ts
+verified: 5257a78
+status: current
+---
+
 # Contexto del proyecto
 
 ## Propósito
