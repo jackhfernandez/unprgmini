@@ -1,0 +1,89 @@
+---
+title: Directorio — componentes
+owner: jackhfernandez
+sources:
+  - src/App.tsx
+  - src/domain/campus.ts
+  - src/data/campus.ts
+  - src/data/huellas-identificadas.ts
+  - src/data/places.json
+  - src/map/MapSurface.tsx
+verified: 5257a78
+status: current
+---
+
+# Directorio
+
+El directorio reúne las fichas editadas a mano en `src/data/places.json` con las fichas generadas a partir de los códigos H del levantamiento, y las expone al buscador, a la URL `?lugar=<id>`, a la ficha y a la selección directa sobre la maqueta. Al commit verificado suma **113 lugares**: 58 manuales y 55 generados por `extendDirectory`. `src/data/campus.ts:directory`, `src/data/huellas-identificadas.ts:extendDirectory`.
+
+- Buscar un lugar por nombre, sigla, alias o código H.
+- Abrir una ficha desde un enlace directo o desde un pin o huella.
+- Compartir la ficha con **Copiar enlace**.
+- Seleccionar una huella OSM, el quiosco o el Museo de Historia Natural desde el mapa.
+
+## Componentes (C4 nivel 3)
+
+```mermaid
+flowchart TB
+    subgraph visor["Visor estático en el navegador"]
+        app["App"]
+        domain["domain/campus"]
+        data["data/campus"]
+        manual["places.json"]
+        huellas["huellas-identificadas"]
+        landmarks["landmarks"]
+        surface["MapSurface"]
+    end
+    app -->|"búsqueda, URL y ficha"| domain
+    app -->|"directorio"| data
+    app -->|"escena y selección"| surface
+    data -->|"parsea"| manual
+    data -->|"extiende"| huellas
+    huellas -->|"splitBuildings, partes A/B"| landmarks
+    surface -->|"fichas y featureId"| data
+```
+
+| Componente | Responsabilidad | Código |
+|---|---|---|
+| App | Estado de selección, búsqueda, URL, historial, ficha y copia de enlace. | `src/App.tsx:App`, `placeFromLocation`, `setPlace`, `copyPlaceLink` |
+| domain/campus | Tipos `Place` y `CampusFeature`, normalización, búsqueda y construcción de la URL. | `src/domain/campus.ts:Place`, `normalizeSearch`, `searchPlaces`, `placeUrl` |
+| data/campus | Carga `places.json`, aplica `extendDirectory` y exporta `directory`. | `src/data/campus.ts:directory`, `extendDirectory` |
+| places.json | Fichas manuales con ID, nombre, categoría, alias, posición, procedencia y accesibilidad. | `src/data/places.json` |
+| huellas-identificadas | Cruza los códigos H con huellas OSM, genera alias y crea fichas `edificio-hNNN` cuando falta una manual. | `src/data/huellas-identificadas.ts:identifiedFootprints`, `extendDirectory`, `interiorPoint` |
+| landmarks | Define `splitBuildings` para las huellas que se dibujan como dos bloques. | `src/data/landmarks.ts:splitBuildings` |
+| MapSurface | Dibuja pines y etiquetas, resalta la huella o el pin seleccionado y convierte toques en selección. | `src/map/MapSurface.tsx:MapSurface`, `finishPointer` |
+
+## Contrato de ficha y URL
+
+- `Place` exige `id` estable en minúsculas con guiones (`^[a-z0-9]+(?:-[a-z0-9]+)*$`), `name`, `category`, `aliases`, `description` y `source`; `position`, `featureId`, `outsideCampus` y `accessibility` son opcionales. `src/domain/campus.ts:Place`, `tests/campus.test.ts`.
+- La URL usa `?lugar=<id>` con `placeUrl`: conserva la ruta base `/unprgmini/`, el resto de parámetros y el hash; al cerrar la ficha elimina solo `lugar`. `src/domain/campus.ts:placeUrl`.
+- La búsqueda normaliza tildes y mayúsculas, exige todos los términos, trata los términos numéricos como palabra completa y prioriza la ficha que lleva un código H exacto en sus alias. `src/domain/campus.ts:normalizeSearch`, `searchPlaces`.
+- La ficha muestra categoría, nombre, descripción, accesibilidad observada si existe, procedencia, botón **Copiar enlace**, enlace externo si `source.url` existe y la sección **Desde la entrada** cuando el lugar tiene posición y no es la entrada ni un lugar `outsideCampus`. `src/App.tsx:App`.
+- Los lugares sin `position` no tienen pin ni ficha resaltada en el mapa; los que tienen `featureId` resaltan todas las áreas dibujadas con ese ID. `src/App.tsx:App`, `src/map/MapSurface.tsx:MapSurface`.
+
+> Inferido: las fichas sin posición se conservan para mantener enlaces y búsqueda aunque no tengan pin ni huella asignada.
+
+## Carga y generación
+
+`data/campus.ts` parsea `places.json` y llama a `extendDirectory` con las huellas de `campus.geojson`; el resultado es el directorio que usa el visor. Las fichas generadas reciben `id` `edificio-hNNN`, categoría y nombre del código H, posición interior en la huella o primera parte, descripción específica o genérica y procedencia local con enlace al way de OSM. `src/data/campus.ts:directory`, `src/data/huellas-identificadas.ts:extendDirectory`. El modelo de datos está en [Datos](data.md) y la secuencia de construcción en [Flujos](flows.md).
+
+## Depende de / usado por
+
+- Depende de `src/data/places.json`, `src/data/campus.geojson`, `src/data/landmarks.ts` y de los tipos de `src/domain/campus.ts`. `src/data/campus.ts:directory`.
+- Usado por `MapSurface` para pines, etiquetas y selección por huella, por la búsqueda y la ficha de `App`, y por [Recorridos](../recorridos/README.md) para obtener el destino de la ruta.
+
+## Hallazgos
+
+- Un `?lugar=<id>` inválido o desconocido abre la vista inicial sin ficha y deja el parámetro en la URL sin mensaje ni corrección. `placeFromLocation` devuelve `undefined`, `focusPlace` no cambia la cámara y no se llama a `setPlace`. `src/App.tsx:placeFromLocation`, `setPlace`.
+- `popstate` restaura la selección y, si hay lugar, cierra la búsqueda y enfoca la cámara, pero no cierra **Ambiente**; `setPlace` con lugar sí lo cierra. Al volver a una URL sin `?lugar` tampoco cierra búsqueda ni Ambiente ni recentra la cámara. `src/App.tsx:App`, `setPlace`.
+- El código H050 queda duplicado en los alias de `decanato-medicina-humana`: ya está en `places.json` y `extendDirectory` vuelve a agregarlo al coincidir el `featureId`. `src/data/places.json`, `src/data/huellas-identificadas.ts:extendDirectory`.
+
+## Preguntas abiertas
+
+- ¿Debe limpiarse, corregirse o avisarse cuando `?lugar` no existe? `TBD (responsable: jackhfernandez)`
+- ¿Debe `popstate` cerrar los mismos paneles que `setPlace`? `TBD (responsable: jackhfernandez)`
+- ¿Debe validarse la unicidad de alias y códigos H antes de publicar el directorio? `TBD (responsable: jackhfernandez)`
+
+## Ver también
+
+[Datos](data.md) · [Flujos](flows.md) · [Arquitectura](../../arquitectura.md) · [Datos del campus](../../datos.md) · [Glosario](../../glossary.md) · [Mapa de documentación](../../README.md) · [Contexto C4](../../architecture/c4-context.md) · ADR [0001](../../adr/0001-sitio-estatico-sin-backend.md), [0003](../../adr/0003-datos-de-campo-separados-de-osm.md) · [Explorar campus](../explorar-campus/README.md) · [Recorridos](../recorridos/README.md) · [Datos cartográficos](../datos-cartograficos/README.md) · [Ambiente](../ambiente/README.md) · [Vida del campus](../vida-del-campus/README.md)
