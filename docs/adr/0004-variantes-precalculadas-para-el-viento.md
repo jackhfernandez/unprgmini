@@ -25,13 +25,13 @@ Se precalculan cuatro variantes del bitmap base, una por cada nivel de `SWAY_LEV
 
 ## Alternativas consideradas
 
-El registro no describe el «enfoque (a)» ni por qué se descartó; ver preguntas abiertas.
+| Opción | Por qué no |
+|---|---|
+| Enfoque (a): simular el viento solo con efectos dibujados encima de la maqueta | Los árboles quedaban quietos |
+
+Motivo indicado por el responsable del proyecto el 29 de diciembre de 2026.
 
 ## Consecuencias
 
 - **A favor:** conserva el orden de profundidad y el velo en los ocho giros, y fuera de `ventarron` no cuesta nada.
 - **En contra:** guarda cuatro bitmaps en memoria (23,01 MB frente a 5,75 MB en la medición de [arquitectura](../arquitectura.md)) y hay que regenerarlos al girar o cambiar la hora. El movimiento tiene cuatro posiciones, no es continuo.
-
-## Preguntas abiertas
-
-- Cuál era el «enfoque (a)» y por qué se descartó: `TBD (responsable: jackhfernandez)`.

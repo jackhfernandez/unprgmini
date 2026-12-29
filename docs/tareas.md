@@ -252,9 +252,10 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 
 - [x] Crear el [índice](README.md), el glosario, el contexto C4, el despliegue, la ejecución local, la reversión, cuatro ADR y los documentos de seis funciones. Cada uno declara el código que describe y el commit en que se contrastó. Sin cambios en el visor: pasaron `npm ci`, TypeScript, 82 pruebas unitarias y 28 ejecuciones Playwright.
 - [ ] Contrastar línea por línea [arquitectura](arquitectura.md), [datos](datos.md) y este tablero con el código, y cambiar su `status` de `draft` a `current`.
-- [ ] Completar en el [ADR 0004](adr/0004-variantes-precalculadas-para-el-viento.md) la alternativa descartada, el «enfoque (a)».
+- [x] Completar en el [ADR 0004](adr/0004-variantes-precalculadas-para-el-viento.md) la alternativa descartada, el «enfoque (a)».
 - [ ] Decidir qué hacer cuando `?lugar` no existe: hoy se abre la vista inicial sin aviso y el parámetro queda en la URL.
 - [ ] Cerrar Ambiente al volver con el historial, como ya ocurre al elegir un lugar.
 - [ ] Manejar el fallo de una carga diferida. `MapSurface.tsx` no captura el error de sus tres importaciones y no hay un `ErrorBoundary` para `AmbientePanel`.
 - [ ] Sincronizar el embarque con el bus en `ventarron`: los jugadores van a 0,85 de velocidad y el bus no, así que suben cuando no está en el paradero ([detalle](features/vida-del-campus/README.md#hallazgos)).
+- [ ] Suspender los partidos de noche: hoy `sportsFrame` no recibe el tema y siguen activos. Definir también qué se ve en Posgrado, que cierra más tarde ([decisión](features/vida-del-campus/README.md#decisiones)).
 - [ ] Quitar el alias `H050` duplicado en `decanato-medicina-humana`.

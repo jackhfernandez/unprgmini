@@ -85,9 +85,13 @@ flowchart TB
 - **Pabellones y clima:** `src/map/pavilionPeople.ts:pavilionPeopleFrame` no acepta `weather`. `MapSurface` le pasa `scaledElapsed` y `scaledNightElapsed`, por lo que `ventarron` ralentiza un 15 % a sus actores, pero `lluvia` no los oculta ni suspende la evacuación.
 - **Embarque sin bus con viento:** en `src/map/MapSurface.tsx:MapSurface` los vehículos usan `elapsed` y el bus `pickup.busClockStart + elapsed`, sin `weatherSpeedScale`; los peatones ambientales usan `scaledElapsed` y los equipos deportivos escalan dentro de `sportsFrame`. Los dos relojes se separan: al simular una hora de `ventarron` con muestras cada 0,5 s, en 530 de las 656 muestras con jugadores subiendo no había un bus detenido en el paradero. Con `despejado` no ocurrió en ninguna de 652.
 
+## Decisiones
+
+- **De noche no debe haber partidos.** Según la indicación local del 29 de diciembre de 2026, solo ocurren en eventos muy puntuales. Los pabellones y algunas facultades van cerrando hacia las 7 p. m., salvo Posgrado. Es una referencia para la ambientación, no un horario oficial ni confirmado. El código todavía no lo cumple; ver [Hallazgos](#hallazgos).
+
 ## Preguntas abiertas
 
-- Si los partidos y la circulación de estudiantes deben cesar o cambiar de día a noche: `TBD (responsable: jackhfernandez)`.
+- Qué actividad mostrar de noche en Posgrado, que sigue abierto cuando el resto cierra: `TBD (responsable: jackhfernandez)`.
 - Recorrido vehicular del bus hasta el cuadrángulo reservado `busArrivalArea` junto al Coliseo: `TBD (responsable: jackhfernandez)`.
 
 ## Ver también
