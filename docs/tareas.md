@@ -1,3 +1,11 @@
+---
+title: Tareas de UNPRG Mini
+owner: jackhfernandez
+sources:
+verified: TBD
+status: draft
+---
+
 # Tareas de UNPRG Mini
 
 Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse en paralelo al visor.
@@ -239,3 +247,14 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Verificar con `npm run check`, `77` pruebas unitarias, `28` ejecuciones Playwright (`npm run test:e2e`), `npm run build` y capturas en escritorio (`1280×800`) y móvil (`412×915`) para los estados combinados y las variantes `ventarron-a`/`ventarron-b` (`2.79%` y `2.45%` de píxeles distintos).
 - [x] Ajustar `#ambiente-panel` en escritorio (`src/styles.css`) para separarlo de la barra vertical de zoom (`12 px` de margen, sin solapes en `1280×800`) y mostrar las 5 opciones de clima en una sola fila; en móvil (`<=760px`) se conserva sin cortes ni solapes.
 - [x] Corregir la garúa y la lluvia, que tras llover un rato parecían subir. Cada partícula se ubicaba con la velocidad del instante multiplicada por el tiempo animado; cuando una ráfaga amainaba, ese producto retrocedía, y más cuanto más tiempo llevaba lloviendo: desde los 15 s subían en un tercio de los cuadros y a los 5 minutos en la mitad, con saltos de cientos de píxeles. Ahora cada capa recorre la integral exacta de su velocidad con `windTravel` (`weather.ts`), en la dirección del viento base de cada giro, y el zoom solo alarga gotas, motas y trazos. El mismo cambio evita que el polvo del ventarrón retroceda y que las partículas salten al acercar o alejar. Verificado con TypeScript, 80 pruebas unitarias, 28 ejecuciones Playwright y `npm run build` (`index` en 495,48 kB y `weatherEffects` en 3,73 kB, sin avisos). Las 3 pruebas nuevas de `tests/weather.test.ts` comprueban que `windTravel` es la integral de `windAt`, que la garúa y la lluvia bajan en cada cuadro de 42 ms y el polvo no retrocede hasta una hora después, y que un cambio de zoom no mueve las partículas más de 3 px. En el navegador, con el reloj de Playwright, se midió el paso entre cuadros: a los 5 minutos la garúa subía en 7 de 12 cuadros en escritorio y 6 de 12 en Pixel 7, y la lluvia perdía la coherencia; con el arreglo bajan los 12 cuadros en ambos, también a los 60 minutos.
+
+### Documentación de arquitectura
+
+- [x] Crear el [índice](README.md), el glosario, el contexto C4, el despliegue, la ejecución local, la reversión, cuatro ADR y los documentos de seis funciones. Cada uno declara el código que describe y el commit en que se contrastó. Sin cambios en el visor: pasaron `npm ci`, TypeScript, 82 pruebas unitarias y 28 ejecuciones Playwright.
+- [ ] Contrastar línea por línea [arquitectura](arquitectura.md), [datos](datos.md) y este tablero con el código, y cambiar su `status` de `draft` a `current`.
+- [ ] Completar en el [ADR 0004](adr/0004-variantes-precalculadas-para-el-viento.md) la alternativa descartada, el «enfoque (a)».
+- [ ] Decidir qué hacer cuando `?lugar` no existe: hoy se abre la vista inicial sin aviso y el parámetro queda en la URL.
+- [ ] Cerrar Ambiente al volver con el historial, como ya ocurre al elegir un lugar.
+- [ ] Manejar el fallo de una carga diferida. `MapSurface.tsx` no captura el error de sus tres importaciones y no hay un `ErrorBoundary` para `AmbientePanel`.
+- [ ] Sincronizar el embarque con el bus en `ventarron`: los jugadores van a 0,85 de velocidad y el bus no, así que suben cuando no está en el paradero ([detalle](features/vida-del-campus/README.md#hallazgos)).
+- [ ] Quitar el alias `H050` duplicado en `decanato-medicina-humana`.

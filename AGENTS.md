@@ -1,6 +1,6 @@
 # UNPRG Mini — instrucciones para agentes
 
-Visor educativo, no oficial, de la Ciudad Universitaria de la Universidad Nacional Pedro Ruiz Gallo en Lambayeque. Empieza por [contexto del proyecto](docs/contexto.md), [arquitectura](docs/arquitectura.md), [fuentes y levantamiento](docs/datos.md) y el [tablero de tareas](docs/tareas.md).
+Visor educativo, no oficial, de la Ciudad Universitaria de la Universidad Nacional Pedro Ruiz Gallo en Lambayeque. Empieza por [contexto del proyecto](docs/contexto.md), [arquitectura](docs/arquitectura.md), [fuentes y levantamiento](docs/datos.md) y el [tablero de tareas](docs/tareas.md). El [índice](docs/README.md) reúne el resto: funciones, decisiones (ADR), despliegue y glosario.
 
 Antes de escribir cualquier línea de código, ejecuta `git fetch origin` e integra los cambios remotos pertinentes en tu rama. Revisa primero el estado de Git y conserva los cambios locales; en un `main` limpio, actualízalo con `git merge --ff-only origin/main`. Si no puedes descargar o integrar el remoto sin afectar trabajo ajeno, resuelve ese bloqueo antes de escribir código.
 
@@ -29,7 +29,8 @@ Tras **cada cambio**, actualiza la documentación relevante **sin esperar a que 
 1. En `docs/tareas.md`, marca `[x]` solo lo implementado y verificado. Registra pendientes nuevos y cualquier prueba que haya cambiado. Un punto bloqueado por datos reales permanece abierto.
 2. Actualiza `docs/arquitectura.md` si cambian contratos, módulos, datos de entrada o el despliegue. Actualiza `docs/datos.md` si cambian cobertura, fuentes o formato de aportes.
 3. Si cambia una decisión de producto, actualiza `docs/contexto.md` y este archivo. Si cambia la instalación o ejecución, actualiza `README.md`.
-4. Si el comportamiento y la documentación descriptiva siguen correctos, registra la verificación o el avance concreto en `docs/tareas.md`; evita cambios cosméticos solo para tocar archivos.
+4. Los documentos de `docs/` declaran en su cabecera el código que describen (`sources`) y el commit en que se contrastaron (`verified`). Si cambias uno de esos archivos, revisa el documento de su función en `docs/features/`, corrígelo y pon en `verified` el commit de código que contrastaste. Una decisión técnica nueva o que contradiga una anterior va en un ADR nuevo en `docs/adr/`; no reescribas la decisión de uno aceptado.
+5. Si el comportamiento y la documentación descriptiva siguen correctos, registra la verificación o el avance concreto en `docs/tareas.md`; evita cambios cosméticos solo para tocar archivos.
 
 ## Verificación y commits
 

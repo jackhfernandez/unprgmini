@@ -1,3 +1,14 @@
+---
+title: Datos del campus y cómo colaborar
+owner: jackhfernandez
+sources:
+  - src/data/**
+  - scripts/**
+  - docs/levantamientos/**
+verified: TBD
+status: draft
+---
+
 # Datos del campus y cómo colaborar
 
 ## Fuentes y cobertura

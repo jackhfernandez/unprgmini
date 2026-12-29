@@ -1,3 +1,18 @@
+---
+title: Arquitectura por módulo
+owner: jackhfernandez
+sources:
+  - src/App.tsx
+  - src/domain/**
+  - src/map/**
+  - src/data/**
+  - scripts/**
+  - vite.config.ts
+  - .github/workflows/pages.yml
+verified: TBD
+status: draft
+---
+
 # Arquitectura
 
 Vite genera un sitio estático. El visor es una única página en `/unprgmini/`. El navegador recibe el catálogo y la geometría incluidos en el build. Reimportar datos OSM requiere red solo en el equipo de desarrollo.
