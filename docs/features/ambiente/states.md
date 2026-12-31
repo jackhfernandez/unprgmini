@@ -10,7 +10,7 @@ sources:
   - src/App.tsx
   - src/map/campusPeople.ts
   - src/map/sportsPickup.ts
-verified: 5257a78
+verified: 624c7b0
 status: current
 ---
 

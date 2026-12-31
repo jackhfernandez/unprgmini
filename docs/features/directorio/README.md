@@ -8,7 +8,7 @@ sources:
   - src/data/huellas-identificadas.ts
   - src/data/places.json
   - src/map/MapSurface.tsx
-verified: 5257a78
+verified: 624c7b0
 status: current
 ---
 

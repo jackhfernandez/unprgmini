@@ -5,7 +5,7 @@ sources:
   - src/App.tsx
   - src/map/MapSurface.tsx
   - src/map/explorer.ts
-verified: 5257a78
+verified: 624c7b0
 status: current
 ---
 
