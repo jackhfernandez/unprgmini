@@ -233,8 +233,9 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 ### Casas en las calles
 
 - [x] Poblar las calles de afuera dentro de los límites del mapa: unas 1400 casas y edificios de uno a cuatro pisos, con menos detalle que los lugares, de día y de noche. No pisan calzadas, senderos, el campus, los lotes detallados ni otra casa, y caben enteros en los ocho giros.
-- [x] Velar, solo en el giro en que ocurre, las casas que tapan el campus, un lote detallado o la vereda del Comedor (entre 8 y 61 según el giro), con la misma transparencia que ya usaba el velo de la portada. Los vehículos que pasan detrás de una casa sin velar se ocultan, y el personaje no atraviesa las casas.
-- [x] Medir el costo en Chromium sin GPU: el primer dibujo y la animación quedan igual, porque el módulo llega aparte; generar el bitmap de un giro pasa de unos 80 a 115 ms. Pasaron 84 pruebas unitarias y se revisaron capturas en escritorio (`1280×800`) y móvil (`393×851`).
+- [x] Velar, solo en el giro en que ocurre, las casas que tapan el campus, un lote detallado o la vereda del Comedor (entre 9 y 64 según el giro), con la misma transparencia que ya usaba el velo de la portada. Los vehículos que pasan detrás de una casa sin velar se ocultan, y el personaje no atraviesa las casas.
+- [x] Medir el costo en Chromium sin GPU: el primer dibujo y la animación quedan igual, porque el módulo llega aparte; generar el bitmap de un giro pasa de unos 76 a 108 ms (de 0,9 a 1,4 s por giro con la CPU cuatro veces más lenta). Pasaron 84 pruebas unitarias y se revisaron capturas en escritorio (`1280×800`) y móvil (`393×851`).
+- [x] Pintar las fachadas con 16 colores y dejar los costados y el fondo casi siempre en ladrillo a la vista, según la indicación local. Cada casa quedó como dato fijo en `src/data/casas.ts` (1417 casas): el visor no calcula nada al azar y se puede corregir una casa a mano.
 - [ ] Ejecutar `npm run check`, `npm run test:e2e` y `npm run build` con las dependencias del proyecto (quedan para GitHub Actions).
 - [ ] Probar el giro en un celular real y contrastar en campo qué tramos no están construidos.
 

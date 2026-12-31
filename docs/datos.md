@@ -93,7 +93,7 @@ El colaborador señaló las cuatro esquinas de una losa frente a H056, al oeste 
 
 ## Casas de las calles
 
-Las casas y edificios sencillos que bordean las calles de Lambayeque son arte de ambientación (diciembre de 2026). `src/map/neighborhood.ts` los reparte sobre los ejes viales de OSM; su posición, número, pisos, alturas y colores son inventados y no proceden de huellas de OSM, fotos ni mapas de terceros. Por eso no tienen ficha ni aparecen en la Radiografía. Falta contrastar en campo qué tramos no están construidos, sobre todo en la vía sin nombre al oeste del campus ([`91290044`](https://www.openstreetmap.org/way/91290044)).
+Las casas y edificios sencillos que bordean las calles de Lambayeque son arte de ambientación (diciembre de 2026). `scripts/repartir-casas.ts` los repartió una vez sobre los ejes viales de OSM y el resultado quedó fijo en `src/data/casas.ts`; su posición, número, pisos, alturas y colores son inventados y no proceden de huellas de OSM, fotos ni mapas de terceros. Por indicación local, las fachadas llevan colores variados y los lados que no dan a la calle casi siempre se dejan en ladrillo sin tarrajear. Por eso no tienen ficha ni aparecen en la Radiografía. Falta contrastar en campo qué tramos no están construidos, sobre todo en la vía sin nombre al oeste del campus ([`91290044`](https://www.openstreetmap.org/way/91290044)).
 
 ## Qué enviar si no hay planos
 

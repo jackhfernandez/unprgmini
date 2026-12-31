@@ -12,7 +12,7 @@ import { modelPolygons } from '../src/map/models.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, stairFootprint, stairPointAt, toLocal, toPlan,
 } from '../src/map/pavilion.ts';
-import { createNeighborhood, houseHull, ringsOverlap } from '../src/map/neighborhood.ts';
+import { createNeighborhood, facadeColors, houseHull, ringsOverlap } from '../src/map/neighborhood.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
 import { preparePavilionPeople } from '../src/map/pavilionPeople.ts';
 import { campusRoute } from '../src/map/route.ts';
@@ -965,13 +965,16 @@ test('las casas de las calles caben en el mapa y no pisan calzadas, lotes, el ca
     readFileSync(new URL('../src/data/lambayeque.geojson', import.meta.url), 'utf8'),
   );
   if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
-  const ring = campus.geometry.coordinates[0];
-  const city = createScene(features, ring, [...urban, ...fieldUrban]);
+  const city = createScene(features, campus.geometry.coordinates[0], [...urban, ...fieldUrban]);
   const { rows } = createNeighborhood(city);
-  assert.deepEqual(rows, createNeighborhood(createScene(features, ring, [...urban, ...fieldUrban])).rows, 'el reparto debe ser siempre el mismo');
   assert.equal(createNeighborhood(scene).rows.length, 0, 'sin el entorno se dibuja solo el campus');
   const houses = rows.flatMap((row) => row.houses);
   assert.ok(houses.length > 900 && houses.length < 2000, `${houses.length} casas`);
+  // Fachadas de todos los colores, sin repetir vecina, y ladrillo a la vista en casi todos los costados.
+  assert.equal(new Set(houses.map(({ color }) => color)).size, facadeColors.length);
+  for (const row of rows) row.houses.forEach(({ color }, index) => assert.notEqual(color, row.houses[index + 1]?.color));
+  assert.ok(houses.filter(({ color }) => color >= facadeColors.length - 2).length < houses.length * 0.15, 'demasiadas fachadas blancas');
+  assert.ok(houses.filter(({ sides }) => sides < 5).length > houses.length * 0.75, 'poco ladrillo');
   const boxes = houses.map((house) => {
     const [xs, ys] = [house.ring.map(([x]) => x), house.ring.map(([, y]) => y)];
     // Se encoge un poco: las casas contiguas comparten medianera.

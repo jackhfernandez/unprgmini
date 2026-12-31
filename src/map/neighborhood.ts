@@ -1,20 +1,25 @@
+import { houseRows, type HouseRowData } from '../data/casas.ts';
 import type { Point } from '../domain/campus.ts';
-import { closestPointOnSegment, orientationCount, pointInRing, project } from './projection.ts';
-import { bitmapFrame, sideFade, silhouette, streetStyle, veilAlpha, verticalFade, type BuildingSilhouette, type PaintItem, type Scene, type Theme } from './scene.ts';
+import { orientationCount, pointInRing, project, toWorld } from './projection.ts';
+import { bitmapFrame, sideFade, silhouette, veilAlpha, verticalFade, type BuildingSilhouette, type PaintItem, type Scene, type Theme } from './scene.ts';
 import { offsetPolyline } from './sprites.ts';
 
 /**
- * Casas y edificios de relleno en las calles de Lambayeque que rodean el campus. Son ambientación: se
- * reparten a lo largo de los ejes de OSM con una semilla fija y no corresponden a construcciones reales.
+ * Casas y edificios de relleno en las calles de Lambayeque que rodean el campus. Son ambientación, no
+ * construcciones reales. Su sitio, tamaño y colores están guardados en `casas.ts`: aquí solo se dibujan.
  */
 export type House = {
   /** Frente izquierdo, frente derecho, fondo derecho y fondo izquierdo, vistos desde la calle. */
   ring: readonly [Point, Point, Point, Point];
   floors: number;
   height: number;
-  /** Índice de color de fachada, sin significado. */
-  tone: number;
+  /** Índice en `facadeColors`. */
+  color: number;
+  /** Índice en `sideColors`: acabado de los costados y el fondo. */
+  sides: number;
   tank: boolean;
+  /** Si la vecina de la derecha o de la izquierda tapa entero ese costado. */
+  joined: readonly [boolean, boolean];
 };
 
 /** Casas contiguas de una misma acera; comparten profundidad para abaratar el orden de pintado. */
@@ -28,24 +33,31 @@ export type HouseRow = {
   along: Point;
 };
 
-type HouseStreet = { points: readonly Point[]; halfWidth: number; primary: boolean; /** Una de las dos calzadas de la Panamericana. */ carriageway: boolean };
+export const floorHeight = 2.9;
+export const parapet = 0.6;
+export const sidewalk = 1.5;
 
-const houseTones = 8;
-const floorHeight = 2.9;
-const parapet = 0.6;
-const sidewalk = 1.5;
-const rowLimit = 6;
-/** Hasta dónde se puebla, en metros desde el campus o un lugar detallado. */
-const reach = 150;
-
-function randomFrom(text: string) {
-  let state = 2166136261;
-  for (let index = 0; index < text.length; index++) state = Math.imul(state ^ text.charCodeAt(index), 16777619);
-  return () => {
-    state = state + 0x6d2b79f5 | 0;
-    let value = Math.imul(state ^ state >>> 15, 1 | state);
-    value = value + Math.imul(value ^ value >>> 7, 61 | value) ^ value;
-    return ((value ^ value >>> 14) >>> 0) / 4294967296;
+function buildRow([lon, lat, heading, side, houses]: HouseRowData, index: number): HouseRow {
+  const [x, y] = toWorld([lon, lat]);
+  const angle = heading * Math.PI / 180;
+  const along: Point = [Math.cos(angle), Math.sin(angle)];
+  const at = (s: number, v: number): Point => [x + along[0] * s - along[1] * side * v, y + along[1] * s + along[0] * side * v];
+  let from = 0;
+  const lots = houses.map(([width, depth]) => ({ from, to: from += width, depth }));
+  const deepest = Math.max(...houses.map(([, depth]) => depth));
+  const covers = (other: HouseRowData[4][number] | undefined, [, depth, floors]: HouseRowData[4][number]) => !!other && other[1] >= depth && other[2] >= floors;
+  return {
+    id: `casas-${index}`, along,
+    houses: houses.map((house, position) => {
+      const { from, to, depth } = lots[position];
+      const [, , floors, color, sides, tank] = house;
+      return {
+        ring: [at(from, 0), at(to, 0), at(to, depth), at(from, depth)], floors, height: floors * floorHeight + parapet, color, sides, tank: tank === 1,
+        joined: [covers(houses[position + 1], house), covers(houses[position - 1], house)],
+      };
+    }),
+    outline: [at(0, 0), at(from, 0), ...lots.slice().reverse().flatMap((lot) => [at(lot.to, lot.depth), at(lot.from, lot.depth)])],
+    ground: [at(-0.6, -sidewalk), at(from + 0.6, -sidewalk), at(from + 0.6, deepest + 0.6), at(-0.6, deepest + 0.6)],
   };
 }
 
@@ -64,31 +76,8 @@ export function ringsOverlap(a: readonly Point[], b: readonly Point[]): boolean 
   return pointInRing(a[0], b) || pointInRing(b[0], a);
 }
 
-/** Dos rectángulos se pisan si ningún lado los separa. Mucho más barato que `ringsOverlap` para miles de lotes. */
-function boxesOverlap(a: readonly Point[], b: readonly Point[]): boolean {
-  for (const ring of [a, b]) {
-    for (let index = 0; index < Math.min(2, ring.length - 1); index++) {
-      const nx = ring[index][1] - ring[index + 1][1];
-      const ny = ring[index + 1][0] - ring[index][0];
-      let [minA, maxA, minB, maxB] = [Infinity, -Infinity, Infinity, -Infinity];
-      for (const [x, y] of a) {
-        const value = x * nx + y * ny;
-        if (value < minA) minA = value;
-        if (value > maxA) maxA = value;
-      }
-      for (const [x, y] of b) {
-        const value = x * nx + y * ny;
-        if (value < minB) minB = value;
-        if (value > maxB) maxB = value;
-      }
-      if (maxA <= minB || maxB <= minA) return false;
-    }
-  }
-  return true;
-}
-
-type Bounds = [number, number, number, number];
-const boundsOf = (ring: readonly Point[], pad = 0): Bounds => {
+export type Bounds = [number, number, number, number];
+export const boundsOf = (ring: readonly Point[], pad = 0): Bounds => {
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const [x, y] of ring) {
     left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
@@ -96,183 +85,11 @@ const boundsOf = (ring: readonly Point[], pad = 0): Bounds => {
   return [left - pad, top - pad, right + pad, bottom + pad];
 };
 
-/** Rejilla de obstáculos: evita comparar cada lote con todo el barrio. */
-function obstacleGrid(cell = 40) {
-  const cells = new Map<number, { ring: readonly Point[]; bounds: Bounds; solid: boolean }[]>();
-  const visit = ([left, top, right, bottom]: Bounds, use: (key: number) => boolean | void) => {
-    for (let x = Math.floor(left / cell); x <= Math.floor(right / cell); x++) {
-      for (let y = Math.floor(top / cell); y <= Math.floor(bottom / cell); y++) if (use(x * 4096 + y)) return true;
-    }
-    return false;
-  };
-  return {
-    /** `solid` marca un lote cuyo borde ya cubren otros obstáculos: basta mirar si contiene la huella. */
-    add(ring: readonly Point[], solid = false) {
-      const entry = { ring, bounds: boundsOf(ring), solid };
-      visit(entry.bounds, (key) => {
-        const list = cells.get(key);
-        if (list) list.push(entry);
-        else cells.set(key, [entry]);
-      });
-    },
-    hits(ring: readonly Point[]) {
-      const box = boundsOf(ring);
-      return visit(box, (key) => cells.get(key)?.some(({ ring: other, bounds, solid }) =>
-        bounds[0] < box[2] && bounds[2] > box[0] && bounds[1] < box[3] && bounds[3] > box[1]
-        && (solid ? pointInRing(ring[0], other) : boxesOverlap(ring, other))) ?? false);
-    },
-  };
-}
-
 /** Rectángulo alrededor de un tramo, alargado `half` en las puntas para cubrir los cruces. */
-function corridor(a: Point, b: Point, half: number): Point[] {
+export function corridor(a: Point, b: Point, half: number): Point[] {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   const [ux, uy] = [(b[0] - a[0]) / length * half, (b[1] - a[1]) / length * half];
   return [[a[0] - ux - uy, a[1] - uy + ux], [b[0] + ux - uy, b[1] + uy + ux], [b[0] + ux + uy, b[1] + uy - ux], [a[0] - ux + uy, a[1] - uy - ux]];
-}
-
-function placeHouses({ streets, paths, campus, reserved, inside }: {
-  streets: readonly HouseStreet[];
-  /** Senderos y plazas peatonales que se dejan libres. */
-  paths: readonly (readonly Point[])[];
-  campus: readonly Point[];
-  /** Lotes de los lugares dibujados con detalle. */
-  reserved: readonly (readonly Point[])[];
-  /** Si una construcción de esa huella y altura cabe en los límites del mapa. */
-  inside: (ring: readonly Point[], height: number) => boolean;
-}): HouseRow[] {
-  const blocked = obstacleGrid();
-  for (const { points, halfWidth } of streets) {
-    for (let index = 1; index < points.length; index++) blocked.add(corridor(points[index - 1], points[index], halfWidth + sidewalk - 0.2));
-  }
-  for (const points of paths) {
-    for (let index = 1; index < points.length; index++) blocked.add(corridor(points[index - 1], points[index], 3));
-  }
-  // El margen deja la vereda propia de cada lugar y evita apoyar casas contra el muro del campus.
-  // Frente a esos lugares, a menos de 30 m, el barrio se queda bajo.
-  const lowRise = obstacleGrid();
-  for (const [rings, margin] of [[reserved, 5], [[campus], 6]] as const) {
-    for (const ring of rings) {
-      blocked.add(ring, true);
-      ring.forEach((point, index) => {
-        const next = ring[(index + 1) % ring.length];
-        blocked.add(corridor(point, next, margin));
-        lowRise.add(corridor(point, next, 30));
-      });
-    }
-  }
-
-  // El separador entre las dos calzadas de la Panamericana queda libre.
-  const carriageways = streets.filter(({ carriageway }) => carriageway);
-  const beside = obstacleGrid();
-  for (const { points } of carriageways) {
-    for (let index = 1; index < points.length; index++) beside.add(corridor(points[index - 1], points[index], 45));
-  }
-  const inMedian = (point: Point) => {
-    if (!beside.hits([point])) return false;
-    const near = carriageways.flatMap(({ points }) => {
-      let best: Point | undefined;
-      let distance = 45;
-      for (let index = 1; index < points.length; index++) {
-        const [x, y] = closestPointOnSegment(point, points[index - 1], points[index]);
-        const span = Math.hypot(x - point[0], y - point[1]);
-        if (span < distance) [best, distance] = [[(x - point[0]) / span, (y - point[1]) / span], span];
-      }
-      return best ? [best] : [];
-    });
-    return near.some((a, index) => near.slice(index + 1).some((b) => a[0] * b[0] + a[1] * b[1] < -0.5));
-  };
-
-  // Solo se puebla lo cercano. La respuesta se guarda por cuadros de 12 m: basta para decidir dónde acaba el barrio.
-  const landmarks = [campus, ...reserved].map((ring) => ({ ring, bounds: boundsOf(ring, reach) }));
-  const known = new Map<number, boolean>();
-  const isNear = ([x, y]: Point) => {
-    const [column, line] = [Math.round(x / 12), Math.round(y / 12)];
-    const key = column * 4096 + line;
-    let near = known.get(key);
-    if (near === undefined) {
-      const spot: Point = [column * 12, line * 12];
-      near = landmarks.some(({ ring, bounds: [left, top, right, bottom] }) => spot[0] > left && spot[0] < right && spot[1] > top && spot[1] < bottom && ring.some((a, index) => {
-        const [cx, cy] = closestPointOnSegment(spot, a, ring[(index + 1) % ring.length]);
-        return Math.hypot(cx - spot[0], cy - spot[1]) < reach;
-      }));
-      known.set(key, near);
-    }
-    return near;
-  };
-
-  const rows: HouseRow[] = [];
-  // Las avenidas primero: sus lotes ocupan las esquinas.
-  const ordered = streets.map((street, index) => ({ street, index })).sort((a, b) => Number(b.street.primary) - Number(a.street.primary) || a.index - b.index);
-  for (const { street, index: streetIndex } of ordered) {
-    for (let step = 1; step < street.points.length; step++) {
-      const a = street.points[step - 1];
-      const b = street.points[step];
-      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (length < 6) continue;
-      const along: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-      for (const side of [1, -1]) {
-        const random = randomFrom(`${streetIndex}:${step}:${side}`);
-        const out: Point = [-along[1] * side, along[0] * side];
-        const front = street.halfWidth + sidewalk;
-        const at = (s: number, v: number): Point => [a[0] + along[0] * s + out[0] * v, a[1] + along[1] * s + out[1] * v];
-        let current: { house: House; from: number; to: number; depth: number }[] = [];
-        const close = () => {
-          if (current.length) {
-            const from = current[0].from;
-            const to = current.at(-1)!.to;
-            const deepest = Math.max(...current.map(({ depth }) => depth));
-            rows.push({
-              id: `casas-${rows.length}`, along, houses: current.map(({ house }) => house),
-              outline: [at(from, front), at(to, front), ...current.slice().reverse().flatMap((lot) => [at(lot.to, front + lot.depth), at(lot.from, front + lot.depth)])],
-              ground: [at(from - 0.6, street.halfWidth), at(to + 0.6, street.halfWidth), at(to + 0.6, front + deepest + 0.6), at(from - 0.6, front + deepest + 0.6)],
-            });
-          }
-          current = [];
-        };
-        for (let s = 0; s < length - 5;) {
-          // Si no cabe el lote más chico, tampoco los demás.
-          if (!isNear(at(s, front)) || blocked.hits([at(s + 0.05, front), at(s + 5.95, front), at(s + 5.95, front + 7), at(s + 0.05, front + 7)]) || !inside([at(s, front)], floorHeight)) {
-            close();
-            s += 2;
-            continue;
-          }
-          const wanted = street.primary ? 8.5 + random() * 6 : 6.5 + random() * 4.5;
-          const wantedDepth = 11 + random() * 5;
-          const chance = random();
-          const tone = Math.floor(random() * houseTones);
-          const tank = random() < 0.22;
-          let placed = false;
-          for (const [width, depth] of [[wanted, wantedDepth], [wanted, 9.5], [6, 9.5], [6, 7]]) {
-            if (s + width > length) continue;
-            const ring: [Point, Point, Point, Point] = [at(s, front), at(s + width, front), at(s + width, front + depth), at(s, front + depth)];
-            const tall = street.primary ? (chance < 0.3 ? 1 : chance < 0.72 ? 2 : chance < 0.93 ? 3 : 4) : chance < 0.42 ? 1 : chance < 0.9 ? 2 : 3;
-            const floors = tall > 2 && lowRise.hits([at(s + width / 2, front)]) ? 2 : tall;
-            const height = floors * floorHeight + parapet;
-            // Cinco centímetros hacia adentro: las casas vecinas comparten medianera sin contar como choque.
-            const probe = [at(s + 0.05, front), at(s + width - 0.05, front), at(s + width - 0.05, front + depth), at(s + 0.05, front + depth)];
-            if (blocked.hits(probe) || !inside(ring, height) || inMedian(at(s + width / 2, front + depth / 2))) continue;
-            blocked.add(probe);
-            current.push({ house: { ring, floors, height, tone, tank }, from: s, to: s + width, depth });
-            s += width;
-            placed = true;
-            break;
-          }
-          if (!placed) {
-            close();
-            s += 2;
-          } else if (current.length === rowLimit) close();
-          // Algún lote sin construir o pasaje entre casas.
-          if (placed && random() < 0.05) {
-            close();
-            s += 4;
-          }
-        }
-        close();
-      }
-    }
-  }
-  return rows;
 }
 
 /** Contorno en pantalla de una casa con el techo a `height` metros. */
@@ -320,21 +137,33 @@ function projectPlaces(rings: readonly (readonly Point[])[], turn: number) {
   });
 }
 
-type Tones = { wall: string; shade: string; roof: string; deck: string }[];
-const walls = ['#e4d8c1', '#dcc7a4', '#ccd3cb', '#dab99f', '#c8d1d4', '#e9e2d5', '#d6c495', '#cba792'];
+/** Colores de fachada. Los dos últimos, crema y blanco, se usan poco. */
+export const facadeColors = [
+  '#8dc1d6', '#62b3aa', '#a3cfb1', '#b8c578', '#ebca66', '#d8a548', '#e49b60', '#efb693',
+  '#c86d50', '#e4a1a7', '#cd7c92', '#b6a3cd', '#7296c3', '#a05557', '#e9dab4', '#eeeae0',
+];
+/** Costados y fondo: cinco tonos de ladrillo a la vista y cemento. El índice siguiente repite la pintura del frente. */
+export const sideColors = ['#b9694a', '#c27a56', '#a95c43', '#b5714f', '#9f6149', '#b3aca0'];
+const brickTones = 5;
 const mix = (from: string, to: string, amount: number) => `#${[1, 3, 5].map((index) => {
   const [a, b] = [from, to].map((color) => parseInt(color.slice(index, index + 2), 16));
   return Math.round(a + (b - a) * amount).toString(16).padStart(2, '0');
 }).join('')}`;
-const tonesFor = (veil: string, amount: number): Tones => walls.map((color) => {
+const wallsFor = (colors: readonly string[], veil: string, amount: number, dark: string) => colors.map((color) => {
   const wall = mix(color, veil, amount);
-  return { wall, shade: mix(wall, amount > 0.3 ? '#1d2a32' : '#7d6f60', 0.24), roof: mix(amount > 0.3 ? '#6b6d67' : '#d9cfbc', wall, 0.45), deck: mix(amount > 0.3 ? '#585d5a' : '#c4b8a3', wall, 0.3) };
+  return { wall, shade: mix(wall, dark, 0.24) };
 });
 const housePalette = {
-  day: { tones: tonesFor('#d8cbb2', 0.18), window: '#7d8582', door: '#8a6f58', tank: '#737b7b', ground: '#cfc2a6', lit: false },
-  night: { tones: tonesFor('#33464f', 0.62), window: '#46545a', door: '#46403a', tank: '#2a363c', ground: '#47544f', lit: true },
-} as const;
-const litWindow = '#c99a62';
+  day: {
+    facades: wallsFor(facadeColors, '#d8cbb2', 0.12, '#5f5247'), sides: wallsFor(sideColors, '#d8cbb2', 0.16, '#5f5247'), frame: '#bdb3a4', brick: '#6b372a47',
+    roofs: ['#cfc6b6', '#c6bcab', '#d5ccba'], deck: '#b9afa0', window: '#5f6d70', door: '#6d4f3d', tank: '#6d7677', ground: '#cfc2a6', lit: false,
+  },
+  night: {
+    facades: wallsFor(facadeColors, '#2e414b', 0.6, '#1d2a32'), sides: wallsFor(sideColors, '#2e414b', 0.6, '#1d2a32'), frame: '#56605f', brick: '#1a232a55',
+    roofs: ['#5f6764', '#59615f', '#656c68'], deck: '#4f5857', window: '#34434b', door: '#33312f', tank: '#2a363c', ground: '#47544f', lit: true,
+  },
+};
+const litWindow = '#d3a266';
 
 const quad = (context: CanvasRenderingContext2D, a: Point, b: Point, c: Point, d: Point, color: string) => {
   context.beginPath();
@@ -360,55 +189,72 @@ const fillAll = (context: CanvasRenderingContext2D, shapes: readonly (readonly P
   context.fill();
 };
 
-function paintHouse(context: CanvasRenderingContext2D, house: House, turn: number, theme: Theme, detailed: boolean) {
+function paintHouse(context: CanvasRenderingContext2D, house: House, turn: number, theme: Theme, detailed: boolean, hidden: readonly [boolean, boolean]) {
   const palette = housePalette[theme];
-  const { wall, shade, roof: rim, deck } = palette.tones[house.tone];
-  const base = house.ring.map((point) => project(point, turn));
   const { height, floors } = house;
+  const base = house.ring.map((point) => project(point, turn));
   const up = ([x, y]: Point, z: number): Point => [x, y - z];
   const area = base.reduce((sum, [x, y], index) => {
     const [nextX, nextY] = base[(index + 1) % 4];
     return sum + x * nextY - y * nextX;
   }, 0);
+  const width = Math.hypot(house.ring[1][0] - house.ring[0][0], house.ring[1][1] - house.ring[0][1]);
   for (let index = 0; index < 4; index++) {
     const a = base[index];
     const b = base[(index + 1) % 4];
-    if ((b[0] - a[0]) * area >= 0) continue;
+    if ((b[0] - a[0]) * area >= 0 || (index === 1 && hidden[0]) || (index === 3 && hidden[1])) continue;
+    const at = (t: number, z: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - z];
+    const strip = (start: number, end: number, low: number, high: number) => [at(start, low), at(end, low), at(end, high), at(start, high)];
+    // La cara 0 da a la calle. Los costados y el fondo quedan sin tarrajear casi siempre.
+    const front = index === 0;
+    const { wall, shade } = front ? palette.facades[house.color] : palette.sides[house.sides] ?? palette.facades[house.color];
     const lit = (b[1] - a[1]) * (b[0] - a[0]) < 0;
     quad(context, a, b, up(b, height), up(a, height), lit ? wall : shade);
-    // Solo la fachada y el fondo llevan vanos; los costados son medianeras ciegas.
-    if (index % 2) continue;
-    const at = (t: number, z: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - z];
-    const width = Math.hypot(house.ring[1][0] - house.ring[0][0], house.ring[1][1] - house.ring[0][1]);
-    const bays = width > 10.5 ? 3 : 2;
     const panes: Point[][] = [];
     const glowing: Point[][] = [];
-    // De lejos la puerta va con las ventanas.
-    const doors = detailed ? [] as Point[][] : panes;
-    for (let floor = 0; floor < floors; floor++) {
-      const low = floor * floorHeight + 1.05;
-      const door = index === 0 && floor === 0;
-      for (let bay = 0; bay < bays; bay++) {
-        const middle = (bay + 0.5) / bays;
-        const half = 0.62 / width;
-        if (door && bay === house.tone % bays) doors.push([at(middle - half, 0), at(middle + half, 0), at(middle + half, 2.2), at(middle - half, 2.2)]);
-        else {
-          const glow = palette.lit && (house.tone * 7 + floor * 5 + bay * 3) % 11 < 4;
-          (glow ? glowing : panes).push([at(middle - half * 1.3, low), at(middle + half * 1.3, low), at(middle + half * 1.3, low + 1.2), at(middle - half * 1.3, low + 1.2)]);
+    if (front) {
+      const bays = width > 10.5 ? 3 : 2;
+      const half = 0.62 / width;
+      // De lejos la puerta va con las ventanas.
+      const doors = detailed ? [] as Point[][] : panes;
+      for (let floor = 0; floor < floors; floor++) {
+        const low = floor * floorHeight + 1.05;
+        for (let bay = 0; bay < bays; bay++) {
+          const middle = (bay + 0.5) / bays;
+          if (!floor && bay === house.color % bays) doors.push(strip(middle - half, middle + half, 0, 2.2));
+          else (palette.lit && (house.color * 7 + floor * 5 + bay * 3) % 11 < 4 ? glowing : panes).push(strip(middle - half * 1.3, middle + half * 1.3, low, low + 1.2));
         }
       }
-      if (detailed && floor) quad(context, at(0, floor * floorHeight), at(1, floor * floorHeight), at(1, floor * floorHeight + 0.18), at(0, floor * floorHeight + 0.18), shade);
+      if (detailed) {
+        fillAll(context, Array.from({ length: floors - 1 }, (_, floor) => strip(0, 1, (floor + 1) * floorHeight, (floor + 1) * floorHeight + 0.18)), shade);
+        fillAll(context, doors, palette.door);
+      }
+    } else {
+      if (detailed && house.sides < brickTones) {
+        // Ladrillos sueltos más oscuros y, encima, vigas y columnas de concreto. A esta escala las hiladas no se distinguen.
+        const length = Math.hypot(house.ring[(index + 1) % 4][0] - house.ring[index][0], house.ring[(index + 1) % 4][1] - house.ring[index][1]);
+        const column = 0.28 / length;
+        const brick = 0.95 / length;
+        fillAll(context, Array.from({ length: floors * 7 }, (_, spot) => {
+          const start = column + (spot * 37 + house.color * 13 + index * 29) % 89 / 89 * (1 - column * 2 - brick);
+          const low = 0.2 + (spot * 53 + house.color * 31 + index * 17) % 83 / 83 * (height - 1.1);
+          return strip(start, start + brick, low, low + 0.42);
+        }), palette.brick);
+        fillAll(context, [strip(0, column, 0, height), strip(1 - column, 1, 0, height),
+          ...Array.from({ length: floors }, (_, floor) => strip(column, 1 - column, (floor + 1) * floorHeight - 0.26, (floor + 1) * floorHeight))], palette.frame);
+      }
+      // El fondo solo tiene una ventana chica por piso alto; los costados son medianeras ciegas.
+      if (index === 2) for (let floor = 1; floor < floors; floor++) panes.push(strip(0.42, 0.42 + 1.1 / width, floor * floorHeight + 1.2, floor * floorHeight + 2.1));
     }
     fillAll(context, panes, palette.window);
     fillAll(context, glowing, litWindow);
-    if (detailed) fillAll(context, doors, palette.door);
   }
   const roof = base.map((point) => up(point, height));
-  quad(context, roof[0], roof[1], roof[2], roof[3], rim);
+  quad(context, roof[0], roof[1], roof[2], roof[3], palette.roofs[(house.color + house.sides) % 3]);
   // Azotea hundida tras el parapeto.
   const [cx, cy] = [(roof[0][0] + roof[2][0]) / 2, (roof[0][1] + roof[2][1]) / 2];
   const inner = roof.map(([x, y]): Point => [cx + (x - cx) * 0.88, cy + (y - cy) * 0.88]);
-  quad(context, inner[0], inner[1], inner[2], inner[3], deck);
+  quad(context, inner[0], inner[1], inner[2], inner[3], palette.deck);
   if (house.tank && detailed) {
     const [x, y] = [cx + (roof[2][0] - cx) * 0.5, cy + (roof[2][1] - cy) * 0.5];
     context.fillStyle = palette.tank;
@@ -440,26 +286,12 @@ const middleOf = (ring: readonly Point[]): Point => {
   return [x / ring.length, y / ring.length];
 };
 
-/** Reparte las casas en las calles de afuera, solo donde caben enteras en el mapa en los ocho giros. */
+/** Prepara las casas guardadas en `casas.ts` para dibujarlas en cada giro. */
 export function createNeighborhood(scene: Scene): Neighborhood {
   // Los lugares del entorno traen sus calles; sin ellos se dibuja solo el campus.
   const reserved = scene.areas.filter(({ urban }) => urban).map(({ ring }) => ring);
   const frames = Array.from({ length: orientationCount }, (_, turn) => bitmapFrame(scene, turn));
-  const outside = scene.mapStreets.filter(({ points }) => points.some((point) => !pointInRing(point, scene.campus.ring)));
-  const edge = 12;
-  const rows = reserved.length ? placeHouses({
-    streets: outside.filter(({ kind }) => kind === 'road').map((street) => {
-      const { primary, casing } = streetStyle(street);
-      return { points: street.points, halfWidth: casing / 2, primary, carriageway: street.highway === 'trunk' };
-    }),
-    paths: outside.filter(({ kind }) => kind === 'path').map(({ points }) => points),
-    campus: scene.campus.ring,
-    reserved,
-    inside: (ring, height) => frames.every(({ left, top, width, height: tall }, turn) => ring.every((point) => {
-      const [x, y] = project(point, turn);
-      return x > left + edge && x < left + width - edge && y - height > top + edge && y < top + tall - edge;
-    })),
-  }) : [];
+  const rows = reserved.length ? houseRows.map(buildRow) : [];
   const keyGrounds: Point[][] = [scene.campus.ring, ...reserved, ...scene.sidewalks.map(({ points }) =>
     [...offsetPolyline(points.slice(1), 1.2), ...offsetPolyline(points.slice(1), -1.2).slice().reverse()])];
 
@@ -490,16 +322,22 @@ export function createNeighborhood(scene: Scene): Neighborhood {
         const base = row.outline.map((point) => project(point, turn));
         const [left, top, right, bottom] = boundsOf(base);
         // Dentro de la fila se pinta primero la casa más lejana.
-        const ordered = project(row.along, turn)[1] < 0 ? turnView[index].slice().reverse() : turnView[index];
+        const views = turnView[index];
+        const ordered = views.map((view, position) => ({
+          ...view,
+          // Un costado se omite solo si la vecina que lo tapa se pinta opaca.
+          hidden: [view.house.joined[0] && views[position + 1].alpha === 1, view.house.joined[1] && views[position - 1].alpha === 1] as const,
+        }));
+        if (project(row.along, turn)[1] < 0) ordered.reverse();
         return {
           id: row.id, base, screenBox: [left, right, top - Math.max(...row.houses.map(({ height }) => height)), bottom],
           depth: project(middleOf(row.outline), turn)[1], veiled: ordered.every(({ veiled }) => veiled),
           paint: (context) => {
             context.save();
-            for (const { house, alpha } of ordered) {
+            for (const { house, alpha, hidden } of ordered) {
               if (alpha < 0.05) continue;
               context.globalAlpha = alpha;
-              paintHouse(context, house, turn, theme, detailed);
+              paintHouse(context, house, turn, theme, detailed, hidden);
             }
             context.restore();
           },
