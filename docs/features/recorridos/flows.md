@@ -8,7 +8,7 @@ sources:
   - src/data/landmarks.ts
   - src/map/scene.ts
   - src/map/MapSurface.tsx
-verified: 5257a78
+verified: 5b9a755
 status: current
 ---
 

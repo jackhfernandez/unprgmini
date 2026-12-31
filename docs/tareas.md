@@ -285,3 +285,4 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Completar los recorridos a pie. Los 91 lugares del campus con pin tienen uno, y se puede salir desde la Entrada principal o la Puerta de Posgrado. Donde OSM no tiene un camino cercano, la ficha dice cuántos metros faltan y no dibuja ese tramo.
 - [ ] Ver en campo por dónde se llega a pie a Bienestar Universitario, la Losa deportiva 2 y el edificio H036, y agregar esos caminos a OpenStreetMap.
 - [ ] Confirmar si la Puerta de Posgrado admite ingreso peatonal a toda hora.
+- [x] Verificar lo anterior con las pruebas unitarias y con los flujos de búsqueda, ficha de grupo y recorrido en un DOM simulado a 412×839 y 1366×768. Las pruebas de Playwright nuevas y cambiadas se ejecutan en el PR.

@@ -7,7 +7,7 @@ sources:
   - src/map/projection.ts
   - src/data/landmarks.ts
   - src/map/MiniMap.tsx
-verified: 5257a78
+verified: 5b9a755
 status: current
 ---
 
