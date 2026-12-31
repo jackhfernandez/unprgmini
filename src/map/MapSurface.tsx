@@ -671,7 +671,7 @@ export function MapSurface({
         });
       }
       if (pickup && mode !== 'layers') {
-        const sports = sportsFrame(pickup, elapsed, weather);
+        const sports = sportsFrame(pickup, elapsed, weather, theme);
         for (const { court: { id, game } } of sports.activeGames) {
           const ball = courtBall(game.ball, sports.time, game.sport);
           const poses = courtPlayersAt(game, sports.time, ball.position);
@@ -685,7 +685,7 @@ export function MapSurface({
             context.fill();
             context.beginPath();
             context.arc(x, y - ball.height * scale, Math.max(1.2, 0.28 * scale), 0, Math.PI * 2);
-            context.fillStyle = game.sport === 'basquet' ? '#ed874c' : theme === 'night' ? '#ffd9a0' : '#fff4d3';
+            context.fillStyle = game.sport === 'basquet' ? '#ed874c' : '#fff4d3';
             context.fill();
           }, 'ball');
         }

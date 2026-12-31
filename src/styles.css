@@ -469,9 +469,11 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
   .layer-key { top: 42px; left: 0; right: auto; }
   .explore-tools { top: calc(var(--edge) + 98px); }
   .viewer:has(.layer-key) .explore-tools { top: calc(var(--edge) + 127px); }
-  .search-panel { top: calc(var(--edge) + 143px); }
-  .viewer:has(.layer-key) .search-panel, .viewer:has(.explore-hint) .search-panel { top: calc(var(--edge) + 173px); }
-  .viewer:has(.layer-key):has(.explore-hint) .search-panel { top: calc(var(--edge) + 202px); }
+  /* La búsqueda ocupa el mismo espacio que la ficha: mientras está abierta, la ficha espera detrás. */
+  .viewer:has(.search-panel:not([hidden])) .place-panel { display: none; }
+  .search-panel { top: calc(var(--edge) + 143px); max-height: calc(100% - 143px - 2 * var(--edge)); }
+  .viewer:has(.layer-key) .search-panel, .viewer:has(.explore-hint) .search-panel { top: calc(var(--edge) + 173px); max-height: calc(100% - 173px - 2 * var(--edge)); }
+  .viewer:has(.layer-key):has(.explore-hint) .search-panel { top: calc(var(--edge) + 202px); max-height: calc(100% - 202px - 2 * var(--edge)); }
   .ambiente-panel {
     top: calc(var(--edge) + 143px);
     left: var(--edge);

@@ -7,7 +7,7 @@ import { coliseumExit, volleyballWidth } from './sportLandmarks.ts';
 import { courtLayout, courtPlay, courtPlayersAt, courtPoint, type CourtPlayerPose } from './sports.ts';
 import { routeLength, samplePath, shuttleSample, shuttleTiming, type ShuttlePlan } from './sprites.ts';
 import { walkingDuration, walkingSpeed } from './traffic.ts';
-import { weatherSpeedScale, type Weather } from './weather.ts';
+import { weatherSpeedScale, type Theme, type Weather } from './weather.ts';
 
 const queueSpacing = 0.9;
 const boardDelay = 800;
@@ -96,8 +96,9 @@ export type SportsWalker = {
   state: 'court' | 'walking' | 'waiting' | 'boarding';
 };
 
-export function sportsFrame(pickup: Pickup, elapsed: number, weather: Weather = 'despejado') {
-  if (weather === 'lluvia') {
+export function sportsFrame(pickup: Pickup, elapsed: number, weather: Weather = 'despejado', theme: Theme = 'day') {
+  // Con lluvia o de noche no hay partidos ni jugadores camino al bus.
+  if (weather === 'lluvia' || theme === 'night') {
     return { time: elapsed % pickup.period, activeGames: [], walkers: [] };
   }
   const effectiveElapsed = elapsed * weatherSpeedScale(weather);

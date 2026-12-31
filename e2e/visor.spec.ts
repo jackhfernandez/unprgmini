@@ -467,3 +467,45 @@ test('alterna día y noche con N, selecciona climas en Ambiente y oculta efectos
   await page.getByRole('button', { name: 'Radiografía' }).click();
   await expect(dynamic).toHaveCount(0);
 });
+
+test('avisa cuando el enlace apunta a un lugar que no existe', async ({ page }) => {
+  await page.goto('./?lugar=no-existe');
+  const notice = page.getByRole('alert');
+  await expect(notice).toContainText('No encontramos ese lugar');
+  await notice.getByRole('button', { name: 'Buscar lugar' }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(page).not.toHaveURL(/lugar=/);
+  await expect(page.getByRole('searchbox', { name: 'Buscar un lugar' })).toBeFocused();
+
+  await page.goto('./?lugar=tampoco-existe');
+  await notice.getByRole('button', { name: 'Cerrar aviso' }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(page).not.toHaveURL(/lugar=/);
+});
+
+test('la ficha abierta no tapa los resultados de la búsqueda', async ({ page, isMobile }) => {
+  await page.goto('./?lugar=bienestar-universitario');
+  const detail = page.getByRole('complementary', { name: 'Bienestar Universitario' });
+  await expect(detail).toBeVisible();
+  await page.getByRole('button', { name: 'Buscar un lugar' }).click();
+  // En móvil ocupan el mismo espacio: la ficha espera y vuelve al cerrar la búsqueda.
+  if (isMobile) await expect(detail).toBeHidden();
+  await page.getByRole('searchbox', { name: 'Buscar un lugar' }).fill('fachse');
+  const results = page.locator('.search-results button');
+  await expect(results).toHaveCount(10);
+  for (const index of [0, 5, 9]) await results.nth(index).click({ trial: true });
+  await page.keyboard.press('Escape');
+  await expect(detail).toBeVisible();
+});
+
+test('sugiere un lugar parecido cuando la búsqueda tiene un error', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Buscar un lugar' }).click();
+  const search = page.getByRole('searchbox', { name: 'Buscar un lugar' });
+  await search.fill('baño');
+  await expect(page.getByRole('button', { name: 'Servicios Higiénicos · H001' })).toBeVisible();
+  await search.fill('bibloteca');
+  await expect(page.getByText('Quizá buscas:', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Biblioteca', exact: true }).click();
+  await expect(page).toHaveURL(/\?lugar=biblioteca$/);
+});

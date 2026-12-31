@@ -10,7 +10,7 @@ sources:
   - src/App.tsx
   - src/map/campusPeople.ts
   - src/map/sportsPickup.ts
-verified: 5257a78
+verified: 624c7b0
 status: current
 ---
 
@@ -79,6 +79,8 @@ stateDiagram-v2
 | cualquiera | clima elegido | clic en el grupo Clima | — | `src/map/AmbientePanel.tsx:AmbientePanel` |
 
 ## Efectos por clima
+
+Los partidos de la tabla son de día: en `anochecer` y `noche` no hay partidos ni jugadores camino al bus, con cualquier clima.
 
 Los velos de hora se suman a los del clima: `amanecer` agrega `rgba(255, 192, 118, 0.16)` y `anochecer` agrega dos velos violetas (`rgba(118, 86, 162, 0.22)` y `rgba(176, 128, 210, 0.10)`). Las sombras dependen de hora y clima (`shadowAlphaScale`). En `lluvia` la visibilidad de cada peatón del campus se decide por paridad de `hashId(id)`; el almuerzo no se filtra.
 

@@ -22,6 +22,13 @@ const med = 'Facultad de Medicina Humana';
 const vet = 'Facultad de Medicina Veterinaria (FMV)';
 const facfym = 'Facultad de Ciencias Físicas y Matemáticas (FACFyM)';
 
+// Palabras con las que se busca cada sitio y que su nombre oficial no contiene.
+const everydayNames: Record<string, readonly string[]> = {
+  'Servicios Higiénicos': ['baño', 'baños', 'SSHH', 'SS.HH.'],
+  [bio]: ['biología'],
+  [faceac]: ['economía', 'contabilidad'],
+};
+
 export const identifiedFootprints = [
   ['H001', 708346924, 'Servicios Higiénicos', service],
   ['H002', 708346925, ficsa, faculty],
@@ -162,7 +169,7 @@ export function extendDirectory(places: readonly Place[], features: readonly Cam
       : parts ? `Identificación local de los dos bloques ${code}A y ${code}B.`
       : `Identificación local en el plano de huellas (${code}).`;
     appendix.push({
-      id: `edificio-${code.toLowerCase()}`, name: `${name} · ${code}`, category, aliases, position,
+      id: `edificio-${code.toLowerCase()}`, name: `${name} · ${code}`, category, aliases: [...aliases, ...everydayNames[name] ?? []], position,
       ...(position ? { featureId } : {}),
       description,
       ...(['H012', 'H013', 'H008', 'H069'].includes(code) ? { accessibility: 'Se observan rampas o rebajes azules en el patio; no se ha verificado la accesibilidad de un recorrido completo.' } : {}),
