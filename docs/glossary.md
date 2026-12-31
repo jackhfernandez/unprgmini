@@ -19,6 +19,7 @@ status: current
 |---|---|---|---|
 | Lugar | Entrada del directorio con ID estable, nombre, categoría y procedencia | Huella: un lugar puede no tener ninguna | `Place` |
 | Ficha | Panel que muestra un lugar seleccionado | El lugar en sí | `App.tsx`, `.place-panel` |
+| Ficha de grupo | Ficha que reúne los edificios de una facultad u oficina | Cada edificio, que conserva su ficha y su enlace | `Place.members`, `groupBuildings` |
 | Directorio | Fichas manuales más las generadas por código H | El GeoJSON | `directory`, `extendDirectory` |
 | Huella | Contorno de un edificio en planta, de OSM o de campo | Prueba de que el edificio está identificado | `CampusFeature` con `kind: 'building'` |
 | Código H | Número permanente de una huella en el plano (`H038`). `A` y `B` nombran las partes de una huella dividida | Los números del cartel del campus | `identifiedFootprints`, `numeracion-huellas.csv` |

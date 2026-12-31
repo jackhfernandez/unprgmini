@@ -21,7 +21,7 @@ Vite genera un sitio estático. El visor es una única página en `/unprgmini/`.
 | --- | --- |
 | `src/App.tsx` | Estado de selección, cámara y controles; búsqueda, fichas, modalidad de recorrido y exploración libre, ayuda, accesibilidad, Ambiente (hora y clima con `Theme` día/noche derivado mediante `themeForTimeOfDay` y tecla `N` conservada), URL e historial. Carga `AmbientePanel.tsx` de forma diferida (`lazy`/`Suspense`) al abrir el panel. |
 | `index.html`, `public/compartir.png` | Metadatos de la página y vista previa al compartir (Open Graph). La imagen, de 1200×630, se armó con el dibujo del propio visor; las direcciones de `og:url` y `og:image` son absolutas y hay que cambiarlas si el sitio se muda. Todos los enlaces, también los de `?lugar`, muestran la misma vista previa. |
-| `src/domain/campus.ts` | Tipos de los datos, búsqueda normalizada, sugerencias ante errores de escritura (`similarPlaces`) y enlaces directos. Independiente de Canvas y React. |
+| `src/domain/campus.ts` | Tipos de los datos, búsqueda normalizada, sugerencias ante errores de escritura (`similarPlaces`), agrupación de edificios por facultad (`collapseGroups`) y enlaces directos. Independiente de Canvas y React. |
 | `src/data/campus.ts` | Carga local de la geometría y el directorio. Define la cobertura editorial del dibujo; hoy es el perímetro OSM completo. |
 | `src/data/campus.geojson` | Instantánea GeoJSON WGS84 (longitud, latitud). No editar a mano; se puede regenerar con `npm run data:osm`. |
 | `src/data/lambayeque.geojson` | Instantánea OSM del entorno: polígonos del Parque Infantil, la Plaza de Armas e iglesia San Pedro, y vías del recorte urbano. Regenerable con `node scripts/import-entorno-osm.mjs`. |

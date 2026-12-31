@@ -63,6 +63,20 @@ export function worldPoint(point: Point, camera: Camera, view: Viewport): Point 
   return [camera.center[0] + east, camera.center[1] + south];
 }
 
+/** Encuadra varios puntos en la franja de la vista que dejan libre los controles y la ficha (`from` y `to`, fracciones de su alto). */
+export function fitCamera(camera: Camera, points: readonly Point[], view: Viewport, from = 0, to = 1): Camera {
+  if (!points.length || !view.width || !view.height) return camera;
+  const flat = points.map((point) => project(point, camera.turn));
+  const [xs, ys] = [flat.map(([x]) => x), flat.map(([, y]) => y)];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // Los puntos marcan el centro de cada edificio: el margen deja sitio para su volumen y los controles.
+  const margin = 90;
+  const fit = Math.min(view.width / (right - left + margin), view.height * (to - from) / (bottom - top + margin));
+  const zoom = Math.max(0.7, Math.min(1.9, fit / baseScale(view)));
+  const lift = view.height * (1 - from - to) / 2 / (baseScale(view) * zoom);
+  return { ...camera, zoom, center: clampCenter(unproject([(left + right) / 2, (top + bottom) / 2 + lift], camera.turn)) };
+}
+
 function clampCenter([x, y]: Point): Point {
   return [Math.max(-490, Math.min(515, x)), Math.max(-450, Math.min(345, y))];
 }

@@ -278,3 +278,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Verificar con 88 pruebas unitarias y el flujo de búsqueda y avisos en un DOM simulado, y comparar de noche las canchas antes y después en 1280×800 y 412×839. Se agregaron tres pruebas de Playwright; TypeScript, compilación y Playwright se ejecutan en GitHub Actions.
 - [ ] Ver la vista previa en WhatsApp después de publicar y revisar el aviso y la búsqueda en un celular real.
 - [ ] Definir la licencia del código. Corresponde al responsable del repositorio.
+
+### Mejoras medianas del visor
+
+- [x] Reunir los edificios de cada facultad en una ficha. Buscar «fachse» da un resultado con sus nueve edificios, numerados en la ficha y en el mapa, en lugar de diez casi iguales. Los códigos H salen del nombre y quedan en la ficha del edificio, junto a la referencia conocida más cercana. Los enlaces `edificio-hNNN` siguen funcionando.

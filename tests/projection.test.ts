@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/domain/campus.ts';
 import { followExplorer, stepExplorer } from '../src/map/explorer.ts';
-import { homeCamera, panCamera, project, rotateCamera, screenPoint, unproject, worldPoint, zoomAt } from '../src/map/projection.ts';
+import { fitCamera, homeCamera, panCamera, project, rotateCamera, screenPoint, unproject, worldPoint, zoomAt } from '../src/map/projection.ts';
 
 const view = { width: 1200, height: 700 };
 
@@ -59,4 +59,20 @@ test('el personaje puede salir del lugar donde apareció y no vuelve a atravesar
   const inside: Point = [0.2, 0];
   assert.equal(stepExplorer(outside, [1, 0], 0.1, 7, 'cycling', [wall]).position, outside);
   assert.ok(stepExplorer(inside, [-1, 0], 0.1, 7, 'cycling', [wall]).position[0] < 0);
+});
+
+test('el encuadre de una facultad deja todos sus edificios en la franja libre', () => {
+  const points: Point[] = [[-210, -40], [-60, 30], [-150, 95]];
+  for (const view of [{ width: 412, height: 839 }, { width: 1280, height: 720 }]) {
+    for (let turn = 0; turn < 8; turn++) {
+      const [from, to] = view.width <= 760 ? [0.18, 0.5] : [0, 1];
+      const camera = fitCamera({ ...homeCamera, turn }, points, view, from, to);
+      for (const point of points) {
+        const [x, y] = screenPoint(point, camera, view);
+        assert.ok(x > 0 && x < view.width, `x ${x}`);
+        assert.ok(y > view.height * from && y < view.height * to, `y ${y}`);
+      }
+    }
+  }
+  assert.equal(fitCamera(homeCamera, [], { width: 412, height: 839 }), homeCamera);
 });
