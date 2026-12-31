@@ -6,6 +6,7 @@ import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint,
 import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherBuildings, paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, projectTrees, renderBase, walkwayKioskPolygons } from './scene.ts';
 import type { MapMode, PavilionEntry, Scene, Theme } from './scene.ts';
+import type { Neighborhood } from './neighborhood.ts';
 import { pavilionExposedWing, stairSize, toPlan, type PavilionLayout } from './pavilion.ts';
 type PavilionPeopleModule = typeof import('./pavilionPeople.ts');
 type CampusPeopleModule = typeof import('./campusPeople.ts');
@@ -176,6 +177,17 @@ export function MapSurface({
     if (baseSway) return projectTrees(scene.walkway, camera.turn, baseSway);
     return projectTrees(scene.walkway, camera.turn);
   }, [baseSway, camera.turn, initialSwayVariant, scene.walkway, swayTreeSets]);
+  // Las casas de las calles son ambientación: su módulo llega después del primer dibujo, que no las espera.
+  const [neighborhood, setNeighborhood] = useState<Neighborhood>();
+  useEffect(() => {
+    let active = true;
+    void import('./neighborhood.ts').then((module) => {
+      if (active) setNeighborhood(module.createNeighborhood(scene));
+    });
+    return () => {
+      active = false;
+    };
+  }, [scene]);
   const densityRef = useRef(density);
   densityRef.current = density;
   // Ante un cambio de escena, giro, tema, hora, clima, modo, árboles o recorrido se dibuja enseguida con la densidad actual.
@@ -186,9 +198,10 @@ export function MapSurface({
       timeOfDay: effectiveTimeOfDay,
       weather,
       sway: baseSway,
+      neighborhood,
     });
     return raster ? { ...raster, requestedDensity: requested } : null;
-  }, [ready, scene, camera.turn, theme, effectiveTimeOfDay, weather, mode, trees, route, baseSway]);
+  }, [ready, scene, camera.turn, theme, effectiveTimeOfDay, weather, mode, trees, route, baseSway, neighborhood]);
   const [delayedBase, setDelayedBase] = useState<{ immediate: BaseBitmap | null; base: BaseBitmap } | null>(null);
   const base = delayedBase && delayedBase.immediate === immediateBase ? delayedBase.base : immediateBase;
   const detailed = base ? base.requestedDensity >= 2.4 : false;
@@ -200,11 +213,12 @@ export function MapSurface({
         timeOfDay: effectiveTimeOfDay,
         weather,
         sway: baseSway,
+        neighborhood,
       });
       if (raster) setDelayedBase({ immediate: immediateBase, base: { ...raster, requestedDensity: density } });
     }, 150);
     return () => window.clearTimeout(timer);
-  }, [base, baseSway, camera.turn, density, effectiveTimeOfDay, immediateBase, mode, ready, route, scale, scene, theme, trees, weather]);
+  }, [base, baseSway, camera.turn, density, effectiveTimeOfDay, immediateBase, mode, neighborhood, ready, route, scale, scene, theme, trees, weather]);
   // En ventarrón animado se preparan en segundo plano las 3 variantes restantes del bitmap base, cediendo el hilo entre cada una.
   useEffect(() => {
     if (!swayAnimated || !swayTreeSets || !base) {
@@ -238,6 +252,7 @@ export function MapSurface({
         timeOfDay: effectiveTimeOfDay,
         weather,
         sway: entry.sway,
+        neighborhood,
       });
       if (cancelled) {
         if (raster) {
@@ -269,11 +284,17 @@ export function MapSurface({
         swayVariantsRef.current = null;
       }
     };
-  }, [base, camera.turn, effectiveTimeOfDay, fixedSwayVariant, initialSwayVariant, mode, route, scene, swayAnimated, swayTreeSets, theme, weather]);
-  const silhouettes = useMemo(() => buildingSilhouettes(scene, camera.turn), [scene, camera.turn]);
-  const obstacles = useMemo(() => scene.areas.filter((area) => (area.kind === 'building' || area.kind === 'court') && isDrawn(area, scene))
-    .map(({ ring }) => ring), [scene]);
+  }, [base, camera.turn, effectiveTimeOfDay, fixedSwayVariant, initialSwayVariant, mode, neighborhood, route, scene, swayAnimated, swayTreeSets, theme, weather]);
+  const streetHouses = mode === 'map' ? neighborhood : undefined;
+  const obstacles = useMemo(() => [
+    ...scene.areas.filter((area) => (area.kind === 'building' || area.kind === 'court') && isDrawn(area, scene)).map(({ ring }) => ring),
+    ...streetHouses?.rows.flatMap(({ houses }) => houses.map(({ ring }) => ring)) ?? [],
+  ], [scene, streetHouses]);
   const trafficActors = useMemo(() => campusTraffic(scene), [scene]);
+  const silhouettes = useMemo(() => [
+    ...buildingSilhouettes(scene, camera.turn),
+    ...streetHouses?.silhouettes(camera.turn, [...trafficActors.vehicles, trafficActors.bus].flatMap(({ route }) => route ? [route] : [])) ?? [],
+  ], [scene, camera.turn, streetHouses, trafficActors]);
   const pickup = useMemo(() => prepareSportsPickup(scene, trafficActors.bus), [scene, trafficActors.bus]);
   const pavilionEntries = useMemo(() => pavilionAreas(scene), [scene]);
   // Los estudiantes de pabellones y del resto del campus son ambientación: sus módulos llegan en paralelo
