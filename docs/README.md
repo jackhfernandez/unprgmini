@@ -8,6 +8,7 @@ Visor educativo y no oficial de la Ciudad Universitaria de la UNPRG en Lambayequ
 2. [Contexto del proyecto](contexto.md): propósito, referentes y alcance.
 3. [Contexto del sistema](architecture/c4-context.md): quién lo usa y cómo se divide.
 4. [Glosario](glossary.md): huella, código H, giro, Radiografía y otros términos.
+5. [Cómo aportar](../CONTRIBUTING.md): avisar de un error, enviar un lugar o preparar un PR.
 
 ## Funciones
 

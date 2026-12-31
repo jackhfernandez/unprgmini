@@ -97,7 +97,7 @@ Por pabellón hay un actor local por cada bahía de planta baja y de segundo pis
 
 ## Partidos, fila y bus
 
-`SportsWalker['state']` es `court | walking | waiting | boarding`; `sportsFrame` omite a los actores cuya cancha sigue en `activeGames` y devuelve listas vacías en `lluvia`.
+`SportsWalker['state']` es `court | walking | waiting | boarding`; `sportsFrame` omite a los actores cuya cancha sigue en `activeGames` y devuelve listas vacías en `lluvia` y de noche.
 
 ```mermaid
 stateDiagram-v2

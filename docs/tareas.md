@@ -261,9 +261,20 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Crear el [índice](README.md), el glosario, el contexto C4, el despliegue, la ejecución local, la reversión, cuatro ADR y los documentos de seis funciones. Cada uno declara el código que describe y el commit en que se contrastó. Sin cambios en el visor: pasaron `npm ci`, TypeScript, 82 pruebas unitarias y 28 ejecuciones Playwright.
 - [ ] Contrastar línea por línea [arquitectura](arquitectura.md), [datos](datos.md) y este tablero con el código, y cambiar su `status` de `draft` a `current`.
 - [x] Completar en el [ADR 0004](adr/0004-variantes-precalculadas-para-el-viento.md) la alternativa descartada, el «enfoque (a)».
-- [ ] Decidir qué hacer cuando `?lugar` no existe: hoy se abre la vista inicial sin aviso y el parámetro queda en la URL.
+- [x] Avisar cuando `?lugar` no existe, ofrecer la búsqueda y quitar el parámetro al cerrar el aviso.
 - [ ] Cerrar Ambiente al volver con el historial, como ya ocurre al elegir un lugar.
-- [ ] Manejar el fallo de una carga diferida. `MapSurface.tsx` no captura el error de sus tres importaciones y no hay un `ErrorBoundary` para `AmbientePanel`.
+- [ ] Manejar el fallo de una carga diferida. `MapSurface.tsx` no captura el error de sus cuatro importaciones y no hay un `ErrorBoundary` para `AmbientePanel`.
 - [ ] Sincronizar el embarque con el bus en `ventarron`: los jugadores van a 0,85 de velocidad y el bus no, así que suben cuando no está en el paradero ([detalle](features/vida-del-campus/README.md#hallazgos)).
-- [ ] Suspender los partidos de noche: hoy `sportsFrame` no recibe el tema y siguen activos. Definir también qué se ve en Posgrado, que cierra más tarde ([decisión](features/vida-del-campus/README.md#decisiones)).
+- [x] Suspender los partidos de noche y al anochecer, con cualquier clima ([decisión](features/vida-del-campus/README.md#decisiones)).
+- [ ] Definir qué se ve de noche en Posgrado, que cierra más tarde.
 - [ ] Quitar el alias `H050` duplicado en `decanato-medicina-humana`.
+
+### Mejoras chicas del visor
+
+- [x] Evitar que la ficha tape los resultados de la búsqueda en pantallas de hasta 760 px y que la lista se salga por abajo.
+- [x] Encontrar los Servicios Higiénicos con «baño» o «SSHH», y sugerir lugares parecidos cuando hay un error de escritura.
+- [x] Agregar la vista previa al compartir: título, descripción e imagen de 198 kB con el dibujo del visor.
+- [x] Escribir la [guía para aportar](../CONTRIBUTING.md).
+- [x] Verificar con 88 pruebas unitarias y el flujo de búsqueda y avisos en un DOM simulado, y comparar de noche las canchas antes y después en 1280×800 y 412×839. Se agregaron tres pruebas de Playwright; TypeScript, compilación y Playwright se ejecutan en GitHub Actions.
+- [ ] Ver la vista previa en WhatsApp después de publicar y revisar el aviso y la búsqueda en un celular real.
+- [ ] Definir la licencia del código. Corresponde al responsable del repositorio.

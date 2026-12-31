@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { placeUrl, searchPlaces } from '../src/domain/campus.ts';
+import { placeUrl, searchPlaces, similarPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
 import { buildingArt, busGate, closedKiosk, posgradoGate, walkwayKiosk } from '../src/data/landmarks.ts';
 import { fieldBuildings, fieldGroves, fieldUrban } from '../src/data/levantamiento.ts';
@@ -66,6 +66,43 @@ test('la búsqueda permite siglas, tildes y términos en distinto orden', () => 
   assert.equal(searchPlaces(directory, 'útiles de escritorio')[0]?.featureId, undefined);
   assert.equal(searchPlaces(directory, 'H038')[0]?.id, 'comedor-universitario');
   assert.equal(searchPlaces(directory, 'H012B')[0]?.featureId, 'osm-way-708346935');
+});
+
+test('la búsqueda reconoce los nombres de uso diario', () => {
+  for (const query of ['baño', 'Baños', 'banos', 'SSHH', 'ss.hh', 'servicios higiénicos']) {
+    assert.deepEqual(searchPlaces(directory, query).map(({ id }) => id), ['edificio-h001'], query);
+  }
+  assert.ok(searchPlaces(directory, 'biología').some(({ id }) => id === 'edificio-h008'));
+  // La ficha manual de FACEAC no tiene pin; la búsqueda también ofrece los edificios que sí lo tienen.
+  for (const query of ['economía', 'contabilidad']) assert.ok(searchPlaces(directory, query).some(({ position }) => position), query);
+});
+
+test('sugiere lugares parecidos solo cuando el error es pequeño', () => {
+  for (const [query, id] of [
+    ['bibloteca', 'biblioteca'], ['biblioteac', 'biblioteca'], ['comeor', 'comedor-universitario'], ['rectorao', 'rectorado'],
+    ['posgardo', 'posgrado'], ['pabelon 1', 'pabellon-1'], ['plaza del sabeer', 'plaza-del-saber'],
+  ]) {
+    assert.equal(searchPlaces(directory, query).length, 0, query);
+    assert.equal(similarPlaces(directory, query)[0]?.id, id, query);
+  }
+  // Los números, los códigos y las palabras cortas no se adivinan.
+  for (const query of ['', '   ', 'pabellon 5', 'H099', 'banco', 'perro', 'matrícula', 'cafetería', 'aula sin datos', 'aula ficticia']) {
+    assert.deepEqual(similarPlaces(directory, query), [], query);
+  }
+});
+
+test('la vista previa al compartir usa una imagen publicada con las medidas declaradas', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const meta = (property: string) => html.match(new RegExp(`<meta property="${property}" content="([^"]+)"`))?.[1];
+  for (const property of ['og:title', 'og:description', 'og:url', 'og:image', 'og:image:alt']) assert.ok(meta(property), property);
+  const base = meta('og:url')!;
+  assert.ok(base.startsWith('https://') && base.endsWith('/unprgmini/'));
+  assert.ok(meta('og:image')!.startsWith(base));
+  const image = readFileSync(new URL(`../public/${meta('og:image')!.slice(base.length)}`, import.meta.url));
+  assert.equal(image.toString('latin1', 1, 4), 'PNG');
+  assert.equal(image.readUInt32BE(16), Number(meta('og:image:width')));
+  assert.equal(image.readUInt32BE(20), Number(meta('og:image:height')));
+  assert.ok(image.length < 600_000, 'WhatsApp descarta las imágenes de 600 kB o más');
 });
 
 test('cada código aceptado del levantamiento conserva su relación con la huella del plano', () => {

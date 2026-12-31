@@ -244,6 +244,19 @@ test('el recorrido deportivo y la explanada de llegada dejan libres las huellas'
   assert.ok(scene.passages.some(({ points }) => points.filter(([east, south]) => area.some(([x, y]) => x === east && y === south)).length >= 2));
 });
 
+test('de noche no hay partidos ni jugadores camino al bus, con cualquier clima', () => {
+  const { bus } = campusTraffic(scene);
+  const pickup = prepareSportsPickup(scene, bus);
+  assert.ok(pickup);
+  assert.ok(sportsFrame(pickup, 0, 'despejado', 'day').activeGames.length > 0);
+  for (const weather of ['despejado', 'nublado', 'garua', 'lluvia', 'ventarron'] as const) {
+    for (let elapsed = 0; elapsed < bus.period * pickup.rounds.length; elapsed += 5000) {
+      const { activeGames, walkers } = sportsFrame(pickup, elapsed, weather, 'night');
+      assert.deepEqual([activeGames.length, walkers.length], [0, 0], `${weather}, ${elapsed} ms`);
+    }
+  }
+});
+
 test('las cinco canchas rotan y los mismos equipos terminan de subir durante la parada', () => {
   const { bus } = campusTraffic(scene);
   const pickup = prepareSportsPickup(scene, bus);

@@ -64,7 +64,7 @@ erDiagram
 | `Place.id` | string | Identificador estable compartido en `?lugar=` | minúsculas, dígitos y guiones | — | `src/data/places.json` a mano o `edificio-hNNN` en `extendDirectory` |
 | `Place.name` | string | Nombre visible de la ficha | no vacío | — | `places.json` o `extendDirectory` con sufijo ` · HNNN` |
 | `Place.category` | enum | Categoría de la ficha | `Entrada`, `Facultad`, `Académico`, `Administración`, `Servicio`, `Espacio común` | — | `places.json` o huella identificada |
-| `Place.aliases` | string[] | Términos de búsqueda y códigos H | — | — | `places.json`; `extendDirectory` agrega código y sufijos `A`/`B` cuando hay `splitBuildings` |
+| `Place.aliases` | string[] | Términos de búsqueda y códigos H | — | — | `places.json`; `extendDirectory` agrega código, sufijos `A`/`B` cuando hay `splitBuildings` y, en las generadas, las palabras de `everydayNames` |
 | `Place.position` | `[number, number]` | Pin de la ficha | WGS84 `[longitud, latitud]`; si hay `featureId` debe caer en la geometría | grados decimales | `places.json` o `interiorPoint` al generar |
 | `Place.featureId` | string | Huella, nodo o contorno de campo asociado | ID existente en la geometría; ausente si no hay `position` | — | `places.json` o `extendDirectory` |
 | `Place.outsideCampus` | `true` opcional | Marca lugares públicos fuera del perímetro y suprime recorridos | `true` o ausente; en polígonos debe corresponder a estar fuera del perímetro | — | `places.json` |

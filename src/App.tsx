@@ -7,7 +7,7 @@ import type { ComponentProps } from 'react';
 import { campus, coverage, directory, urbanFeatures } from './data/campus.ts';
 import { entrance } from './data/landmarks.ts';
 import { fieldBuildings, fieldGroves } from './data/levantamiento.ts';
-import { placeUrl, searchPlaces } from './domain/campus.ts';
+import { placeUrl, searchPlaces, similarPlaces } from './domain/campus.ts';
 import type { Place, Point } from './domain/campus.ts';
 import { MapSurface } from './map/MapSurface.tsx';
 import { MiniMap } from './map/MiniMap.tsx';
@@ -30,6 +30,10 @@ function placeFromLocation(): Place | undefined {
   return directory.find((place) => place.id === id);
 }
 
+function hasUnknownPlace(): boolean {
+  return !!new URLSearchParams(window.location.search).get('lugar') && !placeFromLocation();
+}
+
 function focusPlace(camera: Camera, place?: Place): Camera {
   return place?.position ? { ...camera, center: toWorld(place.position), zoom: Math.max(camera.zoom, 1.65) } : camera;
 }
@@ -40,6 +44,7 @@ function IconButton({ label, className = '', type = 'button', ...props }: Compon
 
 export function App() {
   const [selected, setSelected] = useState(placeFromLocation);
+  const [unknownPlace, setUnknownPlace] = useState(hasUnknownPlace);
   const [camera, setCamera] = useState(() => focusPlace(homeCamera, placeFromLocation()));
   const [view, setView] = useState<Viewport>({ width: 0, height: 0 });
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('dia');
@@ -62,7 +67,9 @@ export function App() {
   const help = useRef<HTMLDialogElement>(null);
   const helpToggle = useRef<HTMLButtonElement>(null);
   const theme = themeForTimeOfDay(timeOfDay);
-  const matches = searchPlaces(directory, query);
+  const exactMatches = searchPlaces(directory, query);
+  const suggestions = exactMatches.length ? [] : similarPlaces(directory, query);
+  const matches = exactMatches.length ? exactMatches : suggestions;
   const destination = selected?.id === 'entrada-juan-xxiii' || selected?.outsideCampus ? undefined : selected?.position;
   const route = useMemo(() => destination && travelMode
     ? campusRoute(scene, toWorld(entrance), toWorld(destination), travelMode)
@@ -71,6 +78,7 @@ export function App() {
   function setPlace(place?: Place, from?: HTMLElement) {
     selectedFrom.current = from ?? selectedFrom.current;
     setSelected(place);
+    setUnknownPlace(false);
     setCopyStatus('');
     if (place) {
       setSearchOpen(false);
@@ -87,7 +95,14 @@ export function App() {
     else searchToggle.current?.focus();
   }
 
+  // El enlace no lleva a ninguna ficha: se quita de la URL sin agregar un paso al historial.
+  function dismissUnknownPlace() {
+    setUnknownPlace(false);
+    window.history.replaceState(null, '', placeUrl(window.location.href));
+  }
+
   function openSearch() {
+    if (unknownPlace) dismissUnknownPlace();
     setAmbienteOpen(false);
     setSearchOpen(true);
   }
@@ -157,6 +172,7 @@ export function App() {
     function restorePlace() {
       const place = placeFromLocation();
       setSelected(place);
+      setUnknownPlace(hasUnknownPlace());
       setCopyStatus('');
       if (place) {
         setSearchOpen(false);
@@ -175,6 +191,7 @@ export function App() {
         if (ambienteOpen) closeAmbiente();
         else if (searchOpen) closeSearch();
         else if (selected) closeDetail();
+        else if (unknownPlace) dismissUnknownPlace();
         else if (explorerMode) setExplorerMode(undefined);
         return;
       }
@@ -269,6 +286,7 @@ export function App() {
             }}>
               <input ref={searchField} id="place-query" type="search" value={query} placeholder="Nombre o sigla" onChange={(event) => setQuery(event.target.value)} />
             </form>
+            {suggestions.length > 0 && <p role="status">No hay resultados exactos. Quizá buscas:</p>}
             {matches.length ? (
               <ul className="search-results">
                 {matches.map((place) => (
@@ -356,6 +374,19 @@ export function App() {
       </nav>
 
       <MiniMap scene={scene} camera={camera} view={view} route={route?.points} focus={(center) => setCamera((current) => ({ ...current, center }))} />
+
+      {unknownPlace && (
+        <aside aria-labelledby="unknown-place-title" className="place-panel panel" role="alert">
+          <div className="panel-title">
+            <h2 id="unknown-place-title">No encontramos ese lugar</h2>
+            <IconButton label="Cerrar aviso" onClick={dismissUnknownPlace}><X size={17} aria-hidden="true" /></IconButton>
+          </div>
+          <p>El enlace apunta a una ficha que no existe o que cambió de nombre. Puedes buscar el lugar por su nombre o sigla.</p>
+          <div className="place-actions">
+            <button className="tool-button" type="button" onClick={openSearch}><Search size={15} aria-hidden="true" /> Buscar lugar</button>
+          </div>
+        </aside>
+      )}
 
       {selected && (
         <aside aria-labelledby="place-title" className="place-panel panel">

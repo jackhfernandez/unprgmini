@@ -29,10 +29,12 @@ sequenceDiagram
         A-->>V: ficha abierta, cámara con focusPlace y pin o huella resaltada
     else id ausente o desconocido
         D-->>A: undefined
-        A-->>V: vista inicial sin ficha ni aviso y con el parámetro
+        A-->>V: vista inicial; si había un id, aviso con botón para buscar
+        V->>A: busca o cierra el aviso
+        A->>U: replaceState quita ?lugar
     end
 ```
-- `focusPlace` solo mueve la cámara si el lugar tiene `position`; el zoom de enfoque es `Math.max(camera.zoom, 1.65)`. Sin posición abre la ficha sin resaltado, y con `featureId` resalta todas las áreas con ese ID. El caso inválido no normaliza ni elimina `?lugar` y no muestra aviso; ver [Hallazgos](README.md#hallazgos). `src/App.tsx:placeFromLocation`, `focusPlace`, `src/map/MapSurface.tsx:MapSurface`.
+- `focusPlace` solo mueve la cámara si el lugar tiene `position`; el zoom de enfoque es `Math.max(camera.zoom, 1.65)`. Sin posición abre la ficha sin resaltado, y con `featureId` resalta todas las áreas con ese ID. El aviso de un ID desconocido se cierra con su botón, con `Escape` o al abrir la búsqueda. `src/App.tsx:placeFromLocation`, `hasUnknownPlace`, `dismissUnknownPlace`, `focusPlace`, `src/map/MapSurface.tsx:MapSurface`.
 
 ## Buscar, seleccionar y copiar enlace
 
@@ -53,6 +55,9 @@ sequenceDiagram
         A->>A: setPlace cierra búsqueda y Ambiente y enfoca cámara
         A->>H: pushState con placeUrl
         A->>M: selected y cámara
+    else hay lugares parecidos
+        A->>S: similarPlaces con directory y query
+        A-->>V: No hay resultados exactos. Quizá buscas:
     else no hay resultados
         A-->>V: No hay resultados. Prueba con «Pabellón 1».
     end
@@ -85,7 +90,7 @@ sequenceDiagram
         A-->>V: ficha restaurada
     else sin lugar o id desconocido
         D-->>A: undefined
-        A-->>V: sin ficha y paneles restantes sin cambios
+        A-->>V: sin ficha, con aviso si el id es desconocido, y paneles restantes sin cambios
     end
 ```
 - `restorePlace` no cierra **Ambiente** en ninguna rama, a diferencia de `setPlace`; el hueco está en [Hallazgos](README.md#hallazgos). `src/App.tsx:App`.
@@ -121,4 +126,4 @@ sequenceDiagram
 
 ## Hallazgos
 
-Los huecos de `?lugar` inválido, `popstate` frente a Ambiente y el alias duplicado H050 están en [Hallazgos](README.md#hallazgos).
+Los huecos de `popstate` frente a Ambiente y el alias duplicado H050 están en [Hallazgos](README.md#hallazgos).

@@ -80,6 +80,8 @@ stateDiagram-v2
 
 ## Efectos por clima
 
+Los partidos de la tabla son de día: en `anochecer` y `noche` no hay partidos ni jugadores camino al bus, con cualquier clima.
+
 Los velos de hora se suman a los del clima: `amanecer` agrega `rgba(255, 192, 118, 0.16)` y `anochecer` agrega dos velos violetas (`rgba(118, 86, 162, 0.22)` y `rgba(176, 128, 210, 0.10)`). Las sombras dependen de hora y clima (`shadowAlphaScale`). En `lluvia` la visibilidad de cada peatón del campus se decide por paridad de `hashId(id)`; el almuerzo no se filtra.
 
 | Clima | Velo atmosférico | Velo de suelo | Sombras (`amanecer` / resto) | Partículas | Personas y partidos | Velocidad |

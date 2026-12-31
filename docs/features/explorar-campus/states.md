@@ -67,14 +67,14 @@ stateDiagram-v2
 | `mode_on` | `placed` | activar un pin | el pin esté visible | `src/map/MapSurface.tsx:MapSurface` |
 | `placed` | `moving` | mantener flecha o pulsar botón de dirección | existe personaje y la entrada no está repetida | `src/map/MapSurface.tsx:holdDirection` |
 | `moving` | `placed` | soltar dirección o perder foco de ventana | — | `src/map/MapSurface.tsx:stopExploringInput` |
-| `moving` | `moving` | intentar avanzar contra una huella | el destino cae dentro de edificio o cancha y el origen no | `src/map/explorer.ts:stepExplorer` |
+| `moving` | `moving` | intentar avanzar contra una huella | el destino cae dentro de edificio, cancha o casa de las calles y el origen no | `src/map/explorer.ts:stepExplorer` |
 | `placed` o `moving` | `off` | `Escape` o pulsar el modo activo | no hay panel ni ficha abiertos | `src/App.tsx:App` |
 
 Al salir de `explorerMode` se limpian el personaje, la dirección retenida y el estado de dirección. Un nuevo toque o pin recoloca el personaje. Al cambiar entre Caminar y Bicicleta con el personaje colocado se conserva la posición y se limpia la dirección pulsada. `src/map/MapSurface.tsx:MapSurface`.
 
 ## Paneles y orden de Escape
 
-`App` mantiene los estados booleanos `ambienteOpen` y `searchOpen`, además de `selected` para la ficha y el diálogo modal de ayuda. `src/App.tsx:App`.
+`App` mantiene los estados booleanos `ambienteOpen` y `searchOpen`, además de `selected` para la ficha, `unknownPlace` para el aviso de un enlace sin ficha y el diálogo modal de ayuda. Abrir la búsqueda o una ficha cierra el aviso. Hasta 760 px, la ficha queda oculta detrás de la búsqueda sin perder la selección. `src/App.tsx:App`, `src/styles.css`.
 
 ```mermaid
 stateDiagram-v2
@@ -110,8 +110,9 @@ Orden del atajo `Escape` en la ventana:
 2. Si `ambienteOpen`, ejecuta `closeAmbiente` y enfoca `ambienteToggle`. `src/App.tsx:closeAmbiente`.
 3. Si `searchOpen`, ejecuta `closeSearch` y enfoca `searchToggle`. `src/App.tsx:closeSearch`.
 4. Si hay `selected`, ejecuta `closeDetail`: borra `?lugar`, cierra la ficha y devuelve el foco al origen o al botón de búsqueda. `src/App.tsx:closeDetail`.
-5. Si `explorerMode` está activo, lo desactiva y limpia el personaje. `src/App.tsx:App`.
-6. Si no aplica ninguno, no hace nada.
+5. Si `unknownPlace`, cierra el aviso y quita `?lugar` de la URL. `src/App.tsx:dismissUnknownPlace`.
+6. Si `explorerMode` está activo, lo desactiva y limpia el personaje. `src/App.tsx:App`.
+7. Si no aplica ninguno, no hace nada.
 
 `Escape` se procesa antes de descartar eventos originados en campos editables; el resto de atajos sí se ignoran en `input`, `textarea` y `contenteditable`. `src/App.tsx:App`.
 
