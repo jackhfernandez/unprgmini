@@ -37,7 +37,8 @@ Tiny Lima usa un renderizador en Python y teselas WebP, además de fuentes de da
 ## Dirección visual
 
 - El mapa es el protagonista: abre entre la entrada de Juan XXIII y la Plaza del Saber, con las calles cercanas de contexto y un acceso independiente a la vista del campus completo. Los controles compactos quedan arriba y al borde derecho. La ficha se abre abajo a la izquierda en escritorio y al pie en móvil. Maqueta recupera la vista en isla; Radiografía aplana el dibujo y resalta los caminos y edificios con fachadas de referencia.
-- Las ubicaciones importantes no quedan tapadas: un árbol o un muro que cubre la portada principal en un giro se dibuja casi transparente solo en ese giro.
+- Las ubicaciones importantes no quedan tapadas: un árbol o un muro que cubre la portada principal en un giro se dibuja casi transparente solo en ese giro. Lo mismo vale para las casas de las calles frente al campus y a los lugares detallados.
+- Las calles cercanas de Lambayeque se pueblan con casas y edificios sencillos de ambientación: fachadas de colores variados y, a los lados y atrás, casi siempre ladrillo a la vista. Cada una es un dato fijo, igual en cada visita. Dan contexto y no describen construcciones reales; no aparecen en la Radiografía, que muestra geometría y lugares, ni en la maqueta en isla.
 - Tipografía Tiny5 en la marca y Geist en textos prácticos, ambas con licencia OFL. Paleta de referencia: arena `#E2C79B`, ladrillo `#A95F45`, verde algarrobo `#58724B`, asfalto `#525B60` y sombra `#29394A`. Las variaciones de brillo distinguen techos, fachadas y sombra. El tramado de lo pendiente también se distingue sin depender del color.
 - Desde el primer arranque: arrastre, pellizco y zoom, controles de teclado, enfoque visible y animación apagada por defecto si se solicita movimiento reducido. El catálogo sigue siendo operable en HTML.
 

@@ -13,6 +13,7 @@ import { closestPointOnSegment, pointInRing, project, tilt, toWorld } from './pr
 import { offsetPolyline, sampleRoute } from './sprites.ts';
 import { drawModel, modelPolygons } from './models.ts';
 import type { Block, Decal, Model } from './models.ts';
+import type { Neighborhood } from './neighborhood.ts';
 import { courtLayout, type CourtLayout } from './sports.ts';
 import { coliseumExit, coliseumModel, practiceWallModel, southward, volleyballNetHeight, volleyballWidth } from './sportLandmarks.ts';
 import {
@@ -357,6 +358,11 @@ const maxBitmapPixels = 5_800_000;
 // El hospital y los demás lugares al este de Huamachuco llevan un margen corto: el mapa solo crece lo que
 // ocupan y conserva la nitidez del campus.
 const nearEdgeIds = new Set([museumId, hospitalId, marketId, storeId, chiclayoStopId]);
+
+// Franjas en que las calles de contexto se desvanecen hacia los bordes del bitmap: unidades a los costados y
+// fracción del alto arriba y abajo.
+export const sideFade = 56;
+export const verticalFade = 0.11;
 
 /** Rectángulo de pantalla que cubre el bitmap base en un giro. */
 export function bitmapFrame(scene: Scene, turn: number) {
@@ -1575,7 +1581,7 @@ export function paintPavilionForeground(
   }
 }
 
-function streetStyle(street: Street) {
+export function streetStyle(street: Pick<Street, 'highway' | 'kind'>) {
   const primary = ['primary', 'secondary', 'trunk', 'tertiary'].includes(street.highway);
   const path = street.kind === 'path';
   const width = path ? 2.5 : primary ? 11 : 5.5;
@@ -2990,7 +2996,7 @@ export function orderSceneItems<T extends DepthItem>(items: readonly T[]): T[] {
   return result;
 }
 
-type PaintItem = DepthItem & { paint: (context: CanvasRenderingContext2D) => void };
+export type PaintItem = DepthItem & { paint: (context: CanvasRenderingContext2D) => void };
 
 function collectSceneItems(
   scene: Scene, turn: number, theme: Theme, detailed: boolean, trees: ReturnType<typeof projectTrees>,
@@ -3203,15 +3209,18 @@ function scaleShadowAlpha(color: string, scale: number): string {
  * para un giro y tema dados; usado por `renderBase` y las pruebas de regresión.
  */
 export function sceneDrawOrder(
-  scene: Scene, turn: number, theme: Theme = 'day', trees?: ReturnType<typeof projectTrees>, sway?: TreeSway,
+  scene: Scene, turn: number, theme: Theme = 'day', trees?: ReturnType<typeof projectTrees>, sway?: TreeSway, neighborhood?: Neighborhood,
 ): DepthItem[] {
-  return orderSceneItems(collectSceneItems(scene, turn, theme, false, trees ?? projectTrees(scene.trees, turn, sway), sway));
+  return orderSceneItems([
+    ...collectSceneItems(scene, turn, theme, false, trees ?? projectTrees(scene.trees, turn, sway), sway),
+    ...neighborhood?.items(turn, theme, false) ?? [],
+  ]);
 }
 
 export function renderBase(
   scene: Scene, turn: number, theme: Theme, density: number, mode: MapMode,
   trees?: ReturnType<typeof projectTrees>, route?: readonly Point[],
-  options?: { timeOfDay?: TimeOfDay; weather?: Weather; sway?: TreeSway },
+  options?: { timeOfDay?: TimeOfDay; weather?: Weather; sway?: TreeSway; neighborhood?: Neighborhood },
 ) {
   const projectedTrees = trees ?? projectTrees(scene.trees, turn, options?.sway);
   const palette = colors[theme];
@@ -3234,6 +3243,9 @@ export function renderBase(
   context.lineJoin = 'round';
   context.lineCap = 'round';
 
+  // La maqueta en isla y la Radiografía no llevan casas: allí solo va geometría abierta y lugares.
+  const neighborhood = mode === 'map' ? options?.neighborhood : undefined;
+
   if (mode === 'model') {
     fill(context, allPoints.map(([x, y]) => [x + 9, y + 16]), palette.shadow);
     fill(context, allPoints.map(([x, y]) => [x, y + 9]), palette.shade);
@@ -3244,24 +3256,25 @@ export function renderBase(
     }
   } else {
     const contextPalette = { ...palette, road: palette.minorRoad, minorRoad: palette.curb, curb: palette.campus };
+    neighborhood?.paintGround(context, turn, theme);
     paintStreets(context, scene.mapStreets.filter(({ kind }) => kind === 'road'), turn, contextPalette);
     // Solo atenúa las calles de contexto en el límite del recorte, antes de dibujar el campus.
     const fade = context.createLinearGradient(0, top, 0, top + height);
     fade.addColorStop(0, 'transparent');
-    fade.addColorStop(0.11, 'black');
-    fade.addColorStop(0.89, 'black');
+    fade.addColorStop(verticalFade, 'black');
+    fade.addColorStop(1 - verticalFade, 'black');
     fade.addColorStop(1, 'transparent');
     context.globalCompositeOperation = 'destination-in';
     context.fillStyle = fade;
     context.fillRect(left - 1, top - 1, width + 2, height + 2);
     // A los costados basta una franja: el hospital y el museo quedan cerca del borde y las avenidas siguen.
     context.globalCompositeOperation = 'destination-out';
-    for (const [edge, inside] of [[left, left + 56], [left + width, left + width - 56]]) {
+    for (const [edge, inside] of [[left, left + sideFade], [left + width, left + width - sideFade]]) {
       const side = context.createLinearGradient(edge, 0, inside, 0);
       side.addColorStop(0, 'black');
       side.addColorStop(1, 'transparent');
       context.fillStyle = side;
-      context.fillRect(Math.min(edge, inside) - 1, top - 1, 58, height + 2);
+      context.fillRect(Math.min(edge, inside) - 1, top - 1, sideFade + 2, height + 2);
     }
     context.globalCompositeOperation = 'source-over';
   }
@@ -3377,7 +3390,9 @@ export function renderBase(
 
   // Todos los volúmenes 3D (edificios, árboles, estructuras deportivas, quioscos y portadas)
   // se intercalan en un solo pase de profundidad para conservar la perspectiva en los ocho giros.
-  for (const item of orderSceneItems(collectSceneItems(scene, turn, theme, detailed, projectedTrees, options?.sway, effectivePalette))) {
+  const items = collectSceneItems(scene, turn, theme, detailed, projectedTrees, options?.sway, effectivePalette);
+  if (neighborhood) items.push(...neighborhood.items(turn, theme, detailed));
+  for (const item of orderSceneItems(items)) {
     item.paint(context);
   }
   if (hasAtmosphere) {
@@ -3429,7 +3444,7 @@ export type BuildingSilhouette = {
   maxY: number;
 };
 
-function silhouette(id: string, depth: number, maxBaseY: number, polygons: readonly (readonly Point[])[]): BuildingSilhouette {
+export function silhouette(id: string, depth: number, maxBaseY: number, polygons: readonly (readonly Point[])[]): BuildingSilhouette {
   const points = polygons.flat();
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);

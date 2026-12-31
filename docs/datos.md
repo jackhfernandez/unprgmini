@@ -91,6 +91,10 @@ El colaborador identifica H050 (OSM 1209870909) como el Decanato de la Facultad 
 
 El colaborador señaló las cuatro esquinas de una losa frente a H056, al oeste de la Plaza del Saber, y corrigió su ubicación inicial errónea en la arboleda del Vicerrectorado. Según su indicación, se usó para fútbol y ahora sirve para un taller de danzas: se dibuja como cuadrángulo sin porterías ni líneas deportivas, con un sendero gráfico a la pista y bailarines de ambientación. `campo-losa-danzas` y el sendero son geometría aproximada interpretada de la captura, separada del OSM y de las rutas; deben medirse y contrastarse en el lugar. No se ha vinculado con certeza la foto adjunta a un archivo original accesible, por lo que no se dispone de fecha ni ubicación EXIF verificables.
 
+## Casas de las calles
+
+Las casas y edificios sencillos que bordean las calles de Lambayeque son arte de ambientación (diciembre de 2026). `scripts/repartir-casas.ts` los repartió una vez sobre los ejes viales de OSM y el resultado quedó fijo en `src/data/casas.ts`; su posición, número, pisos, alturas y colores son inventados y no proceden de huellas de OSM, fotos ni mapas de terceros. Por indicación local, las fachadas llevan colores variados y los lados que no dan a la calle casi siempre se dejan en ladrillo sin tarrajear. Por eso no tienen ficha ni aparecen en la Radiografía. Falta contrastar en campo qué tramos no están construidos, sobre todo en la vía sin nombre al oeste del campus ([`91290044`](https://www.openstreetmap.org/way/91290044)).
+
 ## Qué enviar si no hay planos
 
 **Lo más práctico es una nota o un CSV con un punto por lugar y dos fotos propias por edificio.** No hace falta JSON. Para una primera vuelta, basta con el acceso ya ubicado y cuatro lugares más. Envía:

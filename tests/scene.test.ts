@@ -12,13 +12,14 @@ import { modelPolygons } from '../src/map/models.ts';
 import {
   isStairExposed, pavilionBays, pavilionExposedWing, pavilionGallerySpec, stairFootprint, stairPointAt, toLocal, toPlan,
 } from '../src/map/pavilion.ts';
+import { createNeighborhood, facadeColors, houseHull, ringsOverlap } from '../src/map/neighborhood.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
 import { preparePavilionPeople } from '../src/map/pavilionPeople.ts';
 import { campusRoute } from '../src/map/route.ts';
 import {
   bitmapFrame, buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
   paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, posgradoGateModel,
-  armsPlazaWalks, coversKeyPlace, projectTrees, propSlots, sceneDrawOrder, wallFacing,
+  armsPlazaWalks, coversKeyPlace, projectTrees, propSlots, sceneDrawOrder, veilAlpha, wallFacing,
 } from '../src/map/scene.ts';
 import { basketRimHeight, courtBall, courtPlay, courtPlayersAt } from '../src/map/sports.ts';
 import { prepareSportsPickup, sportsFrame } from '../src/map/sportsPickup.ts';
@@ -957,6 +958,83 @@ test('el hospital, el mercado, Metro y el paradero a Chiclayo caben en el mapa y
       }
     }
   }
+});
+
+test('las casas de las calles caben en el mapa y no pisan calzadas, lotes, el campus ni otras casas', () => {
+  const { features: urban }: { features: CampusFeature[] } = JSON.parse(
+    readFileSync(new URL('../src/data/lambayeque.geojson', import.meta.url), 'utf8'),
+  );
+  if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
+  const city = createScene(features, campus.geometry.coordinates[0], [...urban, ...fieldUrban]);
+  const { rows } = createNeighborhood(city);
+  assert.equal(createNeighborhood(scene).rows.length, 0, 'sin el entorno se dibuja solo el campus');
+  const houses = rows.flatMap((row) => row.houses);
+  assert.ok(houses.length > 900 && houses.length < 2000, `${houses.length} casas`);
+  // Fachadas de todos los colores, sin repetir vecina, y ladrillo a la vista en casi todos los costados.
+  assert.equal(new Set(houses.map(({ color }) => color)).size, facadeColors.length);
+  for (const row of rows) row.houses.forEach(({ color }, index) => assert.notEqual(color, row.houses[index + 1]?.color));
+  assert.ok(houses.filter(({ color }) => color >= facadeColors.length - 2).length < houses.length * 0.15, 'demasiadas fachadas blancas');
+  assert.ok(houses.filter(({ sides }) => sides < 5).length > houses.length * 0.75, 'poco ladrillo');
+  const boxes = houses.map((house) => {
+    const [xs, ys] = [house.ring.map(([x]) => x), house.ring.map(([, y]) => y)];
+    // Se encoge un poco: las casas contiguas comparten medianera.
+    const middle: Point = [xs.reduce((sum, x) => sum + x) / 4, ys.reduce((sum, y) => sum + y) / 4];
+    const core = house.ring.map(([x, y]): Point => [middle[0] + (x - middle[0]) * 0.97, middle[1] + (y - middle[1]) * 0.97]);
+    return { house, core, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+  });
+  const lots = [city.campus.ring, ...city.areas.filter((area) => area.urban).map((area) => area.ring)];
+  const roads = city.mapStreets.filter(({ kind }) => kind === 'road').flatMap(({ points, highway }) => points.slice(1).map((b, index) => ({
+    a: points[index], b, half: ['primary', 'secondary', 'tertiary', 'trunk'].includes(highway) ? 5.5 : 2.75,
+  })));
+  const frames = Array.from({ length: 8 }, (_, turn) => bitmapFrame(city, turn));
+  boxes.forEach(({ house, core, left, right, top, bottom }, index) => {
+    assert.ok(!lots.some((lot) => ringsOverlap(core, lot)), `casa ${index} sobre un lugar`);
+    for (const { a, b, half } of roads) {
+      if (Math.max(a[0], b[0]) < left - half || Math.min(a[0], b[0]) > right + half || Math.max(a[1], b[1]) < top - half || Math.min(a[1], b[1]) > bottom + half) continue;
+      assert.ok(!ringsOverlap(core, [a, b]), `casa ${index} cruzada por una calle`);
+      for (const corner of core) {
+        const [x, y] = closestPointOnSegment(corner, a, b);
+        assert.ok(Math.hypot(corner[0] - x, corner[1] - y) > half, `casa ${index} sobre una calzada`);
+      }
+    }
+    for (const other of boxes.slice(index + 1)) {
+      if (other.left > right || other.right < left || other.top > bottom || other.bottom < top) continue;
+      assert.ok(!ringsOverlap(core, other.core), `casa ${index} encimada con otra`);
+    }
+    frames.forEach((frame, turn) => houseHull(house.ring, house.height, turn).forEach(([x, y]) => {
+      assert.ok(x > frame.left && x < frame.left + frame.width && y > frame.top && y < frame.top + frame.height, `casa ${index} cortada en el giro ${turn}`);
+    }));
+  });
+});
+
+test('las casas que tapan un lugar detallado se velan solo en los giros que lo cubren', () => {
+  const { features: urban }: { features: CampusFeature[] } = JSON.parse(
+    readFileSync(new URL('../src/data/lambayeque.geojson', import.meta.url), 'utf8'),
+  );
+  if (campus?.geometry.type !== 'Polygon') throw new Error('Falta el perímetro');
+  const city = createScene(features, campus.geometry.coordinates[0], [...urban, ...fieldUrban]);
+  const juan = city.streets.find(({ id }) => id === 'osm-way-89025813')!.points;
+  const neighborhood = createNeighborhood(city);
+  const veiledTurns = new Map<unknown, number>();
+  for (let turn = 0; turn < 8; turn++) {
+    const grounds = neighborhood.keyGrounds.map((ring) => ring.map((point) => project(point, turn)));
+    const views = neighborhood.view(turn).flat();
+    for (const { house, veiled, alpha } of views) {
+      // Nada opaco sobresale más de 1,2 m sobre el suelo del campus ni de un lote detallado.
+      const covers = grounds.some((ground) => ringsOverlap(houseHull(house.ring, house.height - 1.2, turn), ground));
+      assert.equal(veiled, covers, `giro ${turn}`);
+      assert.ok(alpha <= (veiled ? veilAlpha : 1));
+      if (veiled) veiledTurns.set(house, (veiledTurns.get(house) ?? 0) + 1);
+    }
+    const veiled = views.filter((view) => view.veiled).length;
+    assert.ok(veiled > 0 && veiled < views.length / 10, `giro ${turn}: ${veiled} casas veladas`);
+    // Las veladas no ocultan a quien pasa detrás, y las que no tapan un recorrido ni se consultan.
+    const added = neighborhood.silhouettes(turn, [juan]).length;
+    assert.ok(added < views.length / 5, `giro ${turn}: ${added} siluetas`);
+    const rows = sceneDrawOrder(city, turn, 'day', undefined, undefined, neighborhood).filter(({ id }) => id.startsWith('casas-'));
+    assert.equal(rows.length, neighborhood.rows.length);
+  }
+  assert.ok([...veiledTurns.values()].every((turns) => turns < 8), 'ninguna casa queda velada en todos los giros');
 });
 
 test('el muro perimetral rodea el campus, se abre en la entrada y los portones y deja transparente el frente según el giro', () => {

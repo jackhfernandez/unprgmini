@@ -230,6 +230,14 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Confirmar en campo los colores actuales de esas 23 huellas, que en 2021 podían ser distintos.
 - [ ] Buscar referencias para las 39 huellas que conservan la fachada genérica, sobre todo en el noreste de Medicina, el borde oeste y el entorno de Ingeniería Química.
 
+### Casas en las calles
+
+- [x] Poblar las calles de afuera dentro de los límites del mapa: unas 1400 casas y edificios de uno a cuatro pisos, con menos detalle que los lugares, de día y de noche. No pisan calzadas, senderos, el campus, los lotes detallados ni otra casa, y caben enteros en los ocho giros.
+- [x] Velar, solo en el giro en que ocurre, las casas que tapan el campus, un lote detallado o la vereda del Comedor (entre 9 y 64 según el giro), con la misma transparencia que ya usaba el velo de la portada. Los vehículos que pasan detrás de una casa sin velar se ocultan, y el personaje no atraviesa las casas.
+- [x] Medir el costo en Chromium sin GPU: el primer dibujo y la animación quedan igual, porque el módulo llega aparte; generar el bitmap de un giro pasa de unos 76 a 108 ms (de 0,9 a 1,4 s por giro con la CPU cuatro veces más lenta). Pasaron 84 pruebas unitarias y se revisaron capturas en escritorio (`1280×800`) y móvil (`393×851`).
+- [x] Pintar las fachadas con 16 colores y dejar los costados y el fondo casi siempre en ladrillo a la vista, según la indicación local. Cada casa quedó como dato fijo en `src/data/casas.ts` (1417 casas): el visor no calcula nada al azar y se puede corregir una casa a mano.
+- [ ] Probar el giro en un celular real y contrastar en campo qué tramos no están construidos.
+
 ### Estudiantes en todo el campus y fila del Comedor
 
 - [x] Poblar el campus fuera de los pabellones. Cada una de las 58 puertas de animación (facultades y unidades académicas identificadas, Biblioteca, Centro de Idiomas y Arquitectura) tiene un estudiante que va y vuelve a otra facultad, a un pabellón o a un acceso. Junto a cinco de ellas conversan grupos de dos o tres. Los pabellones conservan más gente: 158 estudiantes frente a 70 y la fila, con unas 70 personas a la vez en el resto del campus (85 como máximo). Caminan por la red de `campusPeople.ts` (senderos OSM, borde de las vías internas, pasos dibujados, cruces unidos y atajos cortos por suelo abierto), siempre por la derecha. De noche salen por el acceso más cercano.
