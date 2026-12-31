@@ -16,7 +16,7 @@ Visor educativo y no oficial de la Ciudad Universitaria de la UNPRG en Lambayequ
 |---|---|---|
 | [Explorar el campus](features/explorar-campus/README.md) | Mapa, cámara, modos y personaje | [Estados](features/explorar-campus/states.md) · [Flujos](features/explorar-campus/flows.md) |
 | [Directorio](features/directorio/README.md) | Búsqueda, fichas y enlaces directos | [Datos](features/directorio/data.md) · [Flujos](features/directorio/flows.md) |
-| [Recorridos](features/recorridos/README.md) | Camino orientativo desde la entrada | [Flujos](features/recorridos/flows.md) |
+| [Recorridos](features/recorridos/README.md) | Camino orientativo desde una puerta del campus | [Flujos](features/recorridos/flows.md) |
 | [Ambiente](features/ambiente/README.md) | Hora y clima elegidos por la persona | [Estados](features/ambiente/states.md) |
 | [Vida del campus](features/vida-del-campus/README.md) | Estudiantes, almuerzo, partidos y bus simulados | [Estados](features/vida-del-campus/states.md) |
 | [Datos cartográficos](features/datos-cartograficos/README.md) | Importación de OSM y levantamiento de campo | [Datos](features/datos-cartograficos/data.md) · [Flujos](features/datos-cartograficos/flows.md) |

@@ -176,6 +176,21 @@ test('elige un recorrido a pie o en bicicleta desde la ficha', async ({ page }) 
   await expect(route).toHaveCount(0);
 });
 
+test('calcula el recorrido desde la Puerta de Posgrado y avisa si falta un tramo', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?lugar=bienestar-universitario');
+  const section = page.getByRole('region', { name: 'Cómo llegar' });
+  await section.getByRole('button', { name: 'A pie', exact: true }).click();
+  await expect(section.getByText(/\d+ m desde la entrada principal .* Desde ahí faltan unos \d+ m en línea recta/)).toBeVisible();
+  const route = page.locator('.mini-route');
+  const fromEntrance = await route.getAttribute('points');
+  const posgrado = section.getByRole('button', { name: 'Puerta de Posgrado' });
+  await posgrado.click();
+  await expect(posgrado).toHaveAttribute('aria-pressed', 'true');
+  await expect(section.getByText(/\d+ m desde la Puerta de Posgrado/)).toBeVisible();
+  await expect(route).not.toHaveAttribute('points', fromEntrance!);
+});
+
 test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ page }) => {
   await page.goto('./?lugar=pabellon-4');
   await expect(page.getByRole('heading', { name: 'Pabellón 4' })).toBeVisible();
@@ -195,7 +210,7 @@ test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ 
     await page.goto(`./?lugar=${id}`);
     await expect(page.getByRole('heading', { name })).toBeVisible();
     await expect(page.locator('.map-highlight polygon')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Recorrido desde la entrada' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Cómo llegar' })).toHaveCount(0);
   }
 });
 

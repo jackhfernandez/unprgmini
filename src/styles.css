@@ -450,6 +450,7 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
 .place-category { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.73rem; }
 .place-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .place-actions a { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; color: var(--muted); font-size: 0.73rem; font-weight: 600; }
+.place-route .place-actions + .place-actions { margin-top: 8px; }
 .place-route { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); }
 .panel .copy-status { margin-bottom: 0; font-size: 0.73rem; }
 .copy-status:empty { display: none; }

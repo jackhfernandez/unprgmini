@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { campus, coverage, directory, urbanFeatures } from './data/campus.ts';
-import { entrance } from './data/landmarks.ts';
+import { entrance, posgradoGate } from './data/landmarks.ts';
 import { fieldBuildings, fieldGroves } from './data/levantamiento.ts';
 import { collapseGroups, placeUrl, searchPlaces, similarPlaces } from './domain/campus.ts';
 import type { Place, Point } from './domain/campus.ts';
@@ -13,7 +13,7 @@ import { MapSurface } from './map/MapSurface.tsx';
 import { MiniMap } from './map/MiniMap.tsx';
 import { campusCamera, fitCamera, homeCamera, panCamera, rotateCamera, toWorld, zoomAt } from './map/projection.ts';
 import type { Camera, Viewport } from './map/projection.ts';
-import { campusRoute } from './map/route.ts';
+import { campusRoute, notableGap } from './map/route.ts';
 import type { TravelMode } from './map/route.ts';
 import { createScene } from './map/scene.ts';
 import type { MapMode } from './map/scene.ts';
@@ -41,6 +41,13 @@ function placesById(ids: readonly string[] = []): Place[] {
 function groupOf(place: Place): Place | undefined {
   return directory.find(({ members }) => members && members.length > 1 && members.includes(place.id));
 }
+
+// Puertas con acceso al campus desde las que se calcula un recorrido.
+const gates = {
+  juanXxiii: { label: 'Entrada principal', from: 'desde la entrada principal', position: entrance },
+  posgrado: { label: 'Puerta de Posgrado', from: 'desde la Puerta de Posgrado', position: posgradoGate.position },
+} as const;
+type Gate = keyof typeof gates;
 
 const buildingCount = (count: number) => `${count} ${count === 1 ? 'edificio' : 'edificios'}`;
 
@@ -73,6 +80,7 @@ export function App() {
   const [query, setQuery] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
   const [travelMode, setTravelMode] = useState<TravelMode>();
+  const [gate, setGate] = useState<Gate>('juanXxiii');
   const [explorerMode, setExplorerMode] = useState<TravelMode>();
   const searchToggle = useRef<HTMLButtonElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
@@ -90,8 +98,8 @@ export function App() {
   const group = selected && groupOf(selected);
   const destination = selected?.id === 'entrada-juan-xxiii' || selected?.outsideCampus ? undefined : selected?.position;
   const route = useMemo(() => destination && travelMode
-    ? campusRoute(scene, toWorld(entrance), toWorld(destination), travelMode)
-    : undefined, [destination, travelMode]);
+    ? campusRoute(scene, toWorld(gates[gate].position), toWorld(destination), travelMode)
+    : undefined, [destination, gate, travelMode]);
 
   function setPlace(place?: Place, from?: HTMLElement) {
     selectedFrom.current = from ?? selectedFrom.current;
@@ -449,8 +457,13 @@ export function App() {
           </div>
           <p className="copy-status" role="status">{copyStatus}</p>
           {destination && (
-            <section className="place-route" aria-label="Recorrido desde la entrada">
-              <h3>Desde la entrada</h3>
+            <section className="place-route" aria-label="Cómo llegar">
+              <h3>Cómo llegar</h3>
+              <div className="place-actions" role="group" aria-label="Puerta de salida">
+                {(Object.keys(gates) as Gate[]).map((id) => (
+                  <button type="button" className="tool-button" key={id} aria-pressed={gate === id} onClick={() => setGate(id)}>{gates[id].label}</button>
+                ))}
+              </div>
               <div className="place-actions">
                 <button type="button" className="tool-button" aria-pressed={travelMode === 'walking'} onClick={() => setTravelMode((current) => current === 'walking' ? undefined : 'walking')}>
                   <Footprints size={15} aria-hidden="true" /> A pie
@@ -460,10 +473,11 @@ export function App() {
                 </button>
               </div>
               <p className="panel-note" role="status">
-                {route ? `Recorrido orientativo: ${Math.round(route.length)} m hasta el camino más cercano.`
-                  : travelMode === 'cycling' ? 'No hay un recorrido en bicicleta confirmado desde la entrada.'
-                  : travelMode === 'walking' ? 'No hay un recorrido a pie conectado desde la entrada.'
-                  : 'Elige cómo quieres llegar.'}
+                {route ? `Recorrido orientativo: ${Math.round(route.length)} m ${gates[gate].from} hasta el camino más cercano.${
+                  route.gap >= notableGap ? ` Desde ahí faltan unos ${Math.round(route.gap / 10) * 10} m en línea recta, sin un camino dibujado.` : ''}`
+                  : travelMode === 'cycling' ? `No hay un recorrido en bicicleta confirmado ${gates[gate].from}.`
+                  : travelMode === 'walking' ? `No hay un recorrido a pie conectado ${gates[gate].from}.`
+                  : 'Elige desde qué puerta y cómo quieres llegar.'}
               </p>
             </section>
           )}

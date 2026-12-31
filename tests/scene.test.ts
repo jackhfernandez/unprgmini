@@ -6,6 +6,7 @@ import {
   armsPlaza, bruningMuseum, buildingArt, buildingPassages, busGate, childrenPark, closedKiosk, coliseumCourtId, drinkingFountain, entrance, landmarkTrees, parkPaths,
   hospitalBelen, posgradoGate, removedBuildings, sanPedroTemple, splitBuildings, sportsWalks, virginShrine, walkwayKiosk, walkwayPlants,
 } from '../src/data/landmarks.ts';
+import { extendDirectory } from '../src/data/huellas-identificadas.ts';
 import { fieldBuildings, fieldGroves, fieldUrban } from '../src/data/levantamiento.ts';
 import { hospitalFrame } from '../src/map/cityServices.ts';
 import { modelPolygons } from '../src/map/models.ts';
@@ -15,7 +16,7 @@ import {
 import { createNeighborhood, facadeColors, houseHull, ringsOverlap } from '../src/map/neighborhood.ts';
 import { closestPointOnSegment, pointInRing, project, toWorld } from '../src/map/projection.ts';
 import { preparePavilionPeople } from '../src/map/pavilionPeople.ts';
-import { campusRoute } from '../src/map/route.ts';
+import { campusRoute, notableGap } from '../src/map/route.ts';
 import {
   bitmapFrame, buildingSilhouettes, busGateModel, createScene, isDrawn, isOccludedByOtherBuildings, orderWallFaces,
   paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, posgradoGateModel,
@@ -178,6 +179,24 @@ test('el recorrido conecta la entrada con la plaza y solo usa vías aptas para l
   assert.deepEqual(campusRoute(verifiedScene, origin, destination, 'cycling')?.points, [origin, destination]);
   const oneWay = { ...cycleway, oneWayForBicycles: true };
   assert.equal(campusRoute({ ...scene, streets: [oneWay] }, origin, destination, 'cycling'), undefined);
+});
+
+test('cada lugar del campus tiene un recorrido a pie desde las dos puertas y dice cuánto falta', () => {
+  const directory = extendDirectory(places, features);
+  const far: string[] = [];
+  for (const { id, position, outsideCampus } of directory) {
+    if (!position || outsideCampus || id === 'entrada-juan-xxiii') continue;
+    for (const gate of [entrance, posgradoGate.position]) {
+      const route = campusRoute(scene, toWorld(gate), toWorld(position), 'walking');
+      assert.ok(route, id);
+      const [x, y] = route.points[route.points.length - 1];
+      const [px, py] = toWorld(position);
+      assert.ok(Math.abs(route.gap - Math.hypot(px - x, py - y)) < 1e-6);
+      if (gate === entrance && route.gap >= notableGap) far.push(id);
+    }
+  }
+  // Los tres lugares sin un camino cercano en OSM: el visor avisa los metros que faltan.
+  assert.deepEqual(far.sort(), ['bienestar-universitario', 'edificio-h036', 'losa-2']);
 });
 
 test('los jugadores y la pelota permanecen dentro de las cinco canchas', () => {

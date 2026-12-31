@@ -65,7 +65,7 @@ flowchart TB
 - Si la búsqueda no encuentra nada, `similarPlaces` propone lugares con un nombre parecido: perdona un error en palabras de seis o siete letras y dos desde ocho. Las palabras más cortas, los números y los códigos H deben coincidir. El panel lo avisa con «No hay resultados exactos. Quizá buscas:». `src/domain/campus.ts:similarPlaces`, `src/App.tsx:App`.
 - Un `?lugar=<id>` desconocido abre la vista inicial con el aviso «No encontramos ese lugar» y un botón para buscar. Al cerrarlo o buscar, el parámetro se quita de la URL con `replaceState`, sin agregar un paso al historial. `src/App.tsx:hasUnknownPlace`, `dismissUnknownPlace`.
 - Hasta 760 px de ancho, la ficha se oculta mientras la búsqueda está abierta, porque ocupan el mismo espacio, y vuelve al cerrarla. `src/styles.css`.
-- La ficha muestra categoría, nombre, descripción, accesibilidad observada si existe, procedencia, botón **Copiar enlace**, enlace externo si `source.url` existe y la sección **Desde la entrada** cuando el lugar tiene posición y no es la entrada ni un lugar `outsideCampus`. `src/App.tsx:App`.
+- La ficha muestra categoría, nombre, descripción, accesibilidad observada si existe, procedencia, botón **Copiar enlace**, enlace externo si `source.url` existe y la sección **Cómo llegar** cuando el lugar tiene posición y no es la entrada ni un lugar `outsideCampus`. `src/App.tsx:App`.
 - Los lugares sin `position` ni `members` no tienen pin ni ficha resaltada en el mapa; los que tienen `featureId` resaltan todas las áreas dibujadas con ese ID. `src/App.tsx:App`, `src/map/MapSurface.tsx:MapSurface`.
 
 > Inferido: las fichas sin posición se conservan para mantener enlaces y búsqueda aunque no tengan pin ni huella asignada.

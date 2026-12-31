@@ -45,7 +45,7 @@ status: current
 
 | Término | Significado | No confundir con | En el código |
 |---|---|---|---|
-| Recorrido | Línea orientativa desde la entrada hasta el camino más cercano al lugar | Permiso de acceso o ruta accesible | `campusRoute` |
+| Recorrido | Línea orientativa desde una de las dos puertas hasta el camino más cercano al lugar | Permiso de acceso o ruta accesible | `campusRoute` |
 | Caminar y Bicicleta | Modos para mover un personaje por la maqueta | «A pie» y «En bicicleta» de la ficha, que trazan un recorrido | `explorerMode` frente a `travelMode` |
 | Ambiente | Hora y clima elegidos por la persona | Datos meteorológicos o la hora real | `TimeOfDay`, `Weather` |
 | Tema | Día o noche, derivado de la hora | Tema del sistema operativo | `themeForTimeOfDay` |
