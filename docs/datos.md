@@ -284,4 +284,4 @@ El Museo de Historia Natural aparece en la imagen como una construcción baja ju
 
 El 31 de diciembre de 2026 el colaborador, estudiante de la escuela, indicó que va al costado de los Laboratorios de Física (H013), en un espacio vacío donde se construyen dos edificios grandes. También dijo que mientras tanto la atención es en Electrónica. Esto corrige la indicación del 19 de diciembre, que la situaba detrás del Comedor.
 
-`campo-informatica-1` y `campo-informatica-2` son contornos de maqueta: se conocen el lugar, la cantidad y que son grandes, no sus medidas ni sus pisos. El espacio libre en la huella OSM está al oeste del laboratorio. `informaticaWorks`, en `src/data/levantamiento.ts`, permite moverlos juntos.
+`campo-informatica-1` y `campo-informatica-2` son contornos de maqueta: se conocen el lugar, la cantidad y que son grandes, no sus medidas ni sus pisos. El colaborador confirmó ese mismo día que es el espacio libre al oeste del laboratorio. `informaticaWorks`, en `src/data/levantamiento.ts`, permite moverlos juntos.

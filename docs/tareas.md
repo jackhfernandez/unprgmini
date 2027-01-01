@@ -287,5 +287,5 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [ ] Confirmar si la Puerta de Posgrado admite ingreso peatonal a toda hora.
 - [x] Verificar lo anterior con las pruebas unitarias y con los flujos de búsqueda, ficha de grupo y recorrido en un DOM simulado a 412×839 y 1366×768. Las pruebas de Playwright nuevas y cambiadas se ejecutan en el PR.
 - [x] Ubicar la escuela de Computación e Informática con sus dos bloques en construcción al costado de los Laboratorios de Física, según la indicación local del 31 de diciembre de 2026.
-- [ ] Confirmar en campo de qué lado del laboratorio están, cuántos pisos tienen y su contorno, y quitar la nota de atención en Electrónica cuando la escuela se mude.
+- [ ] Confirmar en campo cuántos pisos tienen los dos bloques y su contorno, y quitar la nota de atención en Electrónica cuando la escuela se mude.
 - [x] Separar los números encimados en las fichas de facultad y evitar que una ficha alta tape Caminar y Bicicleta.

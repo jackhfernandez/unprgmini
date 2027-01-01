@@ -2,7 +2,7 @@ import type { CampusFeature, LonLat } from '../domain/campus.ts';
 import { toLonLat, toWorld } from '../map/projection.ts';
 
 // Dos bloques en construcción de la escuela de Computación e Informática, en el espacio vacío al costado de
-// los Laboratorios de Física (H013). Indicación local del 31/12/2026: su lugar, su número y que son grandes.
+// los Laboratorios de Física (H013), al oeste. Indicación local del 31/12/2026: su lugar, su número y que son grandes.
 // Las medidas son de maqueta. Para moverlos basta cambiar `center` y los dos pines de places.json, que van
 // en el extremo que mira al sendero del laboratorio.
 const informaticaWorks = { center: [-79.909671, -6.707421] as LonLat, width: 44, depth: 18, gap: 10 };
