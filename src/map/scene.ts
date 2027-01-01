@@ -641,6 +641,26 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
           }
         }
       }
+    } else if (facade === 'obra') {
+      // Estructura de concreto a la vista: ladrillo en la planta baja, medio muro en la segunda y la tercera abierta.
+      const brick = (start: number, end: number, low: number, high: number) => {
+        strip(start, end, low, high, palette.terracotta);
+        if (!lit) strip(start, end, low, high, palette.shadow);
+      };
+      const frame = lit ? palette.concrete : palette.curb;
+      const storey = h / 3;
+      strip(0, 1, 0, h, palette.galleryDark);
+      const bays = Math.max(2, Math.round(length / 5.5));
+      for (let bay = 0; bay < bays; bay++) {
+        const [start, end] = [bay / bays, (bay + 1) / bays];
+        if (bay % 4 !== 1) brick(start, end, 0, storey);
+        brick(start, end, storey, storey * (bay % 3 === 2 ? 2 : 1.45));
+      }
+      for (let floor = 1; floor <= 3; floor++) strip(0, 1, floor * storey - 0.5, floor * storey, frame);
+      for (let post = 0; post <= bays; post++) {
+        const along = Math.min(1 - 0.3 / length, Math.max(0.3 / length, post / bays));
+        strip(along - 0.3 / length, along + 0.3 / length, 0, h, frame);
+      }
     } else if (length > 3 && facade === 'invernadero') {
       // Malla gris translúcida representada con paños y montantes sobre un zócalo amarillo.
       strip(0, 1, 0, h, palette.galleryBack);
@@ -1275,13 +1295,24 @@ function paintBuilding(context: CanvasRenderingContext2D, area: Area, turn: numb
     return;
   }
   const roof = art?.roof === 'slate' ? palette.slate : art?.roof === 'terracota' ? palette.terracotta
-    : facade ? palette.plaster : palette.stone;
+    : facade === 'obra' ? palette.concrete : facade ? palette.plaster : palette.stone;
   fill(context, top, roof);
   segment(context, [...top, top[0]], art?.roof === 'slate' ? palette.slateShade : palette.border, 0.9);
   if (detailed) {
     const [roofX, roofY] = center(top);
     const rim = top.map(([x, y]): Point => [x * 0.94 + roofX * 0.06, y * 0.94 + roofY * 0.06]);
     segment(context, [...rim, rim[0]], palette.glint, 0.4);
+  }
+  if (facade === 'obra') {
+    // Columnas que esperan el siguiente piso.
+    for (const [index, start] of area.ring.entries()) {
+      const end = area.ring[(index + 1) % area.ring.length];
+      const posts = Math.max(2, Math.round(Math.hypot(end[0] - start[0], end[1] - start[1]) / 5.5));
+      for (let post = 0; post < posts; post++) {
+        const at: Point = [start[0] + (end[0] - start[0]) * post / posts, start[1] + (end[1] - start[1]) * post / posts];
+        segment(context, [project(at, turn, area.height), project(at, turn, area.height + 1.3)], palette.ochreShade, 0.35);
+      }
+    }
   }
   for (const stair of layout?.stairs.filter(exposed) ?? []) {
     if (layout) paintStair(context, layout, stair, area.height, turn, palette, detailed);

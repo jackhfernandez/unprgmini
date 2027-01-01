@@ -2,7 +2,7 @@ import type { LonLat } from '../domain/campus.ts';
 import { toLonLat, toWorld } from '../map/projection.ts';
 
 type Facade = 'mural' | 'medicina' | 'pabellon-rojo' | 'veterinaria' | 'comedor' | 'vestibulo' | 'galeria-patio'
-  | 'gallery' | 'bands' | 'fins' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla' | 'torre-vidrio' | 'agronomia' | 'zootecnia-patio' | 'invernadero' | 'oti-h033' | 'museo-natural' | 'museo-bruning' | 'hospital' | 'mercado' | 'supermercado';
+  | 'gallery' | 'bands' | 'fins' | 'obra' | 'portico' | 'warehouse' | 'lamas-horizontales' | 'templo' | 'reticula' | 'biologicas-obra' | 'franjas-verticales' | 'laboratorios-fisica' | 'zootecnia' | 'taller-acristalado' | 'quimica' | 'ciencias-biologicas' | 'arte-curvo' | 'oti' | 'galeria-amarilla' | 'torre-vidrio' | 'agronomia' | 'zootecnia-patio' | 'invernadero' | 'oti-h033' | 'museo-natural' | 'museo-bruning' | 'hospital' | 'mercado' | 'supermercado';
 // `plan: 'z'` agrega el pasillo de planta baja en el cuello y las dos escaleras de los patios (ver map/pavilion.ts).
 type BuildingArt = {
   facade: Facade; height: number; plan?: 'z';
@@ -84,6 +84,8 @@ export const buildingArt: Readonly<Record<string, BuildingArt | undefined>> = {
   'osm-way-1209870979': { facade: 'portico', height: 6.3, roof: 'slate' },
   'osm-way-1209870978': { facade: 'warehouse', height: 5, roof: 'terracota' },
   'campo-arquitectura': { facade: 'lamas-horizontales', height: 19, roof: 'slate' },
+  'campo-informatica-1': { facade: 'obra', height: 10.8 }, // En construcción; la altura es de maqueta.
+  'campo-informatica-2': { facade: 'obra', height: 10.8 },
   'campo-local-suta': { facade: 'portico', height: 4.3 },
   'osm-way-91235681': { facade: 'templo', height: 12 },
   'campo-museo-bruning': { facade: 'museo-bruning', height: 10.4 },

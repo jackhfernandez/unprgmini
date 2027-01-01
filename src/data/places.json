@@ -277,8 +277,28 @@
     "name": "Escuela Profesional de Ingeniería en Computación e Informática",
     "category": "Académico",
     "aliases": ["informática", "computación", "EPI CI", "ingeniería informática"],
-    "description": "Los bloques nuevos de la escuela están detrás del Comedor Universitario, según la indicación local. Falta distinguir sus contornos y entradas.",
-    "source": { "label": "Identificación local del 19 de diciembre · huellas exactas pendientes" }
+    "description": "Sus dos edificios nuevos siguen en construcción, al costado de los Laboratorios de Física. Mientras tanto, la escuela atiende en el Edificio de Electrónica.",
+    "source": { "label": "Indicación local del 31 de diciembre de 2026 · contornos aproximados de campo" }
+  },
+  {
+    "id": "informatica-bloque-1",
+    "name": "Escuela Profesional de Ingeniería en Computación e Informática — bloque 1, en construcción",
+    "category": "Académico",
+    "aliases": ["informática", "computación", "obra de informática"],
+    "position": [-79.909562, -6.707295],
+    "featureId": "campo-informatica-1",
+    "description": "Uno de los dos bloques grandes que se construyen para la escuela al costado de los Laboratorios de Física. Su contorno y su altura en el mapa son aproximados.",
+    "source": { "label": "Indicación local del 31 de diciembre de 2026 · contorno aproximado de campo" }
+  },
+  {
+    "id": "informatica-bloque-2",
+    "name": "Escuela Profesional de Ingeniería en Computación e Informática — bloque 2, en construcción",
+    "category": "Académico",
+    "aliases": ["informática", "computación", "obra de informática"],
+    "position": [-79.909562, -6.707546],
+    "featureId": "campo-informatica-2",
+    "description": "Uno de los dos bloques grandes que se construyen para la escuela al costado de los Laboratorios de Física. Su contorno y su altura en el mapa son aproximados.",
+    "source": { "label": "Indicación local del 31 de diciembre de 2026 · contorno aproximado de campo" }
   },
   {
     "id": "losa-comedor",

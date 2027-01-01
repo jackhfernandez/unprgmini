@@ -282,7 +282,10 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 ### Mejoras medianas del visor
 
 - [x] Reunir los edificios de cada facultad en una ficha. Buscar «fachse» da un resultado con sus nueve edificios, numerados en la ficha y en el mapa, en lugar de diez casi iguales. Los códigos H salen del nombre y quedan en la ficha del edificio, junto a la referencia conocida más cercana. Los enlaces `edificio-hNNN` siguen funcionando.
-- [x] Completar los recorridos a pie. Los 91 lugares del campus con pin tienen uno, y se puede salir desde la Entrada principal o la Puerta de Posgrado. Donde OSM no tiene un camino cercano, la ficha dice cuántos metros faltan y no dibuja ese tramo.
+- [x] Completar los recorridos a pie. Los 93 lugares del campus con pin tienen uno, y se puede salir desde la Entrada principal o la Puerta de Posgrado. Donde OSM no tiene un camino cercano, la ficha dice cuántos metros faltan y no dibuja ese tramo.
 - [ ] Ver en campo por dónde se llega a pie a Bienestar Universitario, la Losa deportiva 2 y el edificio H036, y agregar esos caminos a OpenStreetMap.
 - [ ] Confirmar si la Puerta de Posgrado admite ingreso peatonal a toda hora.
 - [x] Verificar lo anterior con las pruebas unitarias y con los flujos de búsqueda, ficha de grupo y recorrido en un DOM simulado a 412×839 y 1366×768. Las pruebas de Playwright nuevas y cambiadas se ejecutan en el PR.
+- [x] Ubicar la escuela de Computación e Informática con sus dos bloques en construcción al costado de los Laboratorios de Física, según la indicación local del 31 de diciembre de 2026.
+- [ ] Confirmar en campo cuántos pisos tienen los dos bloques y su contorno, y quitar la nota de atención en Electrónica cuando la escuela se mude.
+- [x] Separar los números encimados en las fichas de facultad y evitar que una ficha alta tape Caminar y Bicicleta.

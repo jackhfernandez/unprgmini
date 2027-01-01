@@ -7,7 +7,7 @@ sources:
   - src/data/campus.ts
   - src/data/huellas-identificadas.ts
   - src/map/MapSurface.tsx
-verified: 5b9a755
+verified: 4cae8b2
 status: current
 ---
 
@@ -104,7 +104,7 @@ sequenceDiagram
     participant E as extendDirectory
     participant S as splitBuildings
     participant D as directory
-    C->>C: parsea 58 fichas manuales de places.json
+    C->>C: parsea 60 fichas manuales de places.json
     C->>E: extendDirectory(places, campus)
     loop cada fila de identifiedFootprints
         E->>C: busca feature osm-way-N
@@ -120,7 +120,7 @@ sequenceDiagram
             end
         end
     end
-    E->>D: agrega alias a manuales y devuelve 58 más 55 generadas
+    E->>D: agrega alias a manuales y devuelve 60 más 55 generadas
     E->>D: groupBuildings marca members y near, y agrega 10 fichas de grupo
 ```
 - La llamada de `data/campus.ts` pasa solo las huellas de `campus.geojson`; `lambayeque.geojson` y las geometrías de campo no alimentan los códigos H. Los alias se arman con el código y los sufijos `A`/`B` cuando hay `splitBuildings`; las filas descartadas o las fichas manuales existentes no crean IDs nuevos. El detalle está en [Datos](data.md). `src/data/campus.ts:directory`, `src/data/huellas-identificadas.ts:extendDirectory`.

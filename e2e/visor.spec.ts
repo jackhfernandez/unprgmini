@@ -547,3 +547,29 @@ test('reúne los edificios de una facultad en una sola ficha', async ({ page }) 
   await page.getByRole('button', { name: 'Ver sus 9 edificios' }).click();
   await expect(page).toHaveURL(/\?lugar=fachse$/);
 });
+
+test('la ficha de una facultad muestra todos los números y no tapa Caminar ni Bicicleta', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?lugar=fachse');
+  const numbers = page.locator('.map-pin b');
+  await expect(numbers).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  const boxes = await numbers.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON() as DOMRect));
+  boxes.forEach((box, index) => {
+    for (const other of boxes.slice(index + 1)) {
+      const overlapX = Math.min(box.right, other.right) - Math.max(box.left, other.left);
+      const overlapY = Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top);
+      expect(Math.min(overlapX, overlapY)).toBeLessThan(1);
+    }
+  });
+  const panel = await page.getByRole('complementary').boundingBox();
+  const tools = await page.getByRole('navigation', { name: 'Explorar la maqueta' }).boundingBox();
+  expect(panel!.y).toBeGreaterThanOrEqual(tools!.y + tools!.height);
+});
+
+test('la ficha de Informática señala la obra y dónde atienden mientras tanto', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?lugar=ingenieria-computacion-informatica');
+  await expect(page.getByText(/siguen en construcción.*atiende en el Edificio de Electrónica/)).toBeVisible();
+  await expect(page.locator('.map-highlight polygon')).toHaveCount(2);
+  await expect(page.locator('.member-list button')).toHaveCount(2);
+});

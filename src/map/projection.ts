@@ -77,6 +77,31 @@ export function fitCamera(camera: Camera, points: readonly Point[], view: Viewpo
   return { ...camera, zoom, center: clampCenter(unproject([(left + right) / 2, (top + bottom) / 2 + lift], camera.turn)) };
 }
 
+/** Separa los puntos que quedan a menos de `size` en ambos ejes, para que sus marcas no se tapen. */
+export function spreadPoints(points: readonly Point[], [width, height]: Point): Point[] {
+  const spread = points.map(([x, y]): [number, number] => [x, y]);
+  for (let pass = 0; pass < 40; pass++) {
+    let moved = false;
+    for (let a = 0; a < spread.length; a++) {
+      for (let b = a + 1; b < spread.length; b++) {
+        const dx = spread[b][0] - spread[a][0];
+        const dy = spread[b][1] - spread[a][1];
+        const overlapX = width - Math.abs(dx);
+        const overlapY = height - Math.abs(dy);
+        if (overlapX <= 0.01 || overlapY <= 0.01) continue;
+        // Se corrige el eje que pide el movimiento más corto, mitad para cada uno.
+        const axis = overlapX < overlapY ? 0 : 1;
+        const shift = (axis ? overlapY : overlapX) / 2 * ((axis ? dy : dx) < 0 ? -1 : 1);
+        spread[a][axis] -= shift;
+        spread[b][axis] += shift;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return spread;
+}
+
 function clampCenter([x, y]: Point): Point {
   return [Math.max(-490, Math.min(515, x)), Math.max(-450, Math.min(345, y))];
 }

@@ -332,7 +332,8 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
   pointer-events: auto;
 }
 
-.map-pin svg {
+.map-pin b { display: grid; place-items: center; width: 18px; height: 18px; font-size: 0.8rem; }
+.map-pin svg, .map-pin b {
   box-sizing: content-box;
   padding: 4px;
   flex: none;
@@ -342,7 +343,7 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
   border-radius: 3px;
   box-shadow: 2px 3px var(--shadow);
 }
-.viewer[data-theme='night'] .map-pin svg { color: #252f34; }
+.viewer[data-theme='night'] .map-pin :is(svg, b) { color: #252f34; }
 .map-pin span {
   position: absolute;
   top: 50%;
@@ -439,7 +440,7 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
 .search-results button:hover { background: var(--highlight); }
 .search-results button span { flex: 1; }
 
-.place-panel { position: absolute; left: var(--edge); bottom: calc(26px + var(--edge)); width: min(315px, calc(100% - 2 * var(--edge))); max-height: calc(100% - 170px); overflow: auto; }
+.place-panel { position: absolute; left: var(--edge); bottom: calc(26px + var(--edge)); width: min(315px, calc(100% - 2 * var(--edge))); max-height: calc(100% - 155px - 2 * var(--edge)); overflow: auto; }
 /* Edificios que reúne la ficha de una facultad. El número es el mismo que lleva su pin. */
 .search-results small { color: var(--muted); white-space: nowrap; }
 .place-panel h3 { margin: 0 0 5px; font-size: 0.78rem; }

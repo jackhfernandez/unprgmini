@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/domain/campus.ts';
 import { followExplorer, stepExplorer } from '../src/map/explorer.ts';
-import { fitCamera, homeCamera, panCamera, project, rotateCamera, screenPoint, unproject, worldPoint, zoomAt } from '../src/map/projection.ts';
+import { fitCamera, homeCamera, panCamera, project, rotateCamera, screenPoint, spreadPoints, unproject, worldPoint, zoomAt } from '../src/map/projection.ts';
 
 const view = { width: 1200, height: 700 };
 
@@ -75,4 +75,16 @@ test('el encuadre de una facultad deja todos sus edificios en la franja libre', 
     }
   }
   assert.equal(fitCamera(homeCamera, [], { width: 412, height: 839 }), homeCamera);
+});
+
+test('los números de edificios vecinos se separan sin alejarse de su lugar', () => {
+  const points: Point[] = [[100, 100], [106, 104], [98, 110], [300, 200]];
+  const spread = spreadPoints(points, [28, 28]);
+  spread.forEach(([x, y], index) => {
+    for (const [otherX, otherY] of spread.slice(index + 1)) {
+      assert.ok(Math.abs(otherX - x) > 27.9 || Math.abs(otherY - y) > 27.9, `${index} se tapa`);
+    }
+    assert.ok(Math.hypot(x - points[index][0], y - points[index][1]) < 45);
+  });
+  assert.deepEqual(spread[3], points[3]);
 });
