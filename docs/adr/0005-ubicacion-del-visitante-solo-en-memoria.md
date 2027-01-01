@@ -5,7 +5,7 @@ sources:
   - src/map/position.ts
   - src/App.tsx
   - src/map/MapSurface.tsx
-verified: PENDIENTE
+verified: 4d843b0
 status: current
 ---
 
