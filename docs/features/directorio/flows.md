@@ -7,7 +7,7 @@ sources:
   - src/data/campus.ts
   - src/data/huellas-identificadas.ts
   - src/map/MapSurface.tsx
-verified: 5b9a755
+verified: 4cae8b2
 status: current
 ---
 
