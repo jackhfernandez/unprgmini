@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, MapPin } from 'lucide-react';
 import type { Place, Point } from '../domain/campus.ts';
-import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, toWorld, unproject, worldPoint, zoomAt } from './projection.ts';
+import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, spreadPoints, toWorld, unproject, worldPoint, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherBuildings, paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, projectTrees, renderBase, walkwayKioskPolygons } from './scene.ts';
 import type { MapMode, PavilionEntry, Scene, Theme } from './scene.ts';
@@ -389,7 +389,7 @@ export function MapSurface({
     const pins = [...layer.querySelectorAll<HTMLElement>('.map-pin:not([hidden])')];
     if (!pins.length) return;
     const bounds = layer.getBoundingClientRect();
-    const taken = pins.flatMap((pin) => pin.querySelector('svg')?.getBoundingClientRect() ?? []);
+    const taken = pins.flatMap((pin) => pin.querySelector('svg, b')?.getBoundingClientRect() ?? []);
     const controls = layer.closest('.viewer')?.querySelectorAll('.identity, .tools, .map-modes, .explore-tools, .explore-hint, .explore-pad, .map-controls, .minimap, .place-panel, .search-panel:not([hidden])');
     for (const control of controls ?? []) taken.push(control.getBoundingClientRect());
     const ordered = pins.filter((pin) => pin.getAttribute('aria-pressed') === 'true')
@@ -1064,6 +1064,8 @@ export function MapSurface({
   const streetLabels = labels ? scene.labels : [];
   const active = places.find(({ id }) => id === selected);
   const activeMembers = active?.members ?? [];
+  const memberPoints = activeMembers.map((id) => screenPoint(toWorld(places.find((place) => place.id === id)!.position!), camera, view));
+  const memberPins = spreadPoints(memberPoints, [28, 28]);
   const activeFeatures = new Set(places.flatMap(({ id, featureId }) => featureId && (id === selected || activeMembers.includes(id)) ? [featureId] : []));
   const highlightRings = scene.areas.filter(({ id }) => activeFeatures.has(id)).map((area) => {
     const height = area.kind === 'building' && mode !== 'layers' ? area.height * scale : 0;
@@ -1126,7 +1128,7 @@ export function MapSurface({
           const member = activeMembers.indexOf(place.id) + 1;
           if (!place.position || (!labels && !member && selected !== place.id)) return null;
           const position = toWorld(place.position);
-          const [left, top] = screenPoint(position, camera, view);
+          const [left, top] = member ? memberPins[member - 1] : screenPoint(position, camera, view);
           const visible = left > 18 && left < view.width - 18 && top > 20 && top < view.height - 10;
           return (
             <button
@@ -1142,8 +1144,7 @@ export function MapSurface({
                 else positionExplorer(position);
               }}
             >
-              <MapPin size={18} aria-hidden="true" />
-              <span>{member || place.name}</span>
+              {member ? <b>{member}</b> : <><MapPin size={18} aria-hidden="true" /><span>{place.name}</span></>}
             </button>
           );
         })}

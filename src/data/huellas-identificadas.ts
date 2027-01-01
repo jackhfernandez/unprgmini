@@ -122,6 +122,10 @@ const groups: readonly { id: string; name: string; also?: readonly string[] }[] 
   { id: 'facultad-medicina-veterinaria', name: vet, also: ['medicina-veterinaria'] },
   { id: 'facultad-ingenieria-agricola', name: agricola, also: ['ingenieria-agricola'] },
   { id: 'oficina-tecnologia-informacion', name: oti },
+  {
+    id: 'ingenieria-computacion-informatica', name: 'Escuela Profesional de Ingeniería en Computación e Informática',
+    also: ['informatica-bloque-1', 'informatica-bloque-2'],
+  },
 ];
 
 // Lugares que un visitante reconoce y sirven para ubicar un edificio sin nombre propio.
@@ -129,7 +133,7 @@ const references = [
   'entrada-juan-xxiii', 'rectorado', 'biblioteca', 'bienestar-universitario', 'centro-de-idiomas', 'posgrado',
   'almacen-deportivo', 'plaza-del-saber', 'paradero-buses', 'pabellon-1', 'pabellon-2', 'pabellon-3', 'pabellon-4',
   'arquitectura', 'comedor-universitario', 'edificio-electronica', 'museo-historia-natural', 'coliseo-deportivo',
-  'microbiologia-ciencias-biologicas', 'laboratorio-entomologia', 'responsabilidad-social',
+  'edificio-h013', 'microbiologia-ciencias-biologicas', 'laboratorio-entomologia', 'responsabilidad-social',
 ];
 
 function nearestReference(place: Place, candidates: readonly Place[]): Place['near'] {

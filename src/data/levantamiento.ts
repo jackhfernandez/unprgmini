@@ -1,4 +1,19 @@
 import type { CampusFeature, LonLat } from '../domain/campus.ts';
+import { toLonLat, toWorld } from '../map/projection.ts';
+
+// Dos bloques en construcción de la escuela de Computación e Informática, en el espacio vacío al costado de
+// los Laboratorios de Física (H013). Indicación local del 31/12/2026: su lugar, su número y que son grandes.
+// Las medidas son de maqueta. Para moverlos basta cambiar `center` y los dos pines de places.json, que van
+// en el extremo que mira al sendero del laboratorio.
+const informaticaWorks = { center: [-79.909671, -6.707421] as LonLat, width: 44, depth: 18, gap: 10 };
+
+function worksBlock(side: 1 | -1): LonLat[] {
+  const [x, y] = toWorld(informaticaWorks.center);
+  const { width, depth, gap } = informaticaWorks;
+  const [north, south] = side < 0 ? [y - gap / 2 - depth, y - gap / 2] : [y + gap / 2, y + gap / 2 + depth];
+  return ([[x - width / 2, north], [x + width / 2, north], [x + width / 2, south], [x - width / 2, south], [x - width / 2, north]] as const)
+    .map(([east, down]) => toLonLat([east, down]));
+}
 
 // Contorno de maqueta: punto de la hoja del 16/12 y fotos 110521–110731 del 19/12.
 // Entre el Pabellón 1 y el paso que se ve junto a la torre gris. No es un levantamiento topográfico.
@@ -32,6 +47,16 @@ export const fieldBuildings: readonly CampusFeature[] = [{
     [-79.905730, -6.708110], [-79.905629, -6.708114], [-79.905638, -6.708221],
     [-79.905737, -6.708217], [-79.905730, -6.708110],
   ]] },
+}, {
+  type: 'Feature',
+  id: 'campo-informatica-1',
+  properties: { kind: 'building' },
+  geometry: { type: 'Polygon', coordinates: [worksBlock(-1)] },
+}, {
+  type: 'Feature',
+  id: 'campo-informatica-2',
+  properties: { kind: 'building' },
+  geometry: { type: 'Polygon', coordinates: [worksBlock(1)] },
 }];
 
 // Lugares del entorno sin contorno en OSM. Lote del Museo Brüning entre Huamachuco y Atahualpa: contiene el

@@ -105,9 +105,22 @@ test('la búsqueda reúne los edificios de cada facultad en una ficha', () => {
   assert.ok(names.every((name) => !/H\d{3}/.test(name)), 'los códigos del plano no se muestran como nombre');
 });
 
+test('la escuela de Informática reúne sus dos bloques en construcción junto a los Laboratorios de Física', () => {
+  const school = collapseGroups(searchPlaces(directory, 'informática'))[0];
+  assert.equal(school?.id, 'ingenieria-computacion-informatica');
+  assert.match(school.description, /en construcción.*Edificio de Electrónica/);
+  assert.equal(school.members?.length, 2);
+  for (const id of school.members!) {
+    const block = directory.find((place) => place.id === id);
+    assert.equal(buildingArt[block?.featureId ?? '']?.facade, 'obra', id);
+    assert.match(block!.description, /aproximados/);
+    assert.equal(block!.near?.name, 'Laboratorios de Física — FACFyM');
+  }
+});
+
 test('cada ficha de facultad reúne edificios con pin y con una referencia cercana', () => {
   const groups = directory.filter(({ members }) => members);
-  assert.equal(groups.length, 13);
+  assert.equal(groups.length, 14);
   const claimed = groups.flatMap(({ members }) => members!);
   assert.equal(new Set(claimed).size, claimed.length, 'un edificio pertenece a una sola ficha');
   for (const id of claimed) {
