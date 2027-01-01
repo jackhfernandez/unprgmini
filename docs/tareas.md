@@ -289,3 +289,5 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Ubicar la escuela de Computación e Informática con sus dos bloques en construcción al costado de los Laboratorios de Física, según la indicación local del 31 de diciembre de 2026.
 - [ ] Confirmar en campo cuántos pisos tienen los dos bloques y su contorno, y quitar la nota de atención en Electrónica cuando la escuela se mude.
 - [x] Separar los números encimados en las fichas de facultad y evitar que una ficha alta tape Caminar y Bicicleta.
+- [x] Agregar «Estoy aquí» ([ADR 0005](adr/0005-ubicacion-del-visitante-solo-en-memoria.md)): una lectura de ubicación por toque, con su margen de error y sin enviarla ni guardarla. El acuerdo del responsable del repositorio lo transmitió un colaborador el 31 de diciembre de 2026.
+- [ ] Probar «Estoy aquí» caminando por el campus con celulares reales y ajustar los límites de precisión.

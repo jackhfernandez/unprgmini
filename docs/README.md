@@ -29,6 +29,7 @@ Visor educativo y no oficial de la Ciudad Universitaria de la UNPRG en Lambayequ
 | [0002](adr/0002-canvas-2d-con-capa-de-animacion.md) | aceptada | Canvas 2D con capa de animación |
 | [0003](adr/0003-datos-de-campo-separados-de-osm.md) | aceptada | Datos de campo separados de OSM |
 | [0004](adr/0004-variantes-precalculadas-para-el-viento.md) | aceptada | Variantes precalculadas para el viento |
+| [0005](adr/0005-ubicacion-del-visitante-solo-en-memoria.md) | aceptada | Ubicación del visitante solo en memoria |
 
 ## Referencia y operación
 

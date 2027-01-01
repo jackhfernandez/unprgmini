@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, MapPin } from 'lucide-react';
 import type { Place, Point } from '../domain/campus.ts';
+import { accuracyRing } from './position.ts';
+import type { UserPosition } from './position.ts';
 import { baseScale, panCamera, pointInRing, project, rasterDensity, screenPoint, spreadPoints, toWorld, unproject, worldPoint, zoomAt } from './projection.ts';
 import type { Camera, Viewport } from './projection.ts';
 import { buildingSilhouettes, isDrawn, isOccludedByBuildings, isOccludedByOtherBuildings, paintPavilionBayOverlay, paintPavilionForeground, pavilionAreas, pavilionForegroundBounds, pavilionOwnOccluders, projectTrees, renderBase, walkwayKioskPolygons } from './scene.ts';
@@ -36,6 +38,8 @@ type Props = {
   route?: readonly Point[];
   explorerMode?: TravelMode;
   places: readonly Place[];
+  /** Lectura de ubicación del visitante. Se dibuja encima y no entra en la escena. */
+  here?: UserPosition;
   selected?: string;
   onSelect: (place: Place) => void;
 };
@@ -115,7 +119,7 @@ function drawBaseBitmap(
 }
 
 export function MapSurface({
-  camera, onCamera, onResize, view, scene, theme, timeOfDay, weather = 'despejado', mode, labels, animation, route, explorerMode, places, selected, onSelect,
+  camera, onCamera, onResize, view, scene, theme, timeOfDay, weather = 'despejado', mode, labels, animation, route, here, explorerMode, places, selected, onSelect,
 }: Props) {
   const effectiveTimeOfDay: TimeOfDay = timeOfDay ?? (theme === 'night' ? 'noche' : 'dia');
   const hasWeatherEffects = weather === 'garua' || weather === 'lluvia' || weather === 'ventarron';
@@ -1116,6 +1120,12 @@ export function MapSurface({
           {highlightRings.length > 0
             ? highlightRings.map((points, index) => <polygon key={index} points={points} />)
             : <circle cx={highlightPoint![0]} cy={highlightPoint![1]} r="9" />}
+        </svg>
+      )}
+      {here && (
+        <svg className="map-highlight map-here" role="img" aria-label="Tu ubicación aproximada">
+          <polygon points={accuracyRing(here).map((point) => screenPoint(point, camera, view).join(',')).join(' ')} />
+          <circle cx={screenPoint(here.point, camera, view)[0]} cy={screenPoint(here.point, camera, view)[1]} r="8" />
         </svg>
       )}
       <div className="map-labels" ref={labelLayer}>

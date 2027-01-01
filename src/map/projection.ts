@@ -106,6 +106,12 @@ function clampCenter([x, y]: Point): Point {
   return [Math.max(-490, Math.min(515, x)), Math.max(-450, Math.min(345, y))];
 }
 
+/** Indica si un punto cae en la zona a la que puede llegar el centro de la cámara. */
+export function insideMap(point: Point): boolean {
+  const [x, y] = clampCenter(point);
+  return x === point[0] && y === point[1];
+}
+
 export function panCamera(camera: Camera, [dx, dy]: Point, view: Viewport): Camera {
   const scale = baseScale(view) * camera.zoom;
   const [east, south] = unproject([dx / scale, dy / scale], camera.turn);

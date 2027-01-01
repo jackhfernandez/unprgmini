@@ -89,6 +89,10 @@ El minimapa muestra norte arriba, el polígono del campus, calles y senderos, co
 
 Los atajos se ignoran dentro de campos editables, salvo `Escape`; con la ayuda modal abierta se ignoran todos y el diálogo se cierra de forma nativa. `src/App.tsx:App`.
 
+## Estoy aquí
+
+El botón hace una sola lectura de ubicación por toque, pide permiso en ese momento y dibuja un punto con su margen de error. No sigue al visitante, no cambia la URL y no guarda la lectura. Avisa si no hay permiso, si tarda más de 15 s, si la lectura cae fuera del campus o del mapa y si es poco precisa; con más de 250 m de margen no dibuja nada. La decisión está en el [ADR 0005](../../adr/0005-ubicacion-del-visitante-solo-en-memoria.md). `src/App.tsx:locate`, `src/map/position.ts:readPosition`, `src/map/MapSurface.tsx:MapSurface`.
+
 ## Caminar y Bicicleta
 
 **Caminar** avanza a `1.65 m/s` y **Bicicleta** a `4.8 m/s`; el personaje se coloca con un toque en el mapa, con `Intro` en el mapa enfocado o con un pin, y se mueve con flechas o con los botones de dirección en pantalla. La cámara acompaña al personaje y la dirección retenida se limpia al perder el foco de la ventana. El ciclo de estados y los controles están en [Estados](states.md) y [Flujos](flows.md). `src/map/explorer.ts:stepExplorer`, `src/map/MapSurface.tsx:MapSurface`.

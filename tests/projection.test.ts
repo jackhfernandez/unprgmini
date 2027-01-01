@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '../src/domain/campus.ts';
 import { followExplorer, stepExplorer } from '../src/map/explorer.ts';
+import { accuracyRing, positionError, readPosition } from '../src/map/position.ts';
 import { fitCamera, homeCamera, panCamera, project, rotateCamera, screenPoint, spreadPoints, unproject, worldPoint, zoomAt } from '../src/map/projection.ts';
 
 const view = { width: 1200, height: 700 };
@@ -87,4 +88,30 @@ test('los números de edificios vecinos se separan sin alejarse de su lugar', ()
     assert.ok(Math.hypot(x - points[index][0], y - points[index][1]) < 45);
   });
   assert.deepEqual(spread[3], points[3]);
+});
+
+test('una lectura de ubicación se muestra solo si cae en el mapa y dice cuánto puede fallar', () => {
+  const campus: Point[] = [[-200, -200], [200, -200], [200, 200], [-200, 200]];
+  const read = (longitude: number, latitude: number, accuracy: number) => readPosition({ coords: { longitude, latitude, accuracy } }, campus);
+  const inside = read(-79.90656, -6.70683, 18);
+  assert.deepEqual(inside.position?.point, homeCamera.center);
+  assert.match(inside.message, /^Estás cerca del punto azul.*unos 20 m/);
+  const ring = accuracyRing(inside.position!);
+  for (const [x, y] of ring) {
+    assert.ok(Math.abs(Math.hypot(x - homeCamera.center[0], y - homeCamera.center[1]) - 18) < 1e-6);
+  }
+  const chiclayo = read(-79.8391, -6.7714, 10);
+  assert.equal(chiclayo.position, undefined);
+  assert.match(chiclayo.message, /fuera de la zona/);
+  // A unos 110 m al oeste del borde: con 20 m de margen es fuera del campus; con 150 m no se puede afirmar.
+  const outside = read(-79.90946, -6.70725, 20);
+  assert.ok(outside.position);
+  assert.match(outside.message, /^Estás fuera del campus\./);
+  const unsure = read(-79.90946, -6.70725, 150);
+  assert.ok(unsure.position);
+  assert.match(unsure.message, /^La lectura es poco precisa.*unos 150 m/);
+  const useless = read(-79.90656, -6.70683, 1840);
+  assert.equal(useless.position, undefined);
+  assert.match(useless.message, /muy aproximada.*unos 1,9 km/);
+  assert.equal(new Set([1, 2, 3].map(positionError)).size, 3);
 });
