@@ -53,4 +53,10 @@ Las decisiones del proyecto están en [AGENTS.md](AGENTS.md) y en los [ADR](docs
 
 ## Licencia
 
-Los datos de OpenStreetMap se usan con la licencia [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). El código todavía no tiene una licencia definida; consulta al responsable del repositorio antes de reutilizarlo en otro proyecto.
+El código y el arte propio tienen la licencia [MIT](LICENSE). Al enviar un aporte aceptas que se publique con ella.
+
+La licencia MIT no cubre lo que viene de otros:
+
+- **Datos de OpenStreetMap:** siguen con [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Están en `campus.geojson`, `lambayeque.geojson`, el plano numerado y su registro de huellas. Si los reutilizas, conserva el crédito «© colaboradores de OpenStreetMap».
+- **Tipografías Geist y Tiny5:** tienen la licencia OFL 1.1.
+- **Nombre y símbolos de la universidad:** pertenecen a la UNPRG. Este proyecto no es oficial.

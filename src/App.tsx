@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpRight, Bike, Box, CircleHelp, Compass, Footprints, House, Layers, Link2, MapPin, Maximize, Minus, Moon, Play, Plus,
+  ArrowUpRight, Bike, Box, CircleHelp, Compass, Footprints, House, Layers, Link2, LocateFixed, MapPin, Maximize, Minus, Moon, Play, Plus,
   RotateCcw, RotateCw, Search, Sun, Tag, X,
 } from 'lucide-react';
 import type { ComponentProps } from 'react';
@@ -13,6 +13,8 @@ import { MapSurface } from './map/MapSurface.tsx';
 import { MiniMap } from './map/MiniMap.tsx';
 import { campusCamera, fitCamera, homeCamera, panCamera, rotateCamera, toWorld, zoomAt } from './map/projection.ts';
 import type { Camera, Viewport } from './map/projection.ts';
+import { accuracyRing, positionError, readPosition } from './map/position.ts';
+import type { UserPosition } from './map/position.ts';
 import { campusRoute, notableGap } from './map/route.ts';
 import type { TravelMode } from './map/route.ts';
 import { createScene } from './map/scene.ts';
@@ -51,13 +53,14 @@ type Gate = keyof typeof gates;
 
 const buildingCount = (count: number) => `${count} ${count === 1 ? 'edificio' : 'edificios'}`;
 
+function framePoints(camera: Camera, points: readonly Point[]): Camera {
+  // La vista ocupa toda la ventana; en pantallas angostas la ficha cubre la mitad de abajo.
+  const screenView = { width: window.innerWidth, height: window.innerHeight };
+  return screenView.width <= 760 ? fitCamera(camera, points, screenView, 0.18, 0.5) : fitCamera(camera, points, screenView);
+}
+
 function focusPlace(camera: Camera, place?: Place): Camera {
-  if (place?.members) {
-    // La vista ocupa toda la ventana; en pantallas angostas la ficha cubre la mitad de abajo.
-    const screenView = { width: window.innerWidth, height: window.innerHeight };
-    const points = placesById(place.members).flatMap(({ position }) => position ? [toWorld(position)] : []);
-    return screenView.width <= 760 ? fitCamera(camera, points, screenView, 0.18, 0.5) : fitCamera(camera, points, screenView);
-  }
+  if (place?.members) return framePoints(camera, placesById(place.members).flatMap(({ position }) => position ? [toWorld(position)] : []));
   return place?.position ? { ...camera, center: toWorld(place.position), zoom: Math.max(camera.zoom, 1.65) } : camera;
 }
 
@@ -82,6 +85,10 @@ export function App() {
   const [travelMode, setTravelMode] = useState<TravelMode>();
   const [gate, setGate] = useState<Gate>('juanXxiii');
   const [explorerMode, setExplorerMode] = useState<TravelMode>();
+  // La ubicación vive solo en memoria: el visor no la pone en la URL, no la guarda y no la envía.
+  const [here, setHere] = useState<UserPosition>();
+  const [hereMessage, setHereMessage] = useState('');
+  const hereRequest = useRef(0);
   const searchToggle = useRef<HTMLButtonElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const ambienteToggle = useRef<HTMLButtonElement>(null);
@@ -125,6 +132,36 @@ export function App() {
   function dismissUnknownPlace() {
     setUnknownPlace(false);
     window.history.replaceState(null, '', placeUrl(window.location.href));
+  }
+
+  // Una lectura por toque. El navegador pide permiso aquí y no al abrir la página.
+  function locate() {
+    if (unknownPlace) dismissUnknownPlace();
+    if (selected) setPlace();
+    setSearchOpen(false);
+    setAmbienteOpen(false);
+    setHere(undefined);
+    const request = ++hereRequest.current;
+    if (!('geolocation' in navigator)) {
+      setHereMessage('Este navegador no permite obtener tu ubicación.');
+      return;
+    }
+    setHereMessage('Buscando tu ubicación…');
+    navigator.geolocation.getCurrentPosition((reading) => {
+      if (request !== hereRequest.current) return;
+      const { position, message } = readPosition(reading, scene.campus?.ring ?? []);
+      setHere(position);
+      setHereMessage(message);
+      if (position) setCamera((current) => framePoints(current, accuracyRing(position)));
+    }, ({ code }) => {
+      if (request === hereRequest.current) setHereMessage(positionError(code));
+    }, { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
+  }
+
+  function forgetPosition() {
+    hereRequest.current++;
+    setHere(undefined);
+    setHereMessage('');
   }
 
   function openSearch() {
@@ -218,6 +255,7 @@ export function App() {
         else if (searchOpen) closeSearch();
         else if (selected) closeDetail();
         else if (unknownPlace) dismissUnknownPlace();
+        else if (hereMessage) forgetPosition();
         else if (explorerMode) setExplorerMode(undefined);
         return;
       }
@@ -271,6 +309,7 @@ export function App() {
         labels={labels}
         animation={animation}
         route={route?.points}
+        here={here}
         explorerMode={explorerMode}
         places={directory}
         selected={selected?.id}
@@ -294,6 +333,7 @@ export function App() {
         >
           <Search size={17} aria-hidden="true" /> <span>Buscar</span><kbd>/</kbd>
         </button>
+        <IconButton label="Estoy aquí" aria-pressed={!!here} onClick={locate}><LocateFixed size={18} aria-hidden="true" /></IconButton>
         <button className="icon-button" type="button" ref={helpToggle} title="Cómo moverse" aria-label="Cómo moverse" onClick={openHelp}>
           <CircleHelp size={18} aria-hidden="true" />
         </button>
@@ -416,6 +456,20 @@ export function App() {
         </aside>
       )}
 
+      {hereMessage && !selected && !unknownPlace && (
+        <aside aria-labelledby="here-title" className="place-panel panel">
+          <div className="panel-title">
+            <h2 id="here-title">Estoy aquí</h2>
+            <IconButton label="Quitar mi ubicación" onClick={forgetPosition}><X size={17} aria-hidden="true" /></IconButton>
+          </div>
+          <p role="status">{hereMessage}</p>
+          <p className="panel-note">El mapa no envía ni guarda tu ubicación.</p>
+          <div className="place-actions">
+            <button className="tool-button" type="button" onClick={locate}><LocateFixed size={15} aria-hidden="true" /> Actualizar</button>
+          </div>
+        </aside>
+      )}
+
       {selected && (
         <aside aria-labelledby="place-title" className="place-panel panel">
           <div className="panel-title">
@@ -502,6 +556,7 @@ export function App() {
           <dt>Acercar y alejar</dt><dd>Rueda, pellizco o <kbd>+</kbd> <kbd>−</kbd>.</dd>
           <dt>Girar la vista</dt><dd>Botones de giro o <kbd>Q</kbd> <kbd>E</kbd>.</dd>
           <dt>Día y noche</dt><dd><kbd>N</kbd> para alternar día y noche, o usa Ambiente.</dd>
+          <dt>Estoy aquí</dt><dd>Marca dónde estás, con su margen de error. Pide permiso al tocarlo; el mapa no envía ni guarda tu ubicación.</dd>
           <dt>Buscar y volver</dt><dd><kbd>/</kbd> para buscar, <kbd>H</kbd> para volver.</dd>
         </dl>
         <p>Los edificios sin ficha son volúmenes orientativos tomados de OpenStreetMap.</p>

@@ -573,3 +573,46 @@ test('la ficha de Informática señala la obra y dónde atienden mientras tanto'
   await expect(page.locator('.map-highlight polygon')).toHaveCount(2);
   await expect(page.locator('.member-list button')).toHaveCount(2);
 });
+
+test('muestra la ubicación solo al tocar «Estoy aquí» y no la agrega al enlace', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ longitude: -79.90656, latitude: -6.70683, accuracy: 12 });
+  await page.addInitScript(() => {
+    const read = Geolocation.prototype.getCurrentPosition;
+    Object.assign(window, { readings: 0 });
+    Geolocation.prototype.getCurrentPosition = function (...args) {
+      (window as unknown as { readings: number }).readings++;
+      return read.apply(this, args);
+    };
+  });
+  await page.goto('./');
+  await expect(page.locator('.map-here')).toHaveCount(0);
+  const readings = () => page.evaluate(() => (window as unknown as { readings: number }).readings);
+  expect(await readings()).toBe(0);
+  const url = page.url();
+  await page.getByRole('button', { name: 'Estoy aquí' }).click();
+  await expect(page.getByRole('img', { name: 'Tu ubicación aproximada' })).toBeVisible();
+  expect(await readings()).toBe(1);
+  expect(page.url()).toBe(url);
+  await context.setGeolocation({ longitude: -79.8391, latitude: -6.7714, accuracy: 12 });
+  await page.getByRole('button', { name: 'Actualizar' }).click();
+  await expect(page.getByText('Estás fuera de la zona que cubre el mapa.')).toBeVisible();
+  await expect(page.locator('.map-here')).toHaveCount(0);
+  await context.setGeolocation({ longitude: -79.90656, latitude: -6.70683, accuracy: 1800 });
+  await page.getByRole('button', { name: 'Actualizar' }).click();
+  await expect(page.getByText(/solo da una ubicación muy aproximada/)).toBeVisible();
+  await expect(page.locator('.map-here')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Quitar mi ubicación' }).click();
+  await expect(page.getByRole('heading', { name: 'Estoy aquí' })).toHaveCount(0);
+});
+
+test('explica cómo seguir cuando se niega el permiso de ubicación', async ({ page }) => {
+  await page.addInitScript(() => {
+    Geolocation.prototype.getCurrentPosition = (_, fail) => fail?.({ code: 1 } as GeolocationPositionError);
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Estoy aquí' }).click();
+  await expect(page.getByText(/No diste permiso para usar tu ubicación/)).toBeVisible();
+  await expect(page.locator('.map-here')).toHaveCount(0);
+});
