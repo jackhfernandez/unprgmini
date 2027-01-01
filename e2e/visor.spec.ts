@@ -176,6 +176,21 @@ test('elige un recorrido a pie o en bicicleta desde la ficha', async ({ page }) 
   await expect(route).toHaveCount(0);
 });
 
+test('calcula el recorrido desde la Puerta de Posgrado y avisa si falta un tramo', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?lugar=bienestar-universitario');
+  const section = page.getByRole('region', { name: 'Cómo llegar' });
+  await section.getByRole('button', { name: 'A pie', exact: true }).click();
+  await expect(section.getByText(/\d+ m desde la entrada principal .* Desde ahí faltan unos \d+ m en línea recta/)).toBeVisible();
+  const route = page.locator('.mini-route');
+  const fromEntrance = await route.getAttribute('points');
+  const posgrado = section.getByRole('button', { name: 'Puerta de Posgrado' });
+  await posgrado.click();
+  await expect(posgrado).toHaveAttribute('aria-pressed', 'true');
+  await expect(section.getByText(/\d+ m desde la Puerta de Posgrado/)).toBeVisible();
+  await expect(route).not.toHaveAttribute('points', fromEntrance!);
+});
+
 test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ page }) => {
   await page.goto('./?lugar=pabellon-4');
   await expect(page.getByRole('heading', { name: 'Pabellón 4' })).toBeVisible();
@@ -188,12 +203,14 @@ test('abre una ficha de pabellón en el mapa y una pendiente sin pin', async ({ 
   await page.goto('./?lugar=faceac');
   await expect(page.getByRole('heading', { name: 'Facultad de Ciencias Económicas, Administrativas y Contables' })).toBeVisible();
   await expect(page.getByText(/huella exacta está pendiente/)).toBeVisible();
-  await expect(page.locator('.map-highlight')).toHaveCount(0);
+  // Reúne los tres edificios identificados, aunque falte saber cuál lleva el letrero.
+  await expect(page.locator('.map-highlight polygon')).toHaveCount(3);
+  await expect(page.locator('.member-list button')).toHaveCount(3);
   for (const [id, name] of [['parque-infantil-lambayeque', 'Parque Infantil de Lambayeque'], ['plaza-armas-lambayeque', 'Plaza de Armas de Lambayeque']]) {
     await page.goto(`./?lugar=${id}`);
     await expect(page.getByRole('heading', { name })).toBeVisible();
     await expect(page.locator('.map-highlight polygon')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Recorrido desde la entrada' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Cómo llegar' })).toHaveCount(0);
   }
 });
 
@@ -227,7 +244,8 @@ test('encuentra las huellas aportadas y conserva sus enlaces en el visor', async
   await expect(page).toHaveURL(/\?lugar=quiosco-electronica$/);
 
   await page.goto('./?lugar=edificio-h012');
-  await expect(page.getByRole('heading', { name: 'Facultad de Agronomía · H012' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Facultad de Agronomía' })).toBeVisible();
+  await expect(page.getByText(/^Edificio H012 · a unos \d+ m de /)).toBeVisible();
   await expect(page.locator('.map-highlight polygon')).toHaveCount(2);
 
   await page.goto('./?lugar=unidad-ejecutora-inversiones');
@@ -490,9 +508,9 @@ test('la ficha abierta no tapa los resultados de la búsqueda', async ({ page, i
   await page.getByRole('button', { name: 'Buscar un lugar' }).click();
   // En móvil ocupan el mismo espacio: la ficha espera y vuelve al cerrar la búsqueda.
   if (isMobile) await expect(detail).toBeHidden();
-  await page.getByRole('searchbox', { name: 'Buscar un lugar' }).fill('fachse');
+  await page.getByRole('searchbox', { name: 'Buscar un lugar' }).fill('facultad');
   const results = page.locator('.search-results button');
-  await expect(results).toHaveCount(10);
+  await expect(results.nth(9)).toBeAttached();
   for (const index of [0, 5, 9]) await results.nth(index).click({ trial: true });
   await page.keyboard.press('Escape');
   await expect(detail).toBeVisible();
@@ -503,9 +521,29 @@ test('sugiere un lugar parecido cuando la búsqueda tiene un error', async ({ pa
   await page.getByRole('button', { name: 'Buscar un lugar' }).click();
   const search = page.getByRole('searchbox', { name: 'Buscar un lugar' });
   await search.fill('baño');
-  await expect(page.getByRole('button', { name: 'Servicios Higiénicos · H001' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Servicios Higiénicos', exact: true })).toBeVisible();
   await search.fill('bibloteca');
   await expect(page.getByText('Quizá buscas:', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Biblioteca', exact: true }).click();
   await expect(page).toHaveURL(/\?lugar=biblioteca$/);
+});
+
+test('reúne los edificios de una facultad en una sola ficha', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Buscar un lugar' }).click();
+  await page.getByRole('searchbox', { name: 'Buscar un lugar' }).fill('fachse');
+  const results = page.locator('.search-results button');
+  await expect(results).toHaveCount(1);
+  await expect(results).toContainText('9 edificios');
+  await results.click();
+  await expect(page).toHaveURL(/\?lugar=fachse$/);
+  await expect(page.locator('.map-highlight polygon')).toHaveCount(9);
+  const members = page.locator('.member-list button');
+  await expect(members).toHaveCount(9);
+  await members.first().click();
+  await expect(page).toHaveURL(/\?lugar=edificio-h\d{3}$/);
+  await expect(page.locator('.map-highlight polygon')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Ver sus 9 edificios' }).click();
+  await expect(page).toHaveURL(/\?lugar=fachse$/);
 });

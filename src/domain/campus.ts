@@ -33,6 +33,12 @@ export type Place = {
   outsideCampus?: true;
   description: string;
   accessibility?: string;
+  /** Código permanente de la huella en el plano, para distinguir edificios que comparten nombre. */
+  code?: string;
+  /** Referencia conocida más cercana al pin, en línea recta. */
+  near?: { name: string; meters: number };
+  /** IDs de los edificios que reúne la ficha de una facultad u oficina. */
+  members?: readonly string[];
   source: { label: string; url?: string };
 };
 
@@ -55,6 +61,15 @@ export function searchPlaces(places: readonly Place[], query: string): Place[] {
       - Number(a.aliases.some((alias) => normalizeSearch(alias) === code)));
   }
   return matches;
+}
+
+/** Reemplaza los edificios que comparten nombre por la ficha que los reúne, si está en la misma lista. */
+export function collapseGroups(matches: readonly Place[]): Place[] {
+  const groups = matches.filter(({ members }) => members);
+  const groupOf = (place: Place) => groups.find((group) => (
+    group.members!.includes(place.id) && (group.name.startsWith(place.name) || place.name.startsWith(group.name))
+  ));
+  return [...new Set(matches.map((place) => groupOf(place) ?? place))];
 }
 
 // Distancia de edición que cuenta como un solo error dos letras vecinas cambiadas de orden.

@@ -19,6 +19,7 @@ status: current
 |---|---|---|---|
 | Lugar | Entrada del directorio con ID estable, nombre, categoría y procedencia | Huella: un lugar puede no tener ninguna | `Place` |
 | Ficha | Panel que muestra un lugar seleccionado | El lugar en sí | `App.tsx`, `.place-panel` |
+| Ficha de grupo | Ficha que reúne los edificios de una facultad u oficina | Cada edificio, que conserva su ficha y su enlace | `Place.members`, `groupBuildings` |
 | Directorio | Fichas manuales más las generadas por código H | El GeoJSON | `directory`, `extendDirectory` |
 | Huella | Contorno de un edificio en planta, de OSM o de campo | Prueba de que el edificio está identificado | `CampusFeature` con `kind: 'building'` |
 | Código H | Número permanente de una huella en el plano (`H038`). `A` y `B` nombran las partes de una huella dividida | Los números del cartel del campus | `identifiedFootprints`, `numeracion-huellas.csv` |
@@ -44,7 +45,7 @@ status: current
 
 | Término | Significado | No confundir con | En el código |
 |---|---|---|---|
-| Recorrido | Línea orientativa desde la entrada hasta el camino más cercano al lugar | Permiso de acceso o ruta accesible | `campusRoute` |
+| Recorrido | Línea orientativa desde una de las dos puertas hasta el camino más cercano al lugar | Permiso de acceso o ruta accesible | `campusRoute` |
 | Caminar y Bicicleta | Modos para mover un personaje por la maqueta | «A pie» y «En bicicleta» de la ficha, que trazan un recorrido | `explorerMode` frente a `travelMode` |
 | Ambiente | Hora y clima elegidos por la persona | Datos meteorológicos o la hora real | `TimeOfDay`, `Weather` |
 | Tema | Día o noche, derivado de la hora | Tema del sistema operativo | `themeForTimeOfDay` |

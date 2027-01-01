@@ -278,3 +278,11 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Verificar con 88 pruebas unitarias y el flujo de búsqueda y avisos en un DOM simulado, y comparar de noche las canchas antes y después en 1280×800 y 412×839. Se agregaron tres pruebas de Playwright; TypeScript, compilación y Playwright se ejecutan en GitHub Actions.
 - [ ] Ver la vista previa en WhatsApp después de publicar y revisar el aviso y la búsqueda en un celular real.
 - [ ] Definir la licencia del código. Corresponde al responsable del repositorio.
+
+### Mejoras medianas del visor
+
+- [x] Reunir los edificios de cada facultad en una ficha. Buscar «fachse» da un resultado con sus nueve edificios, numerados en la ficha y en el mapa, en lugar de diez casi iguales. Los códigos H salen del nombre y quedan en la ficha del edificio, junto a la referencia conocida más cercana. Los enlaces `edificio-hNNN` siguen funcionando.
+- [x] Completar los recorridos a pie. Los 91 lugares del campus con pin tienen uno, y se puede salir desde la Entrada principal o la Puerta de Posgrado. Donde OSM no tiene un camino cercano, la ficha dice cuántos metros faltan y no dibuja ese tramo.
+- [ ] Ver en campo por dónde se llega a pie a Bienestar Universitario, la Losa deportiva 2 y el edificio H036, y agregar esos caminos a OpenStreetMap.
+- [ ] Confirmar si la Puerta de Posgrado admite ingreso peatonal a toda hora.
+- [x] Verificar lo anterior con las pruebas unitarias y con los flujos de búsqueda, ficha de grupo y recorrido en un DOM simulado a 412×839 y 1366×768. Las pruebas de Playwright nuevas y cambiadas se ejecutan en el PR.

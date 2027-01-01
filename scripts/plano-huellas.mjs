@@ -35,7 +35,8 @@ for (const { id } of footprints) {
 }
 const rows = [...numbers].map(([id, number]) => {
   const footprint = footprints.find((item) => item.id === id);
-  const names = places.filter(({ featureId }) => featureId === id).map(({ name }) => name).join(' / ');
+  const names = places.filter(({ featureId }) => featureId === id)
+    .map(({ id: placeId, name, code }) => /^edificio-h\d/.test(placeId) ? `${name} · ${code}` : name).join(' / ');
   const state = !footprint || removedBuildings[id] ? 'retirada'
     : id.startsWith('campo-') ? 'contorno aproximado' : names ? 'identificada' : 'pendiente de nombre';
   const parts = footprint?.parts.length ?? 0;

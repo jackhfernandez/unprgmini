@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { placeUrl, searchPlaces, similarPlaces } from '../src/domain/campus.ts';
+import { collapseGroups, placeUrl, searchPlaces, similarPlaces } from '../src/domain/campus.ts';
 import type { CampusFeature, Place } from '../src/domain/campus.ts';
 import { buildingArt, busGate, closedKiosk, posgradoGate, walkwayKiosk } from '../src/data/landmarks.ts';
 import { fieldBuildings, fieldGroves, fieldUrban } from '../src/data/levantamiento.ts';
@@ -88,6 +88,33 @@ test('sugiere lugares parecidos solo cuando el error es pequeño', () => {
   // Los números, los códigos y las palabras cortas no se adivinan.
   for (const query of ['', '   ', 'pabellon 5', 'H099', 'banco', 'perro', 'matrícula', 'cafetería', 'aula sin datos', 'aula ficticia']) {
     assert.deepEqual(similarPlaces(directory, query), [], query);
+  }
+});
+
+test('la búsqueda reúne los edificios de cada facultad en una ficha', () => {
+  const find = (query: string) => collapseGroups(searchPlaces(directory, query));
+  assert.deepEqual(find('fachse').map(({ id }) => id), ['fachse']);
+  assert.equal(find('fachse')[0].members?.length, 9);
+  assert.deepEqual(find('derecho').map(({ id }) => id), ['facultad-derecho']);
+  // El Decanato de Medicina Humana tiene nombre propio y sigue como resultado aparte.
+  assert.ok(find('medicina humana').some(({ id }) => id === 'decanato-medicina-humana'));
+  // Un código exacto lleva a su edificio, no a la facultad.
+  assert.equal(find('H036')[0]?.id, 'edificio-h036');
+  const names = collapseGroups(directory).map(({ name }) => name);
+  assert.equal(new Set(names).size, names.length, 'la lista completa no repite nombres');
+  assert.ok(names.every((name) => !/H\d{3}/.test(name)), 'los códigos del plano no se muestran como nombre');
+});
+
+test('cada ficha de facultad reúne edificios con pin y con una referencia cercana', () => {
+  const groups = directory.filter(({ members }) => members);
+  assert.equal(groups.length, 13);
+  const claimed = groups.flatMap(({ members }) => members!);
+  assert.equal(new Set(claimed).size, claimed.length, 'un edificio pertenece a una sola ficha');
+  for (const id of claimed) {
+    const place = directory.find((candidate) => candidate.id === id);
+    assert.ok(place?.position && place.near, id);
+    assert.ok(place.near.meters >= 10 && place.near.meters <= 150, `${id}: ${place.near.meters} m de ${place.near.name}`);
+    assert.notEqual(place.near.name, place.name);
   }
 });
 

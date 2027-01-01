@@ -1,4 +1,5 @@
 import type { CampusFeature, LonLat, Place } from '../domain/campus.ts';
+import { toWorld } from '../map/projection.ts';
 import { splitBuildings } from './landmarks.ts';
 
 // Vinculación del CSV del colaborador con los IDs de OSM. Los códigos del plano son permanentes.
@@ -105,6 +106,71 @@ export const identifiedFootprints = [
   ['H082', 1209870978, 'Gimnasio', service],
 ] as const satisfies readonly IdentifiedFootprint[];
 
+// Facultades y oficinas repartidas en varios edificios. Si `id` ya es una ficha manual, esa ficha los reúne;
+// si no, se crea. `also` suma fichas manuales que ocupan otro edificio del mismo grupo.
+const groups: readonly { id: string; name: string; also?: readonly string[] }[] = [
+  { id: 'facultad-ficsa', name: ficsa, also: ['ficsa'] },
+  { id: 'facultad-zootecnia', name: zootecnia },
+  { id: 'facultad-ciencias-biologicas', name: bio },
+  { id: 'agronomia', name: agronomia },
+  { id: 'faceac', name: faceac },
+  { id: 'facultad-derecho', name: derecho },
+  { id: 'facultad-enfermeria', name: enfermeria },
+  { id: 'facultad-mecanica-electrica', name: fime },
+  { id: 'fachse', name: arte },
+  { id: 'facultad-medicina-humana', name: med, also: ['decanato-medicina-humana'] },
+  { id: 'facultad-medicina-veterinaria', name: vet, also: ['medicina-veterinaria'] },
+  { id: 'facultad-ingenieria-agricola', name: agricola, also: ['ingenieria-agricola'] },
+  { id: 'oficina-tecnologia-informacion', name: oti },
+];
+
+// Lugares que un visitante reconoce y sirven para ubicar un edificio sin nombre propio.
+const references = [
+  'entrada-juan-xxiii', 'rectorado', 'biblioteca', 'bienestar-universitario', 'centro-de-idiomas', 'posgrado',
+  'almacen-deportivo', 'plaza-del-saber', 'paradero-buses', 'pabellon-1', 'pabellon-2', 'pabellon-3', 'pabellon-4',
+  'arquitectura', 'comedor-universitario', 'edificio-electronica', 'museo-historia-natural', 'coliseo-deportivo',
+  'microbiologia-ciencias-biologicas', 'laboratorio-entomologia', 'responsabilidad-social',
+];
+
+function nearestReference(place: Place, candidates: readonly Place[]): Place['near'] {
+  if (!place.position) return undefined;
+  const [x, y] = toWorld(place.position);
+  let near: Place['near'];
+  for (const { name, position } of candidates) {
+    if (!position) continue;
+    const [rx, ry] = toWorld(position);
+    const meters = Math.round(Math.hypot(rx - x, ry - y) / 10) * 10;
+    if (!near || meters < near.meters) near = { name, meters };
+  }
+  return near;
+}
+
+function groupBuildings(places: readonly Place[]): Place[] {
+  const landmarks = places.filter(({ id }) => references.includes(id));
+  const extra: Place[] = [];
+  const members = new Map<string, readonly string[]>();
+  const located = new Map<string, Place['near']>();
+  for (const { id, name, also = [] } of groups) {
+    const buildings = places.filter((place) => also.includes(place.id) || (place.code && place.name === name));
+    if (!buildings.length) continue;
+    const ids = buildings.map((place) => place.id);
+    for (const place of buildings) located.set(place.id, nearestReference(place, landmarks));
+    members.set(id, ids);
+    if (places.some((place) => place.id === id)) continue;
+    extra.push({
+      id, name, category: buildings[0].category, members: ids,
+      aliases: [...new Set(buildings.flatMap(({ aliases }) => aliases).filter((alias) => !/^H\d{3}[AB]?$/.test(alias)))],
+      description: 'Sus edificios se identificaron sobre el plano de huellas. Falta confirmar qué oficina o aula funciona en cada uno.',
+      source: { label: 'Identificación local en el plano de huellas · OpenStreetMap' },
+    });
+  }
+  return [...places.map((place) => {
+    const near = located.get(place.id);
+    const ids = members.get(place.id);
+    return near || ids ? { ...place, ...(near ? { near } : {}), ...(ids ? { members: ids } : {}) } : place;
+  }), ...extra];
+}
+
 // Punto interior de un polígono simple. El promedio de los vértices puede caer en el patio de una U.
 function interiorPoint(ring: readonly LonLat[]): LonLat | undefined {
   const latitudes = [...new Set(ring.map(([, latitude]) => latitude))].sort((a, b) => a - b);
@@ -169,15 +235,15 @@ export function extendDirectory(places: readonly Place[], features: readonly Cam
       : parts ? `Identificación local de los dos bloques ${code}A y ${code}B.`
       : `Identificación local en el plano de huellas (${code}).`;
     appendix.push({
-      id: `edificio-${code.toLowerCase()}`, name: `${name} · ${code}`, category, aliases: [...aliases, ...everydayNames[name] ?? []], position,
+      id: `edificio-${code.toLowerCase()}`, name, code, category, aliases: [...aliases, ...everydayNames[name] ?? []], position,
       ...(position ? { featureId } : {}),
       description,
       ...(['H012', 'H013', 'H008', 'H069'].includes(code) ? { accessibility: 'Se observan rampas o rebajes azules en el patio; no se ha verificado la accesibilidad de un recorrido completo.' } : {}),
       source: { label: code === 'H032' || code === 'H033' ? `Identificación local ${code} y fotografías adjuntas · OpenStreetMap` : code === 'H007' ? 'Identificación local H007 y fotografías del patio · OpenStreetMap' : code === 'H012' ? 'Identificación local H012 y fotografías F117–F119 · OpenStreetMap' : code === 'H074' ? 'Identificación local H074 y fotografía F161 · OpenStreetMap' : code === 'H015' ? 'Identificación local H015 y fotografía F156 · OpenStreetMap' : code === 'H037' ? 'Identificación local H037 y fotografía F067 · OpenStreetMap' : code === 'H036' ? 'Identificación local H036 y fotografías F084, F088 y F089 · OpenStreetMap' : code === 'H008' || code === 'H069' ? `Identificación local ${code} y fotografías F140–F142 · OpenStreetMap` : code === 'H070' ? 'Identificación local H070 y fotografías F138–F139 · OpenStreetMap' : code === 'H065' ? 'Identificación local H065 y fotografías F130–F132 · OpenStreetMap' : code === 'H013' ? 'Identificación local H013 y fotografías F112, F113, F120 y F121 · OpenStreetMap' : `CSV de identificación local · ${code} · OpenStreetMap`, url: `https://www.openstreetmap.org/way/${osm}` },
     });
   }
-  return [...places.map((place) => {
+  return groupBuildings([...places.map((place) => {
     const aliases = place.featureId && codes.get(place.featureId);
-    return aliases ? { ...place, aliases: [...place.aliases, ...aliases] } : place;
-  }), ...appendix];
+    return aliases ? { ...place, code: aliases[0], aliases: [...place.aliases, ...aliases] } : place;
+  }), ...appendix]);
 }

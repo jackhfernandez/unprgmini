@@ -1063,7 +1063,9 @@ export function MapSurface({
 
   const streetLabels = labels ? scene.labels : [];
   const active = places.find(({ id }) => id === selected);
-  const highlightRings = scene.areas.filter(({ id }) => active?.featureId && id === active.featureId).map((area) => {
+  const activeMembers = active?.members ?? [];
+  const activeFeatures = new Set(places.flatMap(({ id, featureId }) => featureId && (id === selected || activeMembers.includes(id)) ? [featureId] : []));
+  const highlightRings = scene.areas.filter(({ id }) => activeFeatures.has(id)).map((area) => {
     const height = area.kind === 'building' && mode !== 'layers' ? area.height * scale : 0;
     return area.ring.map((point) => {
       const [x, y] = screenPoint(point, camera, view);
@@ -1120,14 +1122,15 @@ export function MapSurface({
           return <span key={name} className="street-label" style={{ left, top }}>{name}</span>;
         })}
         {places.map((place) => {
-          // Sin etiquetas solo permanece el pin del lugar seleccionado.
-          if (!place.position || (!labels && selected !== place.id)) return null;
+          // Sin etiquetas solo permanecen el pin del lugar seleccionado o los de los edificios que reúne, con su número.
+          const member = activeMembers.indexOf(place.id) + 1;
+          if (!place.position || (!labels && !member && selected !== place.id)) return null;
           const position = toWorld(place.position);
           const [left, top] = screenPoint(position, camera, view);
           const visible = left > 18 && left < view.width - 18 && top > 20 && top < view.height - 10;
           return (
             <button
-              aria-label={`Ver ${place.name.toLowerCase()}`}
+              aria-label={`Ver ${place.name.toLowerCase()}${member ? `, edificio ${member}` : ''}`}
               aria-pressed={selected === place.id}
               className="map-pin"
               key={place.id}
@@ -1140,7 +1143,7 @@ export function MapSurface({
               }}
             >
               <MapPin size={18} aria-hidden="true" />
-              <span>{place.name}</span>
+              <span>{member || place.name}</span>
             </button>
           );
         })}

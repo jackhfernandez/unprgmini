@@ -5,15 +5,15 @@ import {
 } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { campus, coverage, directory, urbanFeatures } from './data/campus.ts';
-import { entrance } from './data/landmarks.ts';
+import { entrance, posgradoGate } from './data/landmarks.ts';
 import { fieldBuildings, fieldGroves } from './data/levantamiento.ts';
-import { placeUrl, searchPlaces, similarPlaces } from './domain/campus.ts';
+import { collapseGroups, placeUrl, searchPlaces, similarPlaces } from './domain/campus.ts';
 import type { Place, Point } from './domain/campus.ts';
 import { MapSurface } from './map/MapSurface.tsx';
 import { MiniMap } from './map/MiniMap.tsx';
-import { campusCamera, homeCamera, panCamera, rotateCamera, toWorld, zoomAt } from './map/projection.ts';
+import { campusCamera, fitCamera, homeCamera, panCamera, rotateCamera, toWorld, zoomAt } from './map/projection.ts';
 import type { Camera, Viewport } from './map/projection.ts';
-import { campusRoute } from './map/route.ts';
+import { campusRoute, notableGap } from './map/route.ts';
 import type { TravelMode } from './map/route.ts';
 import { createScene } from './map/scene.ts';
 import type { MapMode } from './map/scene.ts';
@@ -34,7 +34,30 @@ function hasUnknownPlace(): boolean {
   return !!new URLSearchParams(window.location.search).get('lugar') && !placeFromLocation();
 }
 
+function placesById(ids: readonly string[] = []): Place[] {
+  return ids.flatMap((id) => directory.find((place) => place.id === id) ?? []);
+}
+
+function groupOf(place: Place): Place | undefined {
+  return directory.find(({ members }) => members && members.length > 1 && members.includes(place.id));
+}
+
+// Puertas con acceso al campus desde las que se calcula un recorrido.
+const gates = {
+  juanXxiii: { label: 'Entrada principal', from: 'desde la entrada principal', position: entrance },
+  posgrado: { label: 'Puerta de Posgrado', from: 'desde la Puerta de Posgrado', position: posgradoGate.position },
+} as const;
+type Gate = keyof typeof gates;
+
+const buildingCount = (count: number) => `${count} ${count === 1 ? 'edificio' : 'edificios'}`;
+
 function focusPlace(camera: Camera, place?: Place): Camera {
+  if (place?.members) {
+    // La vista ocupa toda la ventana; en pantallas angostas la ficha cubre la mitad de abajo.
+    const screenView = { width: window.innerWidth, height: window.innerHeight };
+    const points = placesById(place.members).flatMap(({ position }) => position ? [toWorld(position)] : []);
+    return screenView.width <= 760 ? fitCamera(camera, points, screenView, 0.18, 0.5) : fitCamera(camera, points, screenView);
+  }
   return place?.position ? { ...camera, center: toWorld(place.position), zoom: Math.max(camera.zoom, 1.65) } : camera;
 }
 
@@ -57,6 +80,7 @@ export function App() {
   const [query, setQuery] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
   const [travelMode, setTravelMode] = useState<TravelMode>();
+  const [gate, setGate] = useState<Gate>('juanXxiii');
   const [explorerMode, setExplorerMode] = useState<TravelMode>();
   const searchToggle = useRef<HTMLButtonElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
@@ -67,13 +91,15 @@ export function App() {
   const help = useRef<HTMLDialogElement>(null);
   const helpToggle = useRef<HTMLButtonElement>(null);
   const theme = themeForTimeOfDay(timeOfDay);
-  const exactMatches = searchPlaces(directory, query);
-  const suggestions = exactMatches.length ? [] : similarPlaces(directory, query);
+  const exactMatches = collapseGroups(searchPlaces(directory, query));
+  const suggestions = exactMatches.length ? [] : collapseGroups(similarPlaces(directory, query));
   const matches = exactMatches.length ? exactMatches : suggestions;
+  const members = placesById(selected?.members);
+  const group = selected && groupOf(selected);
   const destination = selected?.id === 'entrada-juan-xxiii' || selected?.outsideCampus ? undefined : selected?.position;
   const route = useMemo(() => destination && travelMode
-    ? campusRoute(scene, toWorld(entrance), toWorld(destination), travelMode)
-    : undefined, [destination, travelMode]);
+    ? campusRoute(scene, toWorld(gates[gate].position), toWorld(destination), travelMode)
+    : undefined, [destination, gate, travelMode]);
 
   function setPlace(place?: Place, from?: HTMLElement) {
     selectedFrom.current = from ?? selectedFrom.current;
@@ -292,7 +318,9 @@ export function App() {
                 {matches.map((place) => (
                   <li key={place.id}>
                     <button type="button" onClick={() => setPlace(place, searchToggle.current ?? undefined)}>
-                      <MapPin size={16} aria-hidden="true" /><span>{place.name}</span><ArrowUpRight size={15} aria-hidden="true" />
+                      <MapPin size={16} aria-hidden="true" />
+                      <span>{place.name}{place.members && place.members.length > 1 && <small> {buildingCount(place.members.length)}</small>}</span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
                     </button>
                   </li>
                 ))}
@@ -397,7 +425,28 @@ export function App() {
             </button>
           </div>
           <h2 id="place-title">{selected.name}</h2>
+          {selected.code && selected.near && (
+            <p className="panel-note">Edificio {selected.code} · a unos {selected.near.meters} m de {selected.near.name}</p>
+          )}
           <p>{selected.description}</p>
+          {members.length > 0 && (
+            <section aria-label="Edificios">
+              <h3>{buildingCount(members.length)} en el mapa</h3>
+              <ol className="member-list">
+                {members.map((place, index) => (
+                  <li key={place.id}>
+                    <button type="button" onClick={() => setPlace(place)}>
+                      <b>{index + 1}</b>
+                      <span>{place.near ? `A unos ${place.near.meters} m de ${place.near.name}` : place.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {group && (
+            <button className="tool-button" type="button" onClick={() => setPlace(group)}>Ver sus {buildingCount(group.members!.length)}</button>
+          )}
           {selected.accessibility && <p className="panel-note"><strong>Acceso observado:</strong> {selected.accessibility}</p>}
           <p className="panel-note">{selected.source.label}</p>
           <div className="place-actions">
@@ -408,8 +457,13 @@ export function App() {
           </div>
           <p className="copy-status" role="status">{copyStatus}</p>
           {destination && (
-            <section className="place-route" aria-label="Recorrido desde la entrada">
-              <h3>Desde la entrada</h3>
+            <section className="place-route" aria-label="Cómo llegar">
+              <h3>Cómo llegar</h3>
+              <div className="place-actions" role="group" aria-label="Puerta de salida">
+                {(Object.keys(gates) as Gate[]).map((id) => (
+                  <button type="button" className="tool-button" key={id} aria-pressed={gate === id} onClick={() => setGate(id)}>{gates[id].label}</button>
+                ))}
+              </div>
               <div className="place-actions">
                 <button type="button" className="tool-button" aria-pressed={travelMode === 'walking'} onClick={() => setTravelMode((current) => current === 'walking' ? undefined : 'walking')}>
                   <Footprints size={15} aria-hidden="true" /> A pie
@@ -419,10 +473,11 @@ export function App() {
                 </button>
               </div>
               <p className="panel-note" role="status">
-                {route ? `Recorrido orientativo: ${Math.round(route.length)} m hasta el camino más cercano.`
-                  : travelMode === 'cycling' ? 'No hay un recorrido en bicicleta confirmado desde la entrada.'
-                  : travelMode === 'walking' ? 'No hay un recorrido a pie conectado desde la entrada.'
-                  : 'Elige cómo quieres llegar.'}
+                {route ? `Recorrido orientativo: ${Math.round(route.length)} m ${gates[gate].from} hasta el camino más cercano.${
+                  route.gap >= notableGap ? ` Desde ahí faltan unos ${Math.round(route.gap / 10) * 10} m en línea recta, sin un camino dibujado.` : ''}`
+                  : travelMode === 'cycling' ? `No hay un recorrido en bicicleta confirmado ${gates[gate].from}.`
+                  : travelMode === 'walking' ? `No hay un recorrido a pie conectado ${gates[gate].from}.`
+                  : 'Elige desde qué puerta y cómo quieres llegar.'}
               </p>
             </section>
           )}

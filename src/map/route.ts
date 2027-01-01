@@ -22,6 +22,11 @@ function nearestSegment(point: Point, segments: readonly Segment[], limit: numbe
   return nearest;
 }
 
+/** Distancia desde la que se avisa que falta un camino dibujado hasta el lugar. */
+export const notableGap = 32;
+// A pie se acepta un final más lejano, siempre que la ficha diga cuánto falta. No se inventa ese tramo.
+const destinationLimits: Record<TravelMode, number> = { walking: 75, cycling: notableGap };
+
 export function campusRoute(scene: Scene, origin: Point, destination: Point, mode: TravelMode) {
   const segments: Segment[] = [];
   for (const street of scene.streets) {
@@ -35,7 +40,9 @@ export function campusRoute(scene: Scene, origin: Point, destination: Point, mod
     }
   }
 
-  return routeOnSegments(segments, origin, destination, 5, 32);
+  const route = routeOnSegments(segments, origin, destination, 5, destinationLimits[mode]);
+  // `gap` es la distancia en línea recta entre el final del camino y el pin.
+  return route && { ...route, gap: distance(route.points[route.points.length - 1], destination) };
 }
 
 function routeOnSegments(segments: readonly Segment[], origin: Point, destination: Point, originLimit = Infinity, destinationLimit = Infinity) {

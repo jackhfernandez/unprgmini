@@ -440,11 +440,18 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: 
 .search-results button span { flex: 1; }
 
 .place-panel { position: absolute; left: var(--edge); bottom: calc(26px + var(--edge)); width: min(315px, calc(100% - 2 * var(--edge))); max-height: calc(100% - 170px); overflow: auto; }
+/* Edificios que reúne la ficha de una facultad. El número es el mismo que lleva su pin. */
+.search-results small { color: var(--muted); white-space: nowrap; }
+.place-panel h3 { margin: 0 0 5px; font-size: 0.78rem; }
+.member-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.member-list button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 5px 2px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; font-size: 0.8rem; }
+.member-list b { min-width: 20px; padding: 2px 0; border-radius: 3px; background: var(--accent); color: var(--highlight); text-align: center; font-size: 0.72rem; }
+.viewer[data-theme='night'] .member-list b { color: #252f34; }
 .place-category { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.73rem; }
 .place-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .place-actions a { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; color: var(--muted); font-size: 0.73rem; font-weight: 600; }
+.place-route .place-actions + .place-actions { margin-top: 8px; }
 .place-route { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); }
-.place-route h3 { margin: 0 0 5px; font-size: 0.78rem; }
 .panel .copy-status { margin-bottom: 0; font-size: 0.73rem; }
 .copy-status:empty { display: none; }
 

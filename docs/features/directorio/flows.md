@@ -7,7 +7,7 @@ sources:
   - src/data/campus.ts
   - src/data/huellas-identificadas.ts
   - src/map/MapSurface.tsx
-verified: 624c7b0
+verified: 5b9a755
 status: current
 ---
 
@@ -34,7 +34,7 @@ sequenceDiagram
         A->>U: replaceState quita ?lugar
     end
 ```
-- `focusPlace` solo mueve la cámara si el lugar tiene `position`; el zoom de enfoque es `Math.max(camera.zoom, 1.65)`. Sin posición abre la ficha sin resaltado, y con `featureId` resalta todas las áreas con ese ID. El aviso de un ID desconocido se cierra con su botón, con `Escape` o al abrir la búsqueda. `src/App.tsx:placeFromLocation`, `hasUnknownPlace`, `dismissUnknownPlace`, `focusPlace`, `src/map/MapSurface.tsx:MapSurface`.
+- `focusPlace` solo mueve la cámara si el lugar tiene `position` o `members`; con `members` encuadra todos los edificios con `fitCamera`, y hasta 760 px de ancho los deja sobre la ficha. Con `position`, el zoom de enfoque es `Math.max(camera.zoom, 1.65)`. Sin posición abre la ficha sin resaltado, y con `featureId` resalta todas las áreas con ese ID. El aviso de un ID desconocido se cierra con su botón, con `Escape` o al abrir la búsqueda. `src/App.tsx:placeFromLocation`, `hasUnknownPlace`, `dismissUnknownPlace`, `focusPlace`, `src/map/MapSurface.tsx:MapSurface`.
 
 ## Buscar, seleccionar y copiar enlace
 
@@ -48,7 +48,7 @@ sequenceDiagram
     V->>A: pulsa Buscar o tecla /
     A->>A: openSearch cierra Ambiente y enfoca el campo
     V->>A: escribe consulta
-    A->>S: searchPlaces con directory y query
+    A->>S: searchPlaces con directory y query, y collapseGroups
     S-->>A: resultados con todos los términos
     alt hay resultados
         V->>A: elige un resultado
@@ -121,6 +121,7 @@ sequenceDiagram
         end
     end
     E->>D: agrega alias a manuales y devuelve 58 más 55 generadas
+    E->>D: groupBuildings marca members y near, y agrega 10 fichas de grupo
 ```
 - La llamada de `data/campus.ts` pasa solo las huellas de `campus.geojson`; `lambayeque.geojson` y las geometrías de campo no alimentan los códigos H. Los alias se arman con el código y los sufijos `A`/`B` cuando hay `splitBuildings`; las filas descartadas o las fichas manuales existentes no crean IDs nuevos. El detalle está en [Datos](data.md). `src/data/campus.ts:directory`, `src/data/huellas-identificadas.ts:extendDirectory`.
 
