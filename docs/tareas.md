@@ -277,7 +277,7 @@ Marca `[x]` al verificar cada resultado. Las tareas de datos pueden trabajarse e
 - [x] Escribir la [guía para aportar](../CONTRIBUTING.md).
 - [x] Verificar con 88 pruebas unitarias y el flujo de búsqueda y avisos en un DOM simulado, y comparar de noche las canchas antes y después en 1280×800 y 412×839. Se agregaron tres pruebas de Playwright; TypeScript, compilación y Playwright se ejecutan en GitHub Actions.
 - [ ] Ver la vista previa en WhatsApp después de publicar y revisar el aviso y la búsqueda en un celular real.
-- [ ] Definir la licencia del código. Corresponde al responsable del repositorio.
+- [x] Definir la licencia del código: [MIT](../LICENSE), acordada con el responsable del repositorio según lo que transmitió un colaborador el 31 de diciembre de 2026. Los datos de OpenStreetMap siguen con ODbL 1.0 y las tipografías con OFL 1.1.
 
 ### Mejoras medianas del visor
 

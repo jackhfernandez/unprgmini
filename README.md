@@ -33,4 +33,8 @@ python3 scripts/extraer-metadatos.py ../unprg_fotos_ubicacion \
 node scripts/plano-huellas.mjs
 ```
 
+## Licencia
+
+El código tiene la licencia [MIT](LICENSE), que no cubre los datos cartográficos ni las tipografías Geist y Tiny5 (OFL 1.1).
+
 Datos cartográficos © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
